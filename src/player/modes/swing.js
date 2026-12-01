@@ -6,6 +6,7 @@ import { Mode, cameraMoveDir } from '../player.js';
 import { SWING as K } from '../swing/tuning.js';
 import { AnchorFinder } from '../swing/anchors.js';
 import { WebLines, TargetMarker } from '../swing/web.js';
+import { WebDrone } from '../swing/drone.js';
 import { SpeedLines } from '../swing/fx.js';
 import '../swing/poses.js';
 
@@ -56,6 +57,7 @@ export class SwingMode extends Mode {
     this.swingMarker = new TargetMarker(world.scene, 'swing', 0.045);
     this.zipMarker = new TargetMarker(world.scene, 'zip', 0.036);
     this.lines = new SpeedLines(world.scene);
+    this.drone = new WebDrone(world.scene);
 
     this.anchor = anchorObj();
     this.next = anchorObj();
@@ -131,6 +133,7 @@ export class SwingMode extends Mode {
     // switching in mid-air keeps the momentum
     this.state = p.onGround ? 'ground' : 'air';
     this.recover = false;
+    this.drone.show(p.pos.x, p.pos.y, p.pos.z);
   }
 
   exit(next) {
@@ -140,6 +143,7 @@ export class SwingMode extends Mode {
     this.swingMarker.update(1);
     this.zipMarker.update(1);
     this.lines.clear();
+    this.drone.hide();
     bus.emit('sfx:stop', { id: 'swing-wind' });
     if (this.world.cameraRig) this.world.cameraRig.targetRoll = 0;
     this.player.cameraLift = 0;
@@ -283,7 +287,7 @@ export class SwingMode extends Mode {
 
   tryAttach(fromGround) {
     if (!this.search(this.anchor)) {
-      this.noTarget('No web anchor in range: swing near buildings or big trees');
+      this.noTarget('Too high for a web: dive (S) or glide (F) back toward the rooftops');
       return false;
     }
     this.attach(fromGround);
@@ -319,6 +323,8 @@ export class SwingMode extends Mode {
     _a.set(a.x, a.y, a.z);
     _n.set(a.nx, a.ny, a.nz);
     this.webs.shoot(_a, _n);
+    if (a.kind === 'drone') this.drone.hold(a.x, a.y, a.z);
+    else this.drone.free();
     this.swings++;
     bus.emit('sfx', { name: 'thwip', volume: 0.8, rate: 0.9 + Math.random() * 0.2 });
   }
@@ -329,6 +335,7 @@ export class SwingMode extends Mode {
     const v = p.vel;
     this.state = 'air';
     this.webs.release();
+    this.drone.free();
     bus.emit('sfx', { name: 'webRelease', volume: 0.6 });
     if (!boost) return;
     const sp = v.length();
@@ -1031,6 +1038,8 @@ export class SwingMode extends Mode {
     this.swingMarker.update(dt);
     this.zipMarker.update(dt);
     this.lines.update(dt, cam, v);
+    if (st !== 'swing') this.drone.free();
+    this.drone.update(dt, p.pos.x, p.pos.y, p.pos.z, p.forwardX, p.forwardZ);
 
     this.windT -= dt;
     if (this.windT <= 0) {

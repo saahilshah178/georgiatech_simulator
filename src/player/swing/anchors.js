@@ -2,7 +2,8 @@ import { clamp } from '../../core/math.js';
 import { SWING as K } from './tuning.js';
 
 // Finds where a web can stick: points sampled along real building roof edges / walls and on tall
-// tree tops. Runs on key press and at ~10 Hz for the aim marker, never per sub-step.
+// tree tops, with the companion drone as a stand-in where campus is too low. Runs on key press and
+// at ~10 Hz for the aim marker, never per sub-step.
 
 const MAX_CAND = 6000;
 const cX = new Float32Array(MAX_CAND);
@@ -184,7 +185,7 @@ export class AnchorFinder {
           best = i;
         }
       }
-      if (best < 0) return false;
+      if (best < 0) break;
       cS[best] = -Infinity;
       const ax = cX[best], ay = cY[best], az = cZ[best];
       const nx = cNX[best], ny = cNY[best], nz = cNZ[best];
@@ -205,6 +206,44 @@ export class AnchorFinder {
       out.side = (ax - px) * rx + (az - pz) * rz >= 0 ? 1 : -1;
       out.building = ref === TREE ? null : ref;
       out.kind = ref === TREE ? 'tree' : ay >= ref.top - 0.01 ? 'roof' : 'wall';
+      return true;
+    }
+    return this._droneAnchor(px, py, pz, dirx, dirz, speed, prefSide, street, out);
+  }
+
+  /**
+   * Nothing real in reach (most of campus is too low for an arc): park the companion drone up and
+   * ahead, where a rooftop would have been. It only works below `droneCeiling` above the ground, so
+   * the towers of Midtown stay the way to get really high.
+   */
+  _droneAnchor(px, py, pz, dirx, dirz, speed, prefSide, street, out) {
+    if (!K.drone) return false;
+    const rx = -dirz;
+    const rz = dirx;
+    const rise = clamp(15 + speed * 0.55, 15, 36);
+    const ahead = clamp(12 + speed * 0.6, 12, 32);
+    const first = prefSide || 1;
+    for (let t = 0; t < 3; t++) {
+      const side = t === 0 ? first : t === 1 ? -first : 0;
+      const ax = px + dirx * ahead + rx * side * 6;
+      const az = pz + dirz * ahead + rz * side * 6;
+      const g = this.col.groundAt(ax, az);
+      let ay = Math.max(py + rise, g + K.droneMin);
+      ay = Math.min(ay, Math.max(g, street) + K.droneCeiling);
+      if (ay < py + 9 || ay < g + 8) continue; // already above where the drone can fly
+      _a.x = px; _a.y = py + 0.8; _a.z = pz;
+      _b.x = ax; _b.y = ay; _b.z = az;
+      if (!this.col.lineOfSight(_a, _b)) continue;
+      const dist = Math.hypot(ax - px, ay - py, az - pz);
+      const L = Math.min(dist, this.safeLength(ax, ay, az, ax, az, px, pz, dirx, dirz));
+      if (L < 7) continue;
+      out.x = ax; out.y = ay; out.z = az;
+      out.nx = 0; out.ny = 1; out.nz = 0;
+      out.length = L;
+      out.dist = dist;
+      out.side = side || first;
+      out.building = null;
+      out.kind = 'drone';
       return true;
     }
     return false;
