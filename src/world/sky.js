@@ -6,15 +6,15 @@ import { clamp01, lerp, smoothstep } from '../core/math.js';
 
 const KEYS = [
   // hour, zenith, horizon, sun colour, sun intensity, ambient (sky, ground), ambient intensity, night factor
-  { h: 0, zen: '#070c20', hor: '#16213f', sun: '#9db4ff', si: 0.5, sky: '#42568c', gnd: '#222a3c', ai: 1.2, night: 1 },
-  { h: 5.2, zen: '#0b1230', hor: '#27304f', sun: '#9db4ff', si: 0.5, sky: '#45588c', gnd: '#222a3c', ai: 1.2, night: 1 },
+  { h: 0, zen: '#070c20', hor: '#16213f', sun: '#a9bcff', si: 0.95, sky: '#5a70ac', gnd: '#323c58', ai: 1.5, night: 1 },
+  { h: 5.2, zen: '#0b1230', hor: '#27304f', sun: '#a9bcff', si: 0.95, sky: '#5c72ac', gnd: '#323c58', ai: 1.5, night: 1 },
   { h: 6.6, zen: '#3d5f9e', hor: '#f3a66b', sun: '#ffb27a', si: 1.3, sky: '#8fa3c8', gnd: '#4a4138', ai: 0.8, night: 0.35 },
   { h: 8.5, zen: '#3f7fd0', hor: '#c2ddf2', sun: '#fff0d6', si: 2.5, sky: '#bcd4f0', gnd: '#6f6a5c', ai: 0.95, night: 0 },
   { h: 13, zen: '#2f74cf', hor: '#b9d9f5', sun: '#fff8ea', si: 3.0, sky: '#c6dcf5', gnd: '#77715f', ai: 1.0, night: 0 },
   { h: 17.2, zen: '#3b76c6', hor: '#c9ddee', sun: '#ffe9c4', si: 2.6, sky: '#bdd2ec', gnd: '#6f6857', ai: 0.95, night: 0 },
   { h: 19.3, zen: '#3a4f93', hor: '#ff9a5a', sun: '#ff9d5c', si: 1.5, sky: '#9a94b4', gnd: '#4b3f3a', ai: 0.8, night: 0.3 },
-  { h: 20.4, zen: '#121c44', hor: '#4a4068', sun: '#9fb0ff', si: 0.5, sky: '#465a8e', gnd: '#1f2636', ai: 0.98, night: 0.9 },
-  { h: 24, zen: '#070c20', hor: '#16213f', sun: '#9db4ff', si: 0.5, sky: '#42568c', gnd: '#222a3c', ai: 1.2, night: 1 },
+  { h: 20.4, zen: '#121c44', hor: '#4a4068', sun: '#a9bcff', si: 0.9, sky: '#5870a8', gnd: '#2e3852', ai: 1.35, night: 0.9 },
+  { h: 24, zen: '#070c20', hor: '#16213f', sun: '#a9bcff', si: 0.95, sky: '#5a70ac', gnd: '#323c58', ai: 1.5, night: 1 },
 ];
 for (const k of KEYS) for (const f of ['zen', 'hor', 'sun', 'sky', 'gnd']) k[f] = new THREE.Color(k[f]);
 

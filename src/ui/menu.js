@@ -25,10 +25,15 @@ export const GENERAL_CONTROLS = [
 /** Typical controls per ride (the ride's own on-screen hint has the details). */
 export const MODE_HELP = {
   walk: ['<kbd>WASD</kbd> walk', '<kbd>Shift</kbd> sprint', '<kbd>Space</kbd> jump', '<kbd>E</kbd> interact'],
-  scooter: ['<kbd>W</kbd>/<kbd>S</kbd> throttle / brake', '<kbd>A</kbd>/<kbd>D</kbd> lean', '<kbd>Shift</kbd> boost', '<kbd>H</kbd> beep'],
-  bike: ['<kbd>W</kbd> pedal · <kbd>S</kbd> brake', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> sprint', '<kbd>H</kbd> bell'],
-  wreck: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Space</kbd> handbrake', '<kbd>H</kbd> ah-OO-gah (hold it!)'],
-  swing: ['<kbd>Space</kbd> / click: shoot a web, release to let go', '<kbd>WASD</kbd> steer in the air', '<kbd>Shift</kbd> web-zip', 'Aim at buildings — taller is better'],
+  scooter: ['<kbd>W</kbd>/<kbd>S</kbd> throttle / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer (lean too hard at speed and you low-side)', '<kbd>Shift</kbd> turbo — drains the battery, braking recharges it', '<kbd>Space</kbd> hop · <kbd>H</kbd> beep'],
+  bike: ['<kbd>W</kbd> pedal · <kbd>S</kbd> brake', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> sprint (uses stamina)', '<kbd>Space</kbd> bunny hop · <kbd>H</kbd> bell'],
+  wreck: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> overdrive · <kbd>Space</kbd> handbrake drift', '<kbd>H</kbd> ah-OO-gah (hold it for the fight song)'],
+  swing: [
+    'Hold <kbd>Space</kbd> or click in the air: shoot a web · let go to release (release on the upswing for a boost)',
+    'On a web: <kbd>W</kbd> pump · <kbd>S</kbd> brake · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>Shift</kbd> reel in',
+    '<kbd>Q</kbd> / right click: web-zip to the marked ledge · hold <kbd>F</kbd>: glide · <kbd>S</kbd>/<kbd>C</kbd> in free fall: dive',
+    'On the ground: tap <kbd>Space</kbd> to jump, hold to charge a super jump · run into a wall to climb it',
+  ],
 };
 
 const h = (tag, cls, html) => {
