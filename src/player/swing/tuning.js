@@ -25,6 +25,11 @@ export const SWING = {
   attachReelRate: 14, // max pull speed toward the anchor right after a long shot
   clearance: 1.8, // body centre stays this far above anything under the arc
 
+  // companion drone: a stand-in anchor where nothing real is tall enough
+  drone: true,
+  droneMin: 22, // hovers at least this far above whatever is under it
+  droneCeiling: 85, // ...and never higher than this above the ground
+
   // swing control
   pump: 6, // tangential push while holding W (strongest at the bottom of the arc)
   pumpCap: 38, // no pumping above this speed
