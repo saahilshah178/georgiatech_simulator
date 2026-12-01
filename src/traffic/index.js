@@ -57,6 +57,7 @@ export function createTraffic(world) {
     signalAhead: (x, z, dirX, dirZ) => signals.signalAhead(x, z, dirX, dirZ),
     update(dt) {
       const t0 = performance.now();
+      sim.cullParked(world.camera.position);
       if (dt > 0) {
         signals.update();
         police.update(dt);
