@@ -10,7 +10,7 @@ import { Crowd } from './crowd.js';
 import { Bubbles } from './bubbles.js';
 import { Specials } from './specials.js';
 
-const RUSH_TIME = 90;
+const RUSH_TIME = 50;
 const RUSH_FACTOR = 1.7;
 
 export function createNpcs(world) {
@@ -59,7 +59,8 @@ export function createNpcs(world) {
       clock += dt;
       const hour = w.sky?.hour ?? w.time?.hour;
       if (hour != null) {
-        if (lastHour != null && Math.floor(hour) !== Math.floor(lastHour) && Math.abs(hour - lastHour) < 2) startRush();
+        // without the whistle (no landmarks system) fall back to the top of every other hour
+        if (!w.landmarks?.whistle && lastHour != null && Math.floor(hour) !== Math.floor(lastHour) && Math.abs(hour - lastHour) < 2 && Math.floor(hour) % 2 === 0) startRush();
         lastHour = hour;
       }
       if (rushT > 0) {

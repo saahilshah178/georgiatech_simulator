@@ -273,7 +273,8 @@ function holland(ctx) {
       const prev = lastHour;
       lastHour = hour;
       // fire once when the clock passes :55 (ignore big jumps from setHour / time skips)
-      if (prev >= 0 && hour - prev > 0 && hour - prev < 0.25 && prev < mark && hour >= mark && hour > 7 && hour < 22) blow();
+      // (the real one marks every class change; at one game-hour a minute that is a lot of whistle, so every other hour)
+      if (prev >= 0 && hour - prev > 0 && hour - prev < 0.25 && prev < mark && hour >= mark && hour > 7 && hour < 18 && Math.floor(hour) % 2 === 1) blow();
     }
     if (blowT < 0) return;
     blowT += dt;
