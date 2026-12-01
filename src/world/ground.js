@@ -144,8 +144,8 @@ function drawParkingStripes(ctx, ring, toPx, scale) {
   }
   ctx.closePath();
   ctx.clip();
-  ctx.strokeStyle = 'rgba(235,235,235,0.5)';
-  ctx.lineWidth = Math.max(0.6, 0.14 * scale);
+  ctx.strokeStyle = 'rgba(235,235,235,0.3)';
+  ctx.lineWidth = Math.max(0.6, 0.2 * scale);
   const world = (u, v) => toPx(u * ob.ux - v * ob.uz, u * ob.uz + v * ob.ux);
   // rows of stalls every 18 m (two 5.2 m stalls + 7.6 m aisle)
   for (let v = ob.minV + 1.5; v < ob.maxV - 5; v += 17.5) {

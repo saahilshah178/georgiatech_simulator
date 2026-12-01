@@ -76,6 +76,7 @@ async function boot() {
 
   const ground = createGroundMaterial(data, terrain, renderer, isMobile);
   scene.add(terrain.buildMesh(ground.material));
+  scene.add(terrain.buildApron(new THREE.MeshLambertMaterial({ color: '#8f9c7d', side: THREE.DoubleSide })));
   world.groundCanvas = ground.canvas;
   hud.setLoading(0.5, 'Laying brick');
   await nextFrame();

@@ -11,8 +11,8 @@ const CHUNK = 260;
 export const STYLE = { ROOF: 0, BRICK: 1, GLASS: 2, HOUSE: 3, DECK: 4, BLANK: 5, DORM: 6, STONE: 7 };
 
 const PALETTE = {
-  brick: ['#9c5a43', '#a5624a', '#8f5340', '#ab6a4f', '#96604a', '#a0573f'],
-  brickLight: ['#c2a184', '#b9987b', '#c9ab8f'],
+  brick: ['#8a5444', '#925a48', '#7f4e40', '#98634f', '#86594a', '#8d5040'],
+  brickLight: ['#bfa48c', '#b59a82', '#c7ae96'],
   glass: ['#7f97ab', '#8aa2b5', '#6f8a9f', '#93a8b8', '#7890a0'],
   concrete: ['#b9b6ae', '#c4c0b7', '#aeaba3', '#cfcabf'],
   house: ['#e6dccb', '#d9cdb8', '#c9d3d6', '#e3d2c0', '#b8c4b0', '#d6c7c7', '#ead9b9', '#c5b8a5', '#f0e8dc'],
@@ -304,14 +304,30 @@ export function createBuildings(data) {
             win *= lod;
             float rnd = bHash(id + floor(vWPos.xz * 0.05));
             vec3 glass = style == 4.0 ? vec3(0.05, 0.05, 0.06) : mix(vec3(0.10, 0.15, 0.22), vec3(0.30, 0.42, 0.55), f.y * 0.6 + rnd * 0.3);
+            // towers pick up more sky the higher you look
+            glass = mix(glass, vec3(0.50, 0.66, 0.82), clamp((vWPos.y - 30.0) / 220.0, 0.0, 0.3) * (1.0 - uNight));
             if (style == 2.0) {
-              // curtain wall: mostly glass, tinted by the building colour
+              // curtain wall: mostly glass, tinted by the building colour, with spandrel bands
               glass = mix(glass, diffuseColor.rgb * 0.75, 0.45);
+              float spandrel = step(f.y, 0.2) * inWall;
               diffuseColor.rgb = mix(diffuseColor.rgb * 0.82, glass, win);
+              diffuseColor.rgb *= 1.0 - 0.12 * spandrel * lod;
             } else {
+              if (style == 1.0 || style == 6.0 || style == 3.0) {
+                // light stone surround + sill
+                vec2 fr = vec2(0.045, 0.05);
+                float frame = smoothstep(lo.x - fr.x - aa.x, lo.x - fr.x + aa.x, f.x) * smoothstep(hi.x + fr.x + aa.x, hi.x + fr.x - aa.x, f.x)
+                            * smoothstep(lo.y - fr.y * 1.6 - aa.y, lo.y - fr.y * 1.6 + aa.y, f.y) * smoothstep(hi.y + fr.y + aa.y, hi.y + fr.y - aa.y, f.y) * inWall * lod;
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.83, 0.76), frame * 0.85);
+                // mullion cross
+                float mull = (1.0 - smoothstep(0.0, 0.012 + aa.x, abs(f.x - 0.5))) + (1.0 - smoothstep(0.0, 0.012 + aa.y, abs(f.y - (lo.y + hi.y) * 0.5)));
+                glass = mix(glass, vec3(0.86, 0.83, 0.76), clamp(mull, 0.0, 1.0) * 0.7 * lod);
+              }
               diffuseColor.rgb = mix(diffuseColor.rgb, glass, win);
               // floor band / lintel shading
               diffuseColor.rgb *= 1.0 - 0.07 * step(0.93, f.y) * inWall * lod;
+              // brick courses: faint horizontal banding up close
+              if (style == 1.0 || style == 6.0) diffuseColor.rgb *= 0.965 + 0.035 * step(0.5, fract(vFuv.y / 0.6)) * lod;
             }
             float litChance = style == 2.0 ? 0.55 : style == 4.0 ? 0.0 : 0.38;
             float lit = step(1.0 - litChance, bHash(id * 1.37 + floor(vWPos.xz * 0.031) + 3.1));
