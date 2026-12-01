@@ -11,19 +11,26 @@ const h = (tag, cls, html) => {
   return el;
 };
 
-const CONTROLS = [
-  ['W A S D', 'Move / steer'],
-  ['Mouse', 'Look around'],
-  ['Shift', 'Sprint / boost'],
-  ['Space', 'Jump / brake / web'],
-  ['1 – 5', 'Switch ride'],
-  ['Tab', 'Next ride'],
-  ['E', 'Interact'],
-  ['H', 'Horn / help'],
-  ['M', 'Big map'],
-  ['T', 'Time of day'],
-  ['Esc', 'Pause & settings'],
+const START_MODES = [
+  ['1', '🚶', 'Walk', 'Sprint, jump, explore'],
+  ['2', '🛴', 'Scooter', 'Zip down the walkways'],
+  ['3', '🚲', 'Bike', 'Ferst Drive has hills'],
+  ['4', '🚗', 'The Wreck', '1930 Model A · ah-OO-gah'],
+  ['5', '🕸️', 'Swing', 'Tech Tower to Midtown'],
 ];
+
+const START_CONTROLS = [
+  ['WASD', 'Move'],
+  ['Mouse', 'Look'],
+  ['Shift', 'Sprint / boost'],
+  ['Space', 'Jump / web'],
+  ['E', 'Interact · missions'],
+  ['M', 'Map'],
+  ['T', 'Time of day'],
+  ['Esc', 'Pause'],
+];
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 /** All on-screen UI. Game code talks to it through the event bus ('toast', 'poi:show', 'hint', ...). */
 export class Hud {
@@ -47,7 +54,7 @@ export class Hud {
     this.loadMsg = this.loading.querySelector('.loadmsg');
     const tipEl = this.loading.querySelector('.tip');
     const showTip = () => {
-      if (this.tips.length) tipEl.textContent = this.tips[Math.floor(Math.random() * this.tips.length)];
+      if (this.tips.length) tipEl.textContent = this.randomTip();
     };
     showTip();
     this._tipTimer = setInterval(showTip, 4200);
@@ -56,10 +63,21 @@ export class Hud {
     this.hud = h('div', 'hud');
     root.appendChild(this.hud);
 
-    this.clock = h('div', 'clock panel', '<span class="t">3:30 PM</span><span class="fps"></span>');
-    this.hud.appendChild(this.clock);
+    const tl = h('div', 'topleft');
+    this.clock = h('div', 'clock panel', '<span class="t">3:30 PM</span><span class="cmp">N</span><span class="mute hidden">🔇</span><span class="fps"></span>');
+    tl.appendChild(this.clock);
     this.clockT = this.clock.querySelector('.t');
+    this.cmpEl = this.clock.querySelector('.cmp');
+    this.muteEl = this.clock.querySelector('.mute');
     this.fpsEl = this.clock.querySelector('.fps');
+    this.chips = h('div', 'chips', '<span class="chip panel tok"><b class="tl">T</b><span>0/0</span></span><span class="chip panel lm hidden">★ <span>0/0</span></span>');
+    tl.appendChild(this.chips);
+    this.tokEl = this.chips.querySelector('.tok span');
+    this.lmChip = this.chips.querySelector('.lm');
+    this.lmEl = this.lmChip.querySelector('span');
+    this.tracker = h('div', 'tracker panel hidden');
+    tl.appendChild(this.tracker);
+    this.hud.appendChild(tl);
 
     this.modebar = h('div', 'modebar panel click');
     this.hud.appendChild(this.modebar);
@@ -81,6 +99,20 @@ export class Hud {
     this.hud.appendChild(this.hint);
     this._hintT = 0;
 
+    this.arrow = h('div', 'navarrow hidden', '<div class="ar">➤</div><div class="ad"></div>');
+    this.hud.appendChild(this.arrow);
+    this.arrowIcon = this.arrow.querySelector('.ar');
+    this.arrowDist = this.arrow.querySelector('.ad');
+
+    this.center = h('div', 'centerflash');
+    this.hud.appendChild(this.center);
+
+    this.heat = h('div', 'heat hidden', '<div class="heatbar panel"><b>GTPD</b><span class="stars"></span></div>');
+    this.hud.appendChild(this.heat);
+    this.heatStars = this.heat.querySelector('.stars');
+    this.edge = h('div', 'edgeflash');
+    root.appendChild(this.edge);
+
     const mw = h('div', 'mapwrap');
     this.mini = h('div', 'minimap');
     this.miniCanvas = document.createElement('canvas');
@@ -93,14 +125,18 @@ export class Hud {
     this.hud.appendChild(mw);
     this._miniT = 0;
     this._whereT = 0;
+    this._chipT = 0;
     this.markers = []; // {x,z,color,label,pulse}
 
     this.toasts = h('div', 'toasts');
     this.hud.appendChild(this.toasts);
 
+    // the info card sits in the top-left column under the mission tracker
     this.card = h('div', 'card panel');
-    this.hud.appendChild(this.card);
+    tl.appendChild(this.card);
     this._cardT = 0;
+
+    this._last = {}; // last values written to the DOM
 
     bus.on('toast', (t) => this.toast(t));
     bus.on('hint', (t) => this.showHint(t.text, t.time));
@@ -111,6 +147,13 @@ export class Hud {
     bus.on('map:clear', (m) => {
       this.markers = this.markers.filter((k) => k.group !== m.group);
     });
+    bus.on('police:chase', (e) => this.setHeat(e.active ? e.level || 1 : 0));
+    bus.on('traffic:redlight', () => this.flashEdge('red'));
+    bus.on('player:knockdown', () => this.flashEdge('hit'));
+  }
+
+  randomTip() {
+    return this.tips[Math.floor(Math.random() * this.tips.length)] || '';
   }
 
   setLoading(p, msg) {
@@ -122,14 +165,17 @@ export class Hud {
     clearInterval(this._tipTimer);
     const s = h('div', 'screen start');
     s.innerHTML = `
-      <div>
+      <div class="startcol">
         <div class="brand"><div class="gt">GEORGIA <b>TECH</b></div><div class="sim">SIMULATOR</div></div>
         <div class="tagline">The whole campus, Tech Square and Midtown — walk it, scoot it, bike it, drive the Wreck, or swing it.</div>
+        <div class="modes">${START_MODES.map(([k, i, l, d]) => `<div class="mcard"><kbd>${k}</kbd><span class="mi">${i}</span><b>${l}</b><small>${d}</small></div>`).join('')}</div>
         <button class="play">Start exploring</button>
-        <div class="keys">${CONTROLS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+        <div class="loadtip"><b>Tip of the load</b> <span>${this.randomTip()}</span></div>
+        <div class="keys">${START_CONTROLS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
       </div>
       <div class="credit">Map data © OpenStreetMap contributors · Elevation: USGS 3DEP · A fan project, not affiliated with Georgia Tech</div>`;
     this.root.appendChild(s);
+    this.startEl = s;
     this.loading.classList.add('fade');
     setTimeout(() => this.loading.remove(), 700);
     const go = () => {
@@ -139,7 +185,7 @@ export class Hud {
       if (this.world && !this.world.isMobile) requestPointerLock(this.world.canvas);
       onStart();
     };
-    s.querySelector('.play').addEventListener('click', go);
+    s.querySelector('.play').addEventListener('click', go, { once: true });
     this._start = go;
     if (this.world?.params.has('autostart')) go();
   }
@@ -178,11 +224,11 @@ export class Hud {
       });
       this.modebar.appendChild(s);
     }
-    this.spM.textContent = p.mode && p.mode.selectable ? p.mode.label : p.mode ? p.mode.label : '';
+    this.spM.textContent = p.mode ? p.mode.label : '';
   }
 
-  toast({ text, icon = '', time = 3.2, big = false, bad = false }) {
-    const t = h('div', `toast panel${big ? ' big' : ''}${bad ? ' bad' : ''}`, `${icon ? `<span class="ti">${icon}</span>` : ''}<span>${text}</span>`);
+  toast({ text, icon = '', time = 3.2, big = false, bad = false, kind = '' }) {
+    const t = h('div', `toast panel${big ? ' big' : ''}${bad ? ' bad' : ''}${kind ? ` ${kind}` : ''}`, `${icon ? `<span class="ti">${icon}</span>` : ''}<span class="tx">${text}</span>`);
     this.toasts.appendChild(t);
     while (this.toasts.children.length > 4) this.toasts.firstChild.remove();
     setTimeout(() => {
@@ -195,6 +241,7 @@ export class Hud {
     this.hint.innerHTML = text;
     this.hint.classList.add('on');
     this._hintT = time;
+    this._last.hint = null;
   }
 
   showCard(p) {
@@ -206,36 +253,142 @@ export class Hud {
       ${p.blurb ? `<p>${p.blurb}</p>` : ''}
       ${p.fact ? `<p class="fact"><b>Did you know?</b> ${p.fact}</p>` : ''}`;
     this.card.classList.add('on');
+    this.root.classList.add('cardon');
     this._cardT = p.time || 9;
   }
 
   hideCard() {
     this.card.classList.remove('on');
+    this.root.classList.remove('cardon');
+  }
+
+  // ── game-layer widgets ──────────────────────────────────────────────────────────────────
+  /** Mission tracker: {title, objective, medals:[g,s,b], best} or null to hide. */
+  setTracker(t) {
+    this.tracker.classList.toggle('hidden', !t);
+    this._last.tr = null;
+    if (!t) return;
+    this.tracker.innerHTML = `
+      <div class="trt">${t.title}<span class="bk">⌫ abandon</span></div>
+      <div class="tro">${t.objective}</div>
+      <div class="trrow"><span class="trtime">0:00.0</span><span class="trcp"></span></div>
+      <div class="trwarn"></div>
+      <div class="trm"><span>🥇 ${t.medals[0]}</span><span>🥈 ${t.medals[1]}</span><span>🥉 ${t.medals[2]}</span></div>
+      ${t.best ? `<div class="trb">Your best ${t.best}</div>` : ''}`;
+    this.trTime = this.tracker.querySelector('.trtime');
+    this.trCp = this.tracker.querySelector('.trcp');
+    this.trWarn = this.tracker.querySelector('.trwarn');
+  }
+
+  updateTracker(time, cp, warn) {
+    const key = time + cp + warn;
+    if (key === this._last.tr) return;
+    this._last.tr = key;
+    this.trTime.textContent = time;
+    this.trCp.textContent = cp;
+    this.trWarn.textContent = warn;
+  }
+
+  /** Direction arrow to the next objective (angle relative to camera forward), or null. */
+  setArrow(angle, dist, dy = 0) {
+    if (angle == null) {
+      this.arrow.classList.add('hidden');
+      this._last.arrow = null;
+      return;
+    }
+    this.arrow.classList.remove('hidden');
+    // quantise so the DOM is only touched when something visibly changes
+    const deg = Math.round((-angle * 180) / Math.PI / 3) * 3;
+    const d = dist > 1000 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist / 5) * 5} m`;
+    const up = dy > 0 ? ` · ▲ ${Math.round(dy)} m` : dy < 0 ? ` · ▼ ${Math.round(-dy)} m` : '';
+    if (deg !== this._last.arrowDeg) {
+      this._last.arrowDeg = deg;
+      this.arrowIcon.style.transform = `rotate(${deg - 90}deg)`;
+    }
+    const txt = d + up;
+    if (txt !== this._last.arrowTxt) {
+      this._last.arrowTxt = txt;
+      this.arrowDist.textContent = txt;
+    }
+  }
+
+  /** Big centre text (countdowns). */
+  flashCenter(text) {
+    this.center.textContent = text;
+    this.center.classList.remove('go');
+    void this.center.offsetWidth; // restart the animation
+    this.center.classList.add('go');
+  }
+
+  flashEdge(kind) {
+    this.edge.className = 'edgeflash';
+    void this.edge.offsetWidth;
+    this.edge.className = `edgeflash ${kind}`;
+  }
+
+  flashScreen() {
+    this.flashEdge('white');
+  }
+
+  setHeat(level) {
+    const on = level > 0;
+    this.heat.classList.toggle('hidden', !on);
+    this.root.classList.toggle('chase', on);
+    if (on) this.heatStars.textContent = '★'.repeat(Math.min(5, Math.max(1, Math.round(level)))) + '☆'.repeat(Math.max(0, 5 - Math.round(level)));
+  }
+
+  setCounts(tokens, total) {
+    const s = `${tokens}/${total}`;
+    if (s === this._last.tok) return;
+    this._last.tok = s;
+    this.tokEl.textContent = s;
+    this.chips.querySelector('.tok').classList.remove('pop');
+    void this.tokEl.offsetWidth;
+    this.chips.querySelector('.tok').classList.add('pop');
+  }
+
+  setMuted(m) {
+    this.muteEl.classList.toggle('hidden', !m);
+  }
+
+  _set(key, el, prop, value) {
+    if (this._last[key] === value) return;
+    this._last[key] = value;
+    if (prop === 'text') el.textContent = value;
+    else if (prop === 'html') el.innerHTML = value;
+    else el.style[prop] = value;
   }
 
   update(dt, world) {
     const p = world.player;
     if (!p || !world.started) return;
+    const L = this._last;
     const mph = p.speed * MPH;
-    this.spV.textContent = String(Math.round(mph));
+    this._set('mph', this.spV, 'text', String(Math.round(mph)));
     const mode = p.mode;
-    this.spG.style.width = `${Math.min(100, (p.speed / (mode.topSpeed || 10)) * 100)}%`;
+    this._set('gauge', this.spG, 'width', `${Math.round(Math.min(100, (p.speed / (mode.topSpeed || 10)) * 100))}%`);
     const extra = mode.hud ? mode.hud() : null;
-    if (extra && extra.gauge != null) {
-      this.exG.classList.remove('hidden');
-      this.exGi.style.width = `${Math.round(extra.gauge * 100)}%`;
-      this.exL.textContent = extra.gaugeLabel || '';
-    } else {
-      this.exG.classList.add('hidden');
-      this.exL.textContent = '';
+    const hasGauge = !!(extra && extra.gauge != null);
+    if (hasGauge !== L.hasGauge) {
+      L.hasGauge = hasGauge;
+      this.exG.classList.toggle('hidden', !hasGauge);
     }
-    if (extra && extra.hint && this._hintT <= 0) {
-      this.hint.innerHTML = extra.hint;
-      this.hint.classList.add('on');
-    } else if (this._hintT > 0) {
+    if (hasGauge) this._set('exg', this.exGi, 'width', `${Math.round(extra.gauge * 100)}%`);
+    this._set('exl', this.exL, 'text', hasGauge ? extra.gaugeLabel || '' : '');
+    if (this._hintT > 0) {
       this._hintT -= dt;
-      if (this._hintT <= 0) this.hint.classList.remove('on');
-    } else if (!extra || !extra.hint) {
+      if (this._hintT <= 0) {
+        this.hint.classList.remove('on');
+        L.hint = null;
+      }
+    } else if (extra && extra.hint) {
+      if (L.hint !== extra.hint) {
+        L.hint = extra.hint;
+        this.hint.innerHTML = extra.hint;
+        this.hint.classList.add('on');
+      }
+    } else if (L.hint !== '') {
+      L.hint = '';
       this.hint.classList.remove('on');
     }
     if (this._cardT > 0) {
@@ -243,16 +396,25 @@ export class Hud {
       if (this._cardT <= 0) this.hideCard();
     }
 
-    // clock
+    // clock + compass
     const hr = world.sky ? world.sky.hour : 12;
     const hh = Math.floor(hr);
     const mm = Math.floor((hr - hh) * 60);
-    const label = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
-    if (label !== this._clockLabel) {
-      this._clockLabel = label;
-      this.clockT.textContent = label;
+    this._set('clock', this.clockT, 'text', `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`);
+    // camera yaw: forward = (sin, cos); north = -z
+    const bearing = ((Math.atan2(Math.sin(world.cameraRig.yaw), -Math.cos(world.cameraRig.yaw)) * 180) / Math.PI + 360) % 360;
+    this._set('cmp', this.cmpEl, 'text', `${COMPASS[Math.round(bearing / 45) % 8]} ${Math.round(bearing)}°`);
+    if (this.showFps && world.quality) this._set('fps', this.fpsEl, 'text', `${Math.round(world.quality.fps)} fps · ${world.quality.ratio.toFixed(2)}x · ${world.renderer.info.render.calls} calls · ${(world.renderer.info.render.triangles / 1000) | 0}k tris`);
+
+    this._chipT -= dt;
+    if (this._chipT <= 0) {
+      this._chipT = 0.5;
+      const pois = world.pois;
+      if (pois && pois.total) {
+        this.lmChip.classList.remove('hidden');
+        this._set('lm', this.lmEl, 'text', `${pois.discoveredCount ?? 0}/${pois.total}`);
+      }
     }
-    if (this.showFps && world.quality) this.fpsEl.textContent = `${Math.round(world.quality.fps)} fps · ${world.quality.ratio.toFixed(2)}x · ${world.renderer.info.render.calls} calls · ${(world.renderer.info.render.triangles / 1000) | 0}k tris`;
 
     this._miniT -= dt;
     if (this._miniT <= 0) {
@@ -276,17 +438,22 @@ export class Hud {
       if (e) label = e.edge.name.replace(/ North(west|east)$/, (m) => (m === ' Northwest' ? ' NW' : ' NE'));
     }
     if (!label) {
-      for (const a of world.data.areas) {
-        if (!a.name) continue;
-        const r = a.ring;
-        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-        for (let i = 0; i < r.length; i += 2) {
-          if (r[i] < minX) minX = r[i];
-          if (r[i] > maxX) maxX = r[i];
-          if (r[i + 1] < minZ) minZ = r[i + 1];
-          if (r[i + 1] > maxZ) maxZ = r[i + 1];
-        }
-        if (p.pos.x > minX && p.pos.x < maxX && p.pos.z > minZ && p.pos.z < maxZ) {
+      if (!this._areaBoxes) {
+        // bounding boxes of named areas, computed once
+        this._areaBoxes = world.data.areas.filter((a) => a.name).map((a) => {
+          const r = a.ring;
+          let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          for (let i = 0; i < r.length; i += 2) {
+            minX = Math.min(minX, r[i]);
+            maxX = Math.max(maxX, r[i]);
+            minZ = Math.min(minZ, r[i + 1]);
+            maxZ = Math.max(maxZ, r[i + 1]);
+          }
+          return { name: a.name, minX, maxX, minZ, maxZ };
+        });
+      }
+      for (const a of this._areaBoxes) {
+        if (p.pos.x > a.minX && p.pos.x < a.maxX && p.pos.z > a.minZ && p.pos.z < a.maxZ) {
           label = a.name;
           break;
         }
@@ -317,16 +484,20 @@ export class Hud {
     ctx.drawImage(this.mapCanvas, -(p.pos.x - b.minX) * S, -(p.pos.z - b.minZ) * S);
     ctx.restore();
 
-    const toMini = (x, z) => {
+    const a = yaw + Math.PI;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const toMini = (x, z, out) => {
       const dx = (x - p.pos.x) * zoom, dz = (z - p.pos.z) * zoom;
-      const a = yaw + Math.PI;
-      const c = Math.cos(a), s = Math.sin(a);
-      return [W / 2 + dx * c - dz * s, W / 2 + dx * s + dz * c];
+      out[0] = W / 2 + dx * ca - dz * sa;
+      out[1] = W / 2 + dx * sa + dz * ca;
+      return out;
     };
+    const pt = this._pt || (this._pt = [0, 0]);
     // markers (clamped to the rim)
     const t = world.time.elapsed;
     for (const m of this.markers) {
-      let [mx, my] = toMini(m.x, m.z);
+      toMini(m.x, m.z, pt);
+      let mx = pt[0], my = pt[1];
       const dx = mx - W / 2, dy = my - W / 2;
       const d = Math.hypot(dx, dy);
       const R = W / 2 - 10;
@@ -344,14 +515,13 @@ export class Hud {
     }
     // moving things nearby (traffic)
     const dyn = world.dynamics.list;
-    ctx.fillStyle = 'rgba(20,30,45,0.85)';
     for (let i = 0; i < dyn.length; i++) {
       const o = dyn[i];
       if (o.kind !== 'car' && o.kind !== 'bus' && o.kind !== 'police') continue;
-      const [mx, my] = toMini(o.x, o.z);
-      if (mx < 0 || my < 0 || mx > W || my > W) continue;
+      toMini(o.x, o.z, pt);
+      if (pt[0] < 0 || pt[1] < 0 || pt[0] > W || pt[1] > W) continue;
       ctx.fillStyle = o.kind === 'bus' ? '#eaaa00' : o.kind === 'police' ? '#4aa3ff' : 'rgba(20,30,45,0.85)';
-      ctx.fillRect(mx - 2, my - 2, 4, 4);
+      ctx.fillRect(pt[0] - 2, pt[1] - 2, 4, 4);
     }
     // player arrow (heading relative to camera)
     ctx.save();
@@ -369,22 +539,19 @@ export class Hud {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    // north tick
-    const a = yaw + Math.PI;
-    const nx = W / 2 + Math.sin(a) * 0 - Math.cos(a) * 0;
-    void nx;
+    // north tick: project a far point north (-z) and clamp it to the rim
     ctx.fillStyle = '#fff';
     ctx.font = '800 13px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    // north is -z: project a far point north and clamp to the rim
-    const [ux, uy] = toMini(p.pos.x, p.pos.z - 1000);
-    const ddx = ux - W / 2, ddy = uy - W / 2;
+    toMini(p.pos.x, p.pos.z - 1000, pt);
+    const ddx = pt[0] - W / 2, ddy = pt[1] - W / 2;
     const dl = Math.hypot(ddx, ddy) || 1;
+    const nx = W / 2 + (ddx / dl) * (W / 2 - 13), ny = W / 2 + (ddy / dl) * (W / 2 - 13);
     ctx.strokeStyle = 'rgba(0,33,61,0.9)';
     ctx.lineWidth = 3;
-    ctx.strokeText('N', W / 2 + (ddx / dl) * (W / 2 - 13), W / 2 + (ddy / dl) * (W / 2 - 13));
-    ctx.fillText('N', W / 2 + (ddx / dl) * (W / 2 - 13), W / 2 + (ddy / dl) * (W / 2 - 13));
+    ctx.strokeText('N', nx, ny);
+    ctx.fillText('N', nx, ny);
   }
 }
 
