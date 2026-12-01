@@ -375,13 +375,18 @@ export function createBuildings(data) {
     const nVerts = b.ring.length / 2;
     if ((rs === 'pyramidal' || rs === 'cone' || rs === 'dome' || rs === 'onion') && !b.holes.length) {
       const rh = b.roofHeight || Math.min(b.radius * 0.7, 9);
-      // OSM "height" includes the roof: keep the eaves below it
       addPointedRoof(cb, b.ring, yTop, yTop + rh, roofColor, b.x, b.z, 0);
+      b.roofApex = rh; // collision follows the slope (see Collision.roofRise)
+      b.roofInset = 0;
     } else if (cls.style === STYLE.HOUSE && !b.holes.length && nVerts <= 12) {
-      addPointedRoof(cb, b.ring, yTop, yTop + Math.min(2.6, 0.9 + Math.sqrt(b.area) * 0.11), roofColor, b.x, b.z, 0.28);
-      b.roofPitch = true;
+      const rise = Math.min(2.6, 0.9 + Math.sqrt(b.area) * 0.11);
+      addPointedRoof(cb, b.ring, yTop, yTop + rise, roofColor, b.x, b.z, 0.28);
+      b.roofApex = rise;
+      b.roofInset = 0.28;
     } else if ((rs === 'gabled' || rs === 'hipped') && !b.holes.length && nVerts <= 14) {
       addPointedRoof(cb, b.ring, yTop, yTop + (b.roofHeight || 3), roofColor, b.x, b.z, 0.3);
+      b.roofApex = b.roofHeight || 3;
+      b.roofInset = 0.3;
     } else {
       addFlatCap(cb, b.ring, b.holes, yTop, roofColor, true);
       // rooftop mechanical units: cheap detail that reads well from the air

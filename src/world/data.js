@@ -74,6 +74,9 @@ export async function loadCampusData(onProgress = () => {}) {
     const info = ringInfo(ring);
     const holes = (b.holes || []).map(toMetres);
     const gMin = b.g[0], gAvg = b.g[1], gMax = b.g[2];
+    // OSM "height" includes a tagged roof: walls stop at the eaves
+    const pointed = b.rs === 'pyramidal' || b.rs === 'cone' || b.rs === 'dome' || b.rs === 'onion';
+    const eaves = pointed && b.rh && b.rh < b.h - 2 ? b.h - b.rh : b.h;
     data.buildings.push({
       index: i,
       id: b.id,
@@ -99,7 +102,7 @@ export async function loadCampusData(onProgress = () => {}) {
       groundMax: gMax,
       base: gMin, // y of the lowest ground under the footprint
       bottom: b.mh ? gAvg + b.mh : -Infinity, // y of the underside (floating parts / canopies)
-      top: gAvg + b.h, // y of the roof (eaves)
+      top: gAvg + eaves, // y of the roof (eaves)
     });
   }
 

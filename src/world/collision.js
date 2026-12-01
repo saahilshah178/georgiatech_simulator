@@ -122,7 +122,14 @@ export class Collision {
     const bl = this.bCells[ci];
     for (let i = 0; i < bl.length; i++) {
       const b = bl[i];
-      if (b.top > h && b.top <= limit && Collision.insideBuilding(b, x, z)) h = b.top;
+      if (b.top <= limit && (b.top > h || b.roofApex) && Collision.insideBuilding(b, x, z)) {
+        let s = b.top;
+        if (b.roofApex) {
+          const sloped = s + Collision.roofRise(b, x, z);
+          if (sloped <= limit) s = sloped;
+        }
+        if (s > h) h = s;
+      }
     }
     const dl = this.dCells[ci];
     for (let i = 0; i < dl.length; i++) {
@@ -130,6 +137,33 @@ export class Collision {
       if (dh > h && dh <= limit) h = dh;
     }
     return h;
+  }
+
+  /**
+   * Height of a pitched / pyramidal roof above the eaves at (x,z) (0 for flat roofs).
+   * The roof rises linearly from the footprint edge toward the centroid, optionally to a flat top.
+   */
+  static roofRise(b, x, z) {
+    if (!b.roofApex) return 0;
+    const dx = x - b.x;
+    const dz = z - b.z;
+    if (dx * dx + dz * dz < 1e-6) return b.roofApex;
+    let uMin = Infinity;
+    const ring = b.ring;
+    const n = ring.length;
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+      const ax = ring[j] - b.x, az = ring[j + 1] - b.z;
+      const ex = ring[i] - ring[j], ez = ring[i + 1] - ring[j + 1];
+      const den = dx * ez - dz * ex;
+      if (den > -1e-9 && den < 1e-9) continue;
+      const u = (ax * ez - az * ex) / den;
+      if (u <= 0 || u >= uMin) continue;
+      const s = (ax * dz - az * dx) / den;
+      if (s >= 0 && s <= 1) uMin = u;
+    }
+    if (uMin === Infinity || uMin < 1) return 0;
+    const k = (1 - 1 / uMin) / (1 - (b.roofInset || 0));
+    return b.roofApex * (k > 1 ? 1 : k);
   }
 
   /** Lowest ceiling above y at (x,z) (underside of decks / floating building parts), or Infinity. */
