@@ -2,11 +2,8 @@ import * as THREE from 'three';
 import { bus } from '../../core/events.js';
 import { MeshBuilder, addLetter, addSolid, rectRing } from './kit.js';
 
-// Tech Tower: steep slate pyramid roof, stone cornice and the TECH signs spelled down all four
+// Tech Tower: steep slate pyramid roof, stone cornice and the TECH signs across the top of all four
 // faces of the tower. Each face's T is its own instance so it can be stolen (and returned).
-
-const LETTER = 2.2; // letter height (m)
-const GAP = 0.55;
 
 export function buildTechTower(ctx) {
   const [tower] = ctx.buildings('Tech Tower');
@@ -50,13 +47,20 @@ export function buildTechTower(ctx) {
     { nx: 0, nz: -1, d: hz },
     { nx: -1, nz: 0, d: hx },
   ];
-  const lw = (LETTER * 4) / 6;
-  const yFor = (i) => top - 1.6 - (i + 1) * LETTER - i * GAP;
+  // one row per face, sized to the narrower face so all four signs match
+  const lw = Math.min(2.1, (half * 2 - 1.8) / 4.75); // letter width
+  const LETTER = lw * 1.5; // letter height
+  const pitch = lw * 1.25;
+  const rowY = top - 2.0 - LETTER;
+  const along = (k) => -(pitch * 3 + lw) / 2 + k * pitch; // left edge of letter k, from the face centre
   for (const f of faces) {
     const rx = f.nz, rz = -f.nx;
     const fx = cx + f.nx * (f.d + 0.02), fz = cz + f.nz * (f.d + 0.02);
+    // dark sign board behind the letters
+    S.boxUp(fx - f.nx * 0.05, rowY - 0.45, fz - f.nz * 0.05, f.nx ? 0.12 : pitch * 3 + lw + 1.0, LETTER + 0.9, f.nx ? pitch * 3 + lw + 1.0 : 0.12, '#3a2620');
     'ECH'.split('').forEach((ch, k) => {
-      addLetter(site.glow, ch, fx - rx * lw / 2, yFor(k + 1), fz - rz * lw / 2, rx, rz, LETTER, '#ffffff', 0.3);
+      const a = along(k + 1);
+      addLetter(site.glow, ch, fx + rx * a, rowY, fz + rz * a, rx, rz, LETTER, '#ffffff', 0.3);
     });
   }
 
@@ -71,7 +75,8 @@ export function buildTechTower(ctx) {
   const placeT = (i, visible) => {
     const f = faces[i];
     q.setFromAxisAngle(up, Math.atan2(f.nx, f.nz));
-    m.compose(new THREE.Vector3(cx + f.nx * (f.d + 0.02), yFor(0), cz + f.nz * (f.d + 0.02)), q, new THREE.Vector3().setScalar(visible ? 1 : 0));
+    const a = along(0) + lw / 2;
+    m.compose(new THREE.Vector3(cx + f.nx * (f.d + 0.02) + f.nz * a, rowY, cz + f.nz * (f.d + 0.02) - f.nx * a), q, new THREE.Vector3().setScalar(visible ? 1 : 0));
     tees.setMatrixAt(i, m);
     tees.instanceMatrix.needsUpdate = true;
   };
@@ -94,7 +99,7 @@ export function buildTechTower(ctx) {
   faces.forEach((f, i) => {
     world.interact?.add({
       x: cx + f.nx * (f.d + 1.0),
-      y: yFor(0) + LETTER / 2,
+      y: rowY + LETTER / 2,
       z: cz + f.nz * (f.d + 1.0),
       r: 5,
       label: 'Steal the T',
