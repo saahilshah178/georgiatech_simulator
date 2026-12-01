@@ -1,0 +1,1289 @@
+// NPC vehicle simulation: lane following on the road graph, Intelligent-Driver-Model car following,
+// signals / stop signs / junction reservations, braking for anything in the path, spawning around the
+// player, Stinger bus loops and instanced rendering.
+import * as THREE from 'three';
+import { bus } from '../core/events.js';
+import { TYPES, T_BUS, T_POLICE, lampGeometry, lightbarGeometry } from './models.js';
+import { chordsCross } from './roadnet.js';
+import { GREEN, YELLOW, RED } from './signals.js';
+
+const A_MAX = 1.8; // comfortable acceleration (m/s²)
+const B_COMF = 2.8; // comfortable braking
+const B_MAX = 8.5; // emergency braking
+const S0 = 2.0; // standstill gap
+const HEADWAY = 1.25;
+const CELL = 16; // dynamics grid cell (m)
+const SIG_GO = 1;
+const SIG_STOP = 2;
+const FAR2 = 230 * 230; // beyond this, simulate at a reduced rate
+const TYPE_MIX = [0.46, 0.28, 0.13, 0.13]; // sedan, suv, pickup, van
+const DYN_CAP = [70, 46, 26, 26, 4, 3]; // moving instances per type
+
+const _lp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
+const _lp2 = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
+const _col = new THREE.Color();
+
+class Reservation {
+  constructor(veh) {
+    this.veh = veh;
+    this.node = -1;
+    this.inKey = -1;
+    this.outKey = -1;
+    this.lane = 0;
+    this.aIn = 0;
+    this.aOut = 0;
+  }
+}
+
+export class Vehicle {
+  constructor(id) {
+    this.id = id;
+    this.isVeh = true;
+    this.type = 0;
+    this.slot = -1;
+    this.lamp = -1;
+    this.hw = 0.9;
+    this.hz = 2.3;
+    this.h = 1.45;
+    this.active = false;
+    this.fw = false; // freeway vehicle
+    // lane state
+    this.e = null;
+    this.dir = 1;
+    this.key = -1;
+    this.li = -1;
+    this.s = 0;
+    this.lane = 0;
+    this.lat = 0;
+    this.latBump = 0;
+    this.v = 0;
+    this.acc = 0;
+    // plan for the end of the current edge
+    this.endNode = -1;
+    this.ne = null;
+    this.ndir = 1;
+    this.nlane = 0;
+    this.wantLane = 0;
+    this.vTurn = 99;
+    this.lc = 5;
+    this.aIn = 0;
+    this.aOut = 0;
+    this.deadEnd = false;
+    this.cleared = false;
+    this.sig = 0;
+    this.stopT = 0;
+    this.res = new Reservation(this);
+    this.held = new Reservation(this); // reservation of the junction we are leaving
+    // connector (Bezier through the junction) — active while s < sStart of the current edge
+    this.inConn = false;
+    this.c = new Float32Array(10); // x0 z0 x1 z1 x2 z2 x3 z3 y0 y3
+    this.cs0 = 0;
+    this.clen = 1;
+    this.cBridge = false;
+    // pose
+    this.x = 0;
+    this.y = 0;
+    this.z = 0;
+    this.yaw = 0;
+    this.pitch = 0;
+    // behaviour
+    this.speedF = 1;
+    this.aggressive = false;
+    this.blocker = null;
+    this.playerBlockT = 0;
+    this.stuckT = 0;
+    this.hitT = 0;
+    this.lampCode = -1;
+    this.acc_dt = 0;
+    // bus
+    this.route = null;
+    this.ri = 0;
+    this.laps = 0;
+    this.dwell = 0;
+    this.servedStop = -1;
+    // police
+    this.pursuit = false;
+    this.siren = false;
+    this.dyn = null;
+    this._kill = false;
+    this._playerBlock = false;
+    // pursuit state (police only, see police.js)
+    this.path = null;
+    this.pathN = 0;
+    this.pathI = 0;
+    this.routeT = 0;
+    this.losT = 0;
+    this.los = false;
+    this.leaving = false;
+    this.leaveT = 0;
+    this.blockT = 0;
+    this.slowT = 0;
+    this.progX = 0;
+    this.progZ = 0;
+    this.holdT = 0;
+    this._lbCode = -1;
+  }
+}
+
+export class VehicleSim {
+  constructor(world, net, signals) {
+    this.world = world;
+    this.net = net;
+    this.signals = signals;
+    this.graph = world.graph.road;
+    const g = this.graph;
+    this.lists = new Array(g.edges.length * 2).fill(null);
+    this.activeLists = [];
+    this.occ = new Array(g.nodes.length).fill(null); // junction reservations per node
+    this.vehicles = [];
+    this._pool = [];
+    this._nextId = 1;
+    this.frame = 0;
+    this._manageT = 0;
+    this._filled = false;
+    this.camX = 0;
+    this.camZ = 0;
+    this.camFx = 0;
+    this.camFz = 1;
+    this._spot = { e: null, dir: 1, s: 0, lane: 0 };
+
+    // spawn candidates
+    this.cityEdges = [];
+    this.freewayEdges = [];
+    for (const e of g.edges) {
+      if (e.a === e.b || e.len < 25) continue;
+      if (e.kind === 'motorway') {
+        this.freewayEdges.push(e);
+        continue;
+      }
+      if (e.kind === 'motorway_link' || (e.kind === 'service' && e.sub)) continue;
+      this.cityEdges.push(e);
+    }
+
+    // dynamics grid (linked lists in typed arrays, rebuilt every frame)
+    const b = world.bounds;
+    this.gx0 = b.minX - 50;
+    this.gz0 = b.minZ - 50;
+    this.gcols = Math.ceil((b.maxX - b.minX + 100) / CELL);
+    this.grows = Math.ceil((b.maxZ - b.minZ + 100) / CELL);
+    this.gHead = new Int32Array(this.gcols * this.grows).fill(-1);
+    this.gNext = new Int32Array(1024);
+    this.gItems = [];
+
+    this._buildMeshes();
+  }
+
+  // ---------------------------------------------------------------- rendering
+  _buildMeshes() {
+    this.group = new THREE.Group();
+    this.group.name = 'traffic-vehicles';
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.meshes = [];
+    this.free = [];
+    this.parkedCount = [0, 0, 0, 0, 0, 0];
+    for (let t = 0; t < TYPES.length; t++) {
+      const cap = DYN_CAP[t] + (t < 4 ? 140 : 0); // room for parked cars
+      const m = new THREE.InstancedMesh(TYPES[t].build(), mat, cap);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.instanceMatrix.array.fill(0);
+      m.setColorAt(0, _col.set(1, 1, 1));
+      for (let i = 0; i < cap; i++) m.setColorAt(i, _col);
+      m.count = DYN_CAP[t];
+      m.frustumCulled = false;
+      m.castShadow = true;
+      this.meshes.push(m);
+      this.group.add(m);
+      const fr = [];
+      for (let i = DYN_CAP[t] - 1; i >= 0; i--) fr.push(i);
+      this.free.push(fr);
+    }
+    const nl = DYN_CAP.reduce((a, b) => a + b, 0);
+    this.lampFree = [];
+    for (let i = nl - 1; i >= 0; i--) this.lampFree.push(i);
+    this.headMat = new THREE.MeshBasicMaterial({ color: 0xd8d8cc, toneMapped: false });
+    this.heads = new THREE.InstancedMesh(lampGeometry(true), this.headMat, nl);
+    this.tails = new THREE.InstancedMesh(lampGeometry(false), new THREE.MeshBasicMaterial({ toneMapped: false }), nl);
+    for (const m of [this.heads, this.tails]) {
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.instanceMatrix.array.fill(0);
+      m.frustumCulled = false;
+      this.group.add(m);
+    }
+    for (let i = 0; i < nl; i++) this.tails.setColorAt(i, _col.set(0.3, 0.02, 0.02));
+    this.lightbar = new THREE.InstancedMesh(lightbarGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, vertexColors: true }), DYN_CAP[T_POLICE]);
+    this.lightbar.instanceMatrix.array.fill(0);
+    this.lightbar.frustumCulled = false;
+    for (let i = 0; i < DYN_CAP[T_POLICE]; i++) this.lightbar.setColorAt(i, _col.setRGB(0.15, 0.15, 0.15));
+    this.group.add(this.lightbar);
+    this._night = -1;
+  }
+
+  /** Append a static parked car instance (type 0..3). Returns false when full. */
+  addParked(type, x, y, z, yaw, pitch, colour) {
+    const m = this.meshes[type];
+    const i = DYN_CAP[type] + this.parkedCount[type];
+    if (i >= m.instanceMatrix.count) return false;
+    writeMatrix(m.instanceMatrix.array, i * 16, x, y, z, yaw, pitch, 1, 1, 1);
+    m.setColorAt(i, _col.set(colour));
+    this.parkedCount[type]++;
+    m.count = DYN_CAP[type] + this.parkedCount[type];
+    m.instanceMatrix.needsUpdate = true;
+    m.instanceColor.needsUpdate = true;
+    return true;
+  }
+
+  _writeVehicle(v) {
+    const T = TYPES[v.type];
+    const m = this.meshes[v.type];
+    writeMatrix(m.instanceMatrix.array, v.slot * 16, v.x, v.y, v.z, v.yaw, v.pitch, 1, 1, 1);
+    writeMatrix(this.heads.instanceMatrix.array, v.lamp * 16, v.x, v.y, v.z, v.yaw, v.pitch, T.hw, T.lampY, T.hz);
+    writeMatrix(this.tails.instanceMatrix.array, v.lamp * 16, v.x, v.y, v.z, v.yaw, v.pitch, T.hw, T.lampY, T.hz);
+    if (v.type === T_POLICE) writeMatrix(this.lightbar.instanceMatrix.array, v.slot * 16, v.x, v.y, v.z, v.yaw, v.pitch, 1, 1, 1);
+  }
+
+  _hide(v) {
+    this.meshes[v.type].instanceMatrix.array.fill(0, v.slot * 16, v.slot * 16 + 16);
+    this.heads.instanceMatrix.array.fill(0, v.lamp * 16, v.lamp * 16 + 16);
+    this.tails.instanceMatrix.array.fill(0, v.lamp * 16, v.lamp * 16 + 16);
+    if (v.type === T_POLICE) this.lightbar.instanceMatrix.array.fill(0, v.slot * 16, v.slot * 16 + 16);
+  }
+
+  _uploadMatrices() {
+    for (let t = 0; t < this.meshes.length; t++) {
+      const a = this.meshes[t].instanceMatrix;
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, DYN_CAP[t] * 16);
+      a.needsUpdate = true;
+    }
+    this.heads.instanceMatrix.needsUpdate = true;
+    this.tails.instanceMatrix.needsUpdate = true;
+    this.lightbar.instanceMatrix.needsUpdate = true;
+  }
+
+  _updateLamps() {
+    const night = this.world.sky?.night ?? 0;
+    const nightChanged = Math.abs(night - this._night) > 0.05;
+    if (nightChanged) {
+      this._night = night;
+      const k = night;
+      this.headMat.color.setRGB(0.72 + 0.28 * k, 0.72 + 0.26 * k, 0.66 + 0.2 * k);
+    }
+    const blink = (this.world.time.elapsed * 2.2) % 1 < 0.5;
+    let dirty = false;
+    for (let i = 0; i < this.vehicles.length; i++) {
+      const v = this.vehicles[i];
+      const code = v.hitT > 0 ? (blink ? 2 : 3) : v.acc < -1.2 || (v.v < 0.2 && v.cleared === false) ? 1 : 0;
+      if (code === v.lampCode && !nightChanged) continue;
+      v.lampCode = code;
+      if (code === 2) _col.setRGB(1, 0.55, 0.05);
+      else if (code === 1) _col.setRGB(1, 0.1, 0.06);
+      else if (code === 3) _col.setRGB(0.25, 0.04, 0.02);
+      else _col.setRGB(0.28 + 0.62 * night, 0.03 + 0.04 * night, 0.03 + 0.02 * night);
+      this.tails.setColorAt(v.lamp, _col);
+      dirty = true;
+    }
+    if (dirty) this.tails.instanceColor.needsUpdate = true;
+  }
+
+  // ---------------------------------------------------------------- lists / reservations
+  _list(key) {
+    let l = this.lists[key];
+    if (!l) {
+      l = this.lists[key] = [];
+      l.key = key;
+      l.inActive = false;
+    }
+    if (!l.inActive) {
+      l.inActive = true;
+      this.activeLists.push(l);
+    }
+    return l;
+  }
+
+  _insert(v, key) {
+    const l = this._list(key);
+    let i = l.length;
+    l.push(v);
+    while (i > 0 && l[i - 1].s > v.s) {
+      l[i] = l[i - 1];
+      l[i].li = i;
+      i--;
+    }
+    l[i] = v;
+    v.li = i;
+    v.key = key;
+  }
+
+  _removeFromList(v) {
+    const l = this.lists[v.key];
+    if (!l) return;
+    const i = l.indexOf(v);
+    if (i >= 0) {
+      l.splice(i, 1);
+      for (let j = i; j < l.length; j++) l[j].li = j;
+    }
+    v.key = -1;
+    v.li = -1;
+  }
+
+  _reserve(r, v, node) {
+    r.node = node;
+    r.inKey = v.key;
+    r.outKey = v.ne ? v.ne.index * 2 + (v.ndir > 0 ? 1 : 0) : -1;
+    r.lane = v.nlane;
+    r.aIn = v.aIn;
+    r.aOut = v.aOut;
+    let o = this.occ[node];
+    if (!o) o = this.occ[node] = [];
+    o.push(r);
+  }
+
+  _release(r) {
+    if (r.node < 0) return;
+    const o = this.occ[r.node];
+    const i = o.indexOf(r);
+    if (i >= 0) {
+      o[i] = o[o.length - 1];
+      o.pop();
+    }
+    r.node = -1;
+  }
+
+  /** Take a vehicle off the lane system (despawn, pursuit). */
+  detach(v) {
+    this._removeFromList(v);
+    this._release(v.res);
+    this._release(v.held);
+    v.cleared = false;
+    v.inConn = false;
+  }
+
+  // ---------------------------------------------------------------- spawning
+  /** Create a vehicle on edge e (direction dir) at s in lane `lane`. Returns the vehicle or null. */
+  spawn(type, e, dir, s, lane, opts = {}) {
+    const fr = this.free[type];
+    if (!fr.length || !this.lampFree.length) return null;
+    const v = this._pool.pop() || new Vehicle(0);
+    v.id = this._nextId++;
+    const T = TYPES[type];
+    v.type = type;
+    v.slot = fr.pop();
+    v.lamp = this.lampFree.pop();
+    v.hw = T.hw;
+    v.hz = T.hz;
+    v.h = T.h;
+    v.active = true;
+    v.route = opts.route || null;
+    v.ri = opts.ri || 0;
+    v.laps = 0;
+    v.dwell = 0;
+    v.servedStop = -1;
+    v.pursuit = false;
+    v.siren = false;
+    v.leaving = false;
+    v._lbCode = -1;
+    v.speedF = opts.speedF ?? 0.88 + Math.random() * 0.22;
+    v.aggressive = opts.aggressive ?? Math.random() < 0.12;
+    v.hitT = 0;
+    v.stuckT = 0;
+    v.playerBlockT = 0;
+    v.lampCode = -1;
+    v.latBump = 0;
+    v.blocker = null;
+    v.acc_dt = 0;
+    v.v = opts.v ?? 0;
+    v.acc = 0;
+    const colour = opts.colour || (T.colors ? T.colors[(Math.random() * T.colors.length) | 0] : '#ffffff');
+    this.meshes[type].setColorAt(v.slot, _col.set(colour));
+    this.meshes[type].instanceColor.needsUpdate = true;
+    v.dyn = this.world.dynamics.add({ kind: type === T_BUS ? 'bus' : type === T_POLICE ? 'police' : 'car', x: 0, z: 0, y: 0, yaw: 0, hx: T.hw, hz: T.hz, height: T.h, vx: 0, vz: 0, ref: v });
+    this.vehicles.push(v);
+    this.attach(v, e, dir, s, lane);
+    return v;
+  }
+
+  /** Put a vehicle onto a lane (mid-edge, no connector). */
+  attach(v, e, dir, s, lane) {
+    v.e = e;
+    v.dir = dir;
+    v.s = s;
+    v.lane = Math.min(lane, Math.max(0, this.net.lanes(e, dir) - 1));
+    v.lat = this.net.laneOffset(e, v.lane);
+    v.inConn = false;
+    v.fw = e.kind.startsWith('motorway');
+    this._insert(v, e.index * 2 + (dir > 0 ? 1 : 0));
+    this._plan(v);
+    this._pose(v, 0);
+  }
+
+  despawn(v) {
+    this.detach(v);
+    this._hide(v);
+    this.world.dynamics.remove(v.dyn);
+    v.dyn = null;
+    v.active = false;
+    this.free[v.type].push(v.slot);
+    this.lampFree.push(v.lamp);
+    const i = this.vehicles.indexOf(v);
+    if (i >= 0) {
+      this.vehicles[i] = this.vehicles[this.vehicles.length - 1];
+      this.vehicles.pop();
+    }
+    this._pool.push(v);
+  }
+
+  inView(x, z) {
+    const dx = x - this.camX, dz = z - this.camZ;
+    const d = Math.hypot(dx, dz) || 1;
+    return (dx * this.camFx + dz * this.camFz) / d > 0.5;
+  }
+
+  _laneFree(key, lane, s, room) {
+    const l = this.lists[key];
+    if (!l) return true;
+    for (let i = 0; i < l.length; i++) {
+      const o = l[i];
+      if (o.lane === lane && Math.abs(o.s - s) < room + o.hz) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Random free lane position on the road network minD..maxD from the player (out of the camera view
+   * unless allowView). Returns a shared {e, dir, s, lane} or null.
+   */
+  findRoadSpot(minD, maxD, allowView, fw = false) {
+    const cand = fw ? this.freewayEdges : this.cityEdges;
+    if (!cand.length) return null;
+    const p = this.world.player.pos;
+    const net = this.net;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const e = cand[(Math.random() * cand.length) | 0];
+      const r = net.rank[e.index];
+      const w = fw ? 1 : r === 0 ? 0.08 : r === 1 ? 0.3 : r === 2 ? 0.75 : 1;
+      if (Math.random() > w) continue;
+      const dir = e.oneway || Math.random() < 0.5 ? 1 : -1;
+      const nl = net.lanes(e, dir);
+      if (!nl) continue;
+      const s0 = net.sStart(e, dir) + 5;
+      const s1 = net.sEnd(e, dir) - 12;
+      if (s1 - s0 < 3) continue;
+      const s = s0 + Math.random() * (s1 - s0);
+      net.lanePoint(e, dir, s, 0, _lp);
+      const d = Math.hypot(_lp.x - p.x, _lp.z - p.z);
+      if (d < minD || d > maxD) continue;
+      if (!allowView && d < 340 && this.inView(_lp.x, _lp.z)) continue;
+      const lane = (Math.random() * nl) | 0;
+      if (!this._laneFree(e.index * 2 + (dir > 0 ? 1 : 0), lane, s, 16)) continue;
+      const spot = this._spot;
+      spot.e = e;
+      spot.dir = dir;
+      spot.s = s;
+      spot.lane = lane;
+      return spot;
+    }
+    return null;
+  }
+
+  _trySpawn(fw, minD, maxD, allowView) {
+    const spot = this.findRoadSpot(minD, maxD, allowView, fw);
+    if (!spot) return false;
+    let type = 0;
+    let u = Math.random();
+    while (type < 3 && u > TYPE_MIX[type]) u -= TYPE_MIX[type++];
+    return !!this.spawn(type, spot.e, spot.dir, spot.s, spot.lane, { v: this.net.speed[spot.e.index] * 0.6 });
+  }
+
+  _manage(dt) {
+    const p = this.world.player.pos;
+    const density = this.world.settings?.trafficDensity ?? 1;
+    const cityTarget = Math.round(64 * density);
+    // freeway quota only while the Connector is nearby
+    let fwNear = false;
+    for (let i = 0; i < this.freewayEdges.length; i += 3) {
+      const e = this.freewayEdges[i];
+      if (Math.abs(e.pts[0] - p.x) < 520 && Math.abs(e.pts[1] - p.z) < 520) {
+        fwNear = true;
+        break;
+      }
+    }
+    const fwTarget = fwNear ? Math.round(26 * density) : 0;
+    let city = 0;
+    let fw = 0;
+    for (let i = this.vehicles.length - 1; i >= 0; i--) {
+      const v = this.vehicles[i];
+      if (v.route || v.pursuit || v.type === T_POLICE) continue;
+      const d2 = (v.x - p.x) ** 2 + (v.z - p.z) ** 2;
+      const stuck = v.stuckT > 35 && d2 > 60 * 60 && !this.inView(v.x, v.z);
+      if (d2 > 440 * 440 || stuck) {
+        this.despawn(v);
+        continue;
+      }
+      if (v.fw) fw++;
+      else city++;
+    }
+    if (!this._filled) {
+      this._filled = true;
+      for (let k = 0; k < 300 && city < cityTarget; k++) if (this._trySpawn(false, 20, 340, true)) city++;
+      for (let k = 0; k < 200 && fw < fwTarget; k++) if (this._trySpawn(true, 25, 450, true)) fw++;
+      return;
+    }
+    for (let k = 0; k < 2 && city < cityTarget; k++) if (this._trySpawn(false, 130, 330, false)) city++;
+    for (let k = 0; k < 2 && fw < fwTarget; k++) if (this._trySpawn(true, 170, 450, false)) fw++;
+    void dt;
+  }
+
+  // ---------------------------------------------------------------- planning
+  _plan(v) {
+    const g = this.graph;
+    const net = this.net;
+    const e = v.e;
+    const node = v.dir > 0 ? e.b : e.a;
+    v.endNode = node;
+    v.ne = null;
+    v.deadEnd = false;
+    v.cleared = false;
+    v.sig = 0;
+    v.stopT = 0;
+    if (v.route) {
+      const step = v.route.steps[(v.ri + 1) % v.route.steps.length];
+      v.ne = step.edge;
+      v.ndir = step.forward ? 1 : -1;
+    } else {
+      const n = g.nodes[node];
+      const myRank = net.rank[e.index];
+      let total = 0;
+      let fallback = null;
+      let fbDir = 1;
+      // two passes: sum weights, then pick
+      for (let pass = 0; pass < 2 && !v.ne; pass++) {
+        let pick = pass === 1 ? Math.random() * total : 0;
+        for (let k = 0; k < n.edges.length; k++) {
+          const e2 = g.edges[n.edges[k]];
+          if (e2 === e || e2.a === e2.b) continue;
+          const d2 = e2.a === node ? 1 : -1;
+          if (!net.allowed(e2, d2)) continue;
+          let w = this._weight(v, e, e2, d2, myRank);
+          if (w <= 0) {
+            if (!fallback && !(e2.kind === 'service' && e2.sub)) {
+              fallback = e2;
+              fbDir = d2;
+            }
+            continue;
+          }
+          if (pass === 0) total += w;
+          else {
+            pick -= w;
+            if (pick <= 0) {
+              v.ne = e2;
+              v.ndir = d2;
+              break;
+            }
+          }
+        }
+        if (total <= 0) break;
+      }
+      if (!v.ne && fallback) {
+        v.ne = fallback;
+        v.ndir = fbDir;
+      }
+      if (!v.ne) {
+        if (!e.oneway && g.nodes[node].edges.length > 0) {
+          v.ne = e; // dead end: U-turn
+          v.ndir = -v.dir;
+        } else {
+          v.deadEnd = true;
+        }
+      }
+    }
+    if (!v.ne) {
+      v.wantLane = v.lane;
+      return;
+    }
+    // turn geometry
+    const sE = net.sEnd(e, v.dir);
+    net.lanePoint(e, v.dir, sE, 0, _lp);
+    const ne = v.ne;
+    const nsS = net.sStart(ne, v.ndir);
+    net.lanePoint(ne, v.ndir, nsS, 0, _lp2);
+    const hIn = Math.atan2(_lp.tx, _lp.tz);
+    const hOut = Math.atan2(_lp2.tx, _lp2.tz);
+    let turn = hOut - hIn;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const uturn = ne === e;
+    const absT = uturn ? Math.PI : Math.abs(turn);
+    v.vTurn = absT < 0.3 ? 99 : absT < 0.75 ? 9.5 : absT < 1.4 ? 6.2 : absT < 2.4 ? 4.5 : 3;
+    const nIn = net.lanes(e, v.dir) || 1;
+    const nOut = net.lanes(ne, v.ndir) || 1;
+    if (uturn || turn > 0.5) {
+      v.wantLane = nIn - 1; // left turn from the inside lane
+      v.nlane = nOut - 1;
+    } else if (turn < -0.5) {
+      v.wantLane = 0;
+      v.nlane = 0;
+    } else {
+      v.wantLane = v.lane;
+      v.nlane = Math.min(v.lane, nOut - 1);
+      if (nOut > nIn && Math.random() < 0.5) v.nlane = Math.min(nOut - 1, v.lane + 1);
+    }
+    if (v.route && !uturn && turn <= 0.5) {
+      v.wantLane = 0; // buses keep to the kerb
+      v.nlane = 0;
+    }
+    // junction chord angles (with lane offsets) for conflict tests
+    const nd = this.graph.nodes[node];
+    net.lanePoint(e, v.dir, sE, net.laneOffset(e, v.wantLane), _lp);
+    net.lanePoint(ne, v.ndir, nsS, net.laneOffset(ne, v.nlane), _lp2);
+    v.aIn = Math.atan2(_lp.z - nd.z, _lp.x - nd.x);
+    v.aOut = Math.atan2(_lp2.z - nd.z, _lp2.x - nd.x);
+    const chord = Math.hypot(_lp2.x - _lp.x, _lp2.z - _lp.z);
+    v.lc = Math.max(1, chord * (1 + 0.12 * absT) + (uturn ? 3 : 0));
+  }
+
+  _weight(v, e, e2, d2, myRank) {
+    const k = e2.kind;
+    let w;
+    if (v.fw) w = k === 'motorway' ? 1 : k === 'motorway_link' ? 0.06 : 0;
+    else if (k === 'motorway' || k === 'motorway_link') return 0;
+    else if (k === 'service') w = e2.sub ? 0.004 : 0.05;
+    else {
+      const r = this.net.rank[e2.index];
+      w = (0.4 + 0.25 * r) / (1 + 0.6 * Math.abs(r - myRank));
+    }
+    if (w <= 0) return 0;
+    if (e2.name && e2.name === e.name) w *= 2.5;
+    // prefer going straight, avoid hairpins
+    const p = e.pts;
+    const L = p.length;
+    const inX = v.dir > 0 ? p[L - 2] - p[L - 4] : p[0] - p[2];
+    const inZ = v.dir > 0 ? p[L - 1] - p[L - 3] : p[1] - p[3];
+    const q = e2.pts;
+    const M = q.length;
+    const outX = d2 > 0 ? q[2] - q[0] : q[M - 4] - q[M - 2];
+    const outZ = d2 > 0 ? q[3] - q[1] : q[M - 3] - q[M - 1];
+    const c = (inX * outX + inZ * outZ) / (Math.hypot(inX, inZ) * Math.hypot(outX, outZ) || 1);
+    if (c > 0.8) w *= 1.7;
+    else if (c < -0.6) w *= 0.15;
+    // dead-end spurs are dull
+    const other = d2 > 0 ? e2.b : e2.a;
+    if (this.graph.nodes[other].edges.length === 1) w *= 0.15;
+    return w;
+  }
+
+  // ---------------------------------------------------------------- junction control
+  _conflicts(r, v) {
+    if (r.inKey === v.key) return false;
+    const outKey = v.ne ? v.ne.index * 2 + (v.ndir > 0 ? 1 : 0) : -1;
+    if (r.outKey === outKey) return r.lane === v.nlane;
+    return chordsCross(r.aIn, r.aOut, v.aIn, v.aOut);
+  }
+
+  /** May v enter the junction at the end of its edge now? Registers a reservation on success. */
+  _tryClear(v, gapLine) {
+    const node = v.endNode;
+    const n = this.graph.nodes[node];
+    const signalised = this.signals.ctrlOfNode[node] >= 0;
+    const st = this.signals.stateOfKey(v.key);
+    if (st >= 0) {
+      if (st === GREEN) v.sig = 0;
+      else if (st === YELLOW) {
+        if (v.sig === 0) {
+          const need = (v.v * v.v) / (2 * B_COMF);
+          v.sig = gapLine < need || (v.aggressive && gapLine < v.v * 2.4) ? SIG_GO : SIG_STOP;
+        }
+        if (v.sig !== SIG_GO) return false;
+      } else if (v.sig !== SIG_GO) {
+        // red: only a car that physically cannot stop any more keeps going
+        if (gapLine > (v.v * v.v) / (2 * B_MAX)) return false;
+        v.sig = SIG_GO;
+      }
+    } else if (n.stop && v.stopT < 1.2) return false;
+    if (v.deadEnd || !v.ne) return true;
+    const o = this.occ[node];
+    if (o) for (let i = 0; i < o.length; i++) if (o[i].veh !== v && this._conflicts(o[i], v)) return false;
+    // unsignalised: yield to bigger roads
+    if (!signalised && n.edges.length >= 3) {
+      const myRank = this.net.rank[v.e.index];
+      for (let k = 0; k < n.edges.length; k++) {
+        const e2 = this.graph.edges[n.edges[k]];
+        if (e2 === v.e || this.net.rank[e2.index] <= myRank) continue;
+        const d2 = e2.b === node ? 1 : -1;
+        const l = this.lists[e2.index * 2 + (d2 > 0 ? 1 : 0)];
+        if (!l || !l.length) continue;
+        const u = l[l.length - 1];
+        if (u.cleared || u.v < 1) continue;
+        const dist = this.net.sEnd(e2, d2) - u.s;
+        if (dist > 0 && dist / u.v < 4.5 && this._planConflict(u, v)) return false;
+      }
+    }
+    // don't block the box: room on the exit lane
+    const nl = this.lists[v.ne.index * 2 + (v.ndir > 0 ? 1 : 0)];
+    const nsS = this.net.sStart(v.ne, v.ndir);
+    let room = 1e9;
+    if (nl) {
+      for (let i = 0; i < nl.length; i++) {
+        const u = nl[i];
+        if (u.lane === v.nlane) {
+          room = u.s - u.hz - nsS;
+          break;
+        }
+      }
+    }
+    if (room < 1e8 && v.ne.len - nsS > 2 * v.hz + 2 && room < 2 * v.hz + 1.5) return false;
+    this._reserve(v.res, v, node);
+    return true;
+  }
+
+  _planConflict(u, v) {
+    if (u.endNode !== v.endNode || !u.ne) return true;
+    const uOut = u.ne.index * 2 + (u.ndir > 0 ? 1 : 0);
+    const vOut = v.ne.index * 2 + (v.ndir > 0 ? 1 : 0);
+    if (uOut === vOut) return true;
+    return chordsCross(u.aIn, u.aOut, v.aIn, v.aOut);
+  }
+
+  // ---------------------------------------------------------------- dynamics grid
+  _buildGrid() {
+    const list = this.world.dynamics.list;
+    const head = this.gHead;
+    head.fill(-1);
+    if (this.gNext.length < list.length) this.gNext = new Int32Array(list.length * 2);
+    const items = this.gItems;
+    items.length = 0;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      const cx = Math.floor((o.x - this.gx0) / CELL);
+      const cz = Math.floor((o.z - this.gz0) / CELL);
+      if (cx < 0 || cz < 0 || cx >= this.gcols || cz >= this.grows) continue;
+      const c = cz * this.gcols + cx;
+      const idx = items.length;
+      items.push(o);
+      this.gNext[idx] = head[c];
+      head[c] = idx;
+    }
+  }
+
+  /** Strongest braking demanded by anything in the path corridor (other than own-lane leaders). */
+  _obstacles(v, accIn) {
+    let acc = accIn;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    const look = Math.min(38, 6 + v.hz + (v.v * v.v) / 6 + v.v * 0.7);
+    const cx = v.x + fx * look * 0.5;
+    const cz = v.z + fz * look * 0.5;
+    const r = look * 0.5 + 3;
+    const c0 = Math.max(0, Math.floor((cx - r - this.gx0) / CELL));
+    const c1 = Math.min(this.gcols - 1, Math.floor((cx + r - this.gx0) / CELL));
+    const r0 = Math.max(0, Math.floor((cz - r - this.gz0) / CELL));
+    const r1 = Math.min(this.grows - 1, Math.floor((cz + r - this.gz0) / CELL));
+    const items = this.gItems;
+    let blocker = null;
+    let bestAcc = acc;
+    let playerBlock = false;
+    for (let gz = r0; gz <= r1; gz++) {
+      for (let gx = c0; gx <= c1; gx++) {
+        for (let idx = this.gHead[gz * this.gcols + gx]; idx >= 0; idx = this.gNext[idx]) {
+          const o = items[idx];
+          if (o === v.dyn) continue;
+          const dy = o.y - v.y;
+          if (dy > 3 || dy < -3) continue;
+          const dx = o.x - v.x, dz = o.z - v.z;
+          const along = dx * fx + dz * fz;
+          if (along <= 0 || along > look + 4) continue;
+          const lat = Math.abs(-dx * fz + dz * fx);
+          const u = o.ref && o.ref.isVeh ? o.ref : null;
+          let latT, ext;
+          if (u) {
+            if (u.key === v.key && u.key >= 0) continue; // own lane list handles it
+            if (u.blocker === v && v.id < u.id) continue; // break mutual waits
+            const ofx = Math.sin(o.yaw), ofz = Math.cos(o.yaw);
+            const c = fx * ofx + fz * ofz;
+            if (c < -0.5) continue; // oncoming, own lane
+            const sn = Math.sqrt(Math.max(0, 1 - c * c));
+            const ac = Math.abs(c);
+            if (ac > 0.85) latT = v.hw * 0.8 + o.hx * 0.6;
+            else latT = v.hw + 0.3 + sn * o.hz + ac * o.hx;
+            ext = ac * o.hz + sn * o.hx;
+          } else {
+            const rad = o.hx > o.hz ? o.hx : o.hz;
+            latT = v.hw + 0.55 + rad;
+            ext = rad;
+          }
+          if (lat > latT) continue;
+          const gap = along - v.hz - ext;
+          let ov = o.vx * fx + o.vz * fz;
+          if (ov < 0) ov = 0;
+          const a = idm(v.v, 30, gap, v.v - ov, 1.2, HEADWAY * 0.8);
+          if (a < bestAcc) {
+            bestAcc = a;
+            blocker = u;
+            playerBlock = o.kind === 'player';
+          }
+        }
+      }
+    }
+    v.blocker = blocker;
+    v._playerBlock = playerBlock;
+    if (bestAcc < acc) acc = bestAcc;
+    return acc;
+  }
+
+  // ---------------------------------------------------------------- main loop
+  update(dt) {
+    this.frame++;
+    const cam = this.world.camera;
+    if (cam) {
+      const m = cam.matrixWorld.elements;
+      this.camX = m[12];
+      this.camZ = m[14];
+      const l = Math.hypot(m[8], m[10]) || 1;
+      this.camFx = -m[8] / l;
+      this.camFz = -m[10] / l;
+    }
+    this._buildGrid();
+    const p = this.world.player.pos;
+    const list = this.vehicles;
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i];
+      if (v.pursuit) continue;
+      const d2 = (v.x - p.x) ** 2 + (v.z - p.z) ** 2;
+      v.acc_dt += dt;
+      if (d2 > FAR2 && (this.frame + v.id) % 3 !== 0) continue;
+      const sdt = Math.min(v.acc_dt, 0.12);
+      v.acc_dt = 0;
+      this._step(v, sdt, d2 < 200 * 200);
+    }
+    // despawns requested by _step (dead ends)
+    for (let i = list.length - 1; i >= 0; i--) if (list[i]._kill) {
+      list[i]._kill = false;
+      this.despawn(list[i]);
+    }
+    this._sortLists();
+    for (let i = 0; i < list.length; i++) this._writeVehicle(list[i]);
+    this._uploadMatrices();
+    this._updateLamps();
+    this._manageT -= dt;
+    if (this._manageT <= 0) {
+      this._manageT = 0.25;
+      this._manage(dt);
+    }
+  }
+
+  _sortLists() {
+    const al = this.activeLists;
+    for (let k = al.length - 1; k >= 0; k--) {
+      const l = al[k];
+      if (!l.length) {
+        l.inActive = false;
+        al[k] = al[al.length - 1];
+        al.pop();
+        continue;
+      }
+      for (let i = 1; i < l.length; i++) {
+        const v = l[i];
+        let j = i - 1;
+        while (j >= 0 && l[j].s > v.s) {
+          l[j + 1] = l[j];
+          j--;
+        }
+        l[j + 1] = v;
+      }
+      for (let i = 0; i < l.length; i++) l[i].li = i;
+    }
+  }
+
+  _step(v, dt, near) {
+    const net = this.net;
+    const e = v.e;
+    const dir = v.dir;
+    const sS = net.sStart(e, dir);
+    const sE = net.sEnd(e, dir);
+    const list = this.lists[v.key];
+
+    // desired speed
+    let v0 = net.speed[e.index] * v.speedF;
+    if (v.route) v0 = Math.min(v0, 11);
+    if (v.inConn) v0 = Math.min(v0, v.vTurn);
+    v0 = Math.min(v0, net.curveLimit(e, dir, v.s, 45, B_COMF));
+    if (v.ne && v.vTurn < 99) v0 = Math.min(v0, Math.sqrt(v.vTurn * v.vTurn + 2 * B_COMF * Math.max(0, sE - v.s - v.hz)));
+    if (v.hitT > 0) {
+      v.hitT -= dt;
+      v0 = 0.01;
+    }
+    let acc = A_MAX * (1 - Math.pow(Math.min(v.v / Math.max(v0, 0.1), 2), 4));
+    if (v.hitT > 0) acc = Math.min(acc, -B_MAX * 0.8);
+    let sMax = 1e9; // hard limit on s (no overlap / no passing a stop line)
+
+    // leader in the same lane on this edge
+    let lead = null;
+    for (let j = v.li + 1; j < list.length; j++) {
+      if (list[j].lane === v.lane) {
+        lead = list[j];
+        break;
+      }
+    }
+    if (lead) {
+      const gap = lead.s - lead.hz - v.s - v.hz;
+      acc = Math.min(acc, idm(v.v, v0, gap, v.v - lead.v, S0, v.aggressive ? 0.9 : HEADWAY));
+      sMax = lead.s - lead.hz - v.hz - 0.4;
+    } else if (v.ne) {
+      const nl = this.lists[v.ne.index * 2 + (v.ndir > 0 ? 1 : 0)];
+      if (nl) {
+        for (let j = 0; j < nl.length; j++) {
+          const u = nl[j];
+          if (u.lane !== v.nlane || u === v) continue;
+          const nsS = net.sStart(v.ne, v.ndir);
+          const gap = sE - v.s + (u.s - (nsS - v.lc)) - u.hz - v.hz;
+          acc = Math.min(acc, idm(v.v, v0, gap, v.v - u.v, S0, HEADWAY));
+          break;
+        }
+      }
+    }
+
+    // junction / signal / stop sign at the end of the edge
+    const gapLine = sE - 1 - (v.s + v.hz);
+    if (!v.inConn || v.s >= sS) {
+      if (v.cleared && v.res.node >= 0) {
+        // re-check the light while still before the line
+        const st = this.signals.stateOfKey(v.key);
+        if (st >= 0 && st !== GREEN && gapLine > 0) {
+          if (st === YELLOW && v.sig === 0) {
+            v.sig = gapLine < (v.v * v.v) / (2 * B_COMF) || (v.aggressive && gapLine < v.v * 2.4) ? SIG_GO : SIG_STOP;
+          }
+          if (st === RED && v.sig !== SIG_GO && gapLine > (v.v * v.v) / (2 * B_MAX)) v.sig = SIG_STOP;
+          if (v.sig === SIG_STOP) {
+            this._release(v.res);
+            v.cleared = false;
+          }
+        }
+      }
+      if (!v.cleared && !v.deadEnd) {
+        const n = this.graph.nodes[v.endNode];
+        if (n.stop && v.v < 0.4 && gapLine < 4) v.stopT += dt;
+        if (sE - v.s < Math.max(10, v.v * 3 + 8)) v.cleared = this._tryClear(v, gapLine);
+        if (!v.cleared) {
+          acc = Math.min(acc, idm(v.v, v0, gapLine + 0.6, v.v, 0.5, 0.6));
+          sMax = Math.min(sMax, sE - 1 - v.hz + 0.3);
+        }
+      } else if (v.deadEnd) {
+        acc = Math.min(acc, idm(v.v, v0, sE - v.s - v.hz, v.v, 0.5, 0.6));
+      }
+    }
+
+    // bus stops
+    if (v.route) acc = this._busStop(v, acc, dt);
+
+    // anything else in the way (player, pedestrians, cross traffic)
+    if (near || v.inConn) acc = this._obstacles(v, acc);
+    else v.blocker = null;
+
+    if (acc < -B_MAX) acc = -B_MAX;
+    v.acc = acc;
+    let nv = v.v + acc * dt;
+    if (nv < 0) nv = 0;
+    v.v = nv;
+    let ns = v.s + nv * dt;
+    if (ns > sMax) {
+      ns = Math.max(v.s, sMax);
+      if (v.v > 2) v.v *= 0.5;
+    }
+    v.s = ns;
+    v.stuckT = v.v < 0.1 ? v.stuckT + dt : 0;
+
+    // honk at a player standing in the road
+    if (v._playerBlock && v.v < 0.5) {
+      v.playerBlockT += dt;
+      if (v.playerBlockT > 2.2) {
+        v.playerBlockT = -4;
+        bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 0.8 });
+      }
+    } else if (v.playerBlockT > 0) v.playerBlockT = 0;
+
+    // lane change toward the lane needed for the next turn
+    const want = v.wantLane;
+    if (want !== v.lane && !v.inConn && sE - v.s > 6 && (this.frame + v.id) % 8 === 0) {
+      const tgt = v.lane + (want > v.lane ? 1 : -1);
+      if (this._laneFree(v.key, tgt, v.s, v.hz + 5)) v.lane = tgt;
+    }
+
+    // hand over to the next edge
+    if (v.inConn && v.s >= sS) {
+      v.inConn = false;
+    }
+    if (v.held.node >= 0 && v.s >= sS + v.hz + 1) this._release(v.held);
+    if (v.s >= sE) {
+      if (v.deadEnd || !v.ne) {
+        v._kill = true;
+        return;
+      }
+      this._transition(v, v.s - sE);
+    }
+    this._pose(v, dt);
+  }
+
+  _busStop(v, acc, dt) {
+    const stops = v.route.stops[v.ri];
+    if (!stops) return acc;
+    for (let k = 0; k < stops.length; k++) {
+      const id = v.ri * 100 + k;
+      if (v.servedStop === id) continue;
+      const sStop = stops[k];
+      const gap = sStop - v.s;
+      if (gap < -1) continue;
+      if (gap < 1.2 && v.v < 0.4) {
+        v.dwell += dt;
+        if (v.dwell > 6) {
+          v.dwell = 0;
+          v.servedStop = id;
+        }
+        return Math.min(acc, -B_COMF);
+      }
+      return Math.min(acc, idm(v.v, 11, gap + 0.3, v.v, 0.3, 0.6));
+    }
+    return acc;
+  }
+
+  _transition(v, over) {
+    const net = this.net;
+    // connector start: current pose at the end of the old edge
+    net.lanePoint(v.e, v.dir, net.sEnd(v.e, v.dir), v.lat, _lp);
+    const ne = v.ne;
+    const ndir = v.ndir;
+    const nsS = net.sStart(ne, ndir);
+    const lat3 = net.laneOffset(ne, v.nlane);
+    net.lanePoint(ne, ndir, nsS, lat3, _lp2);
+    const c = v.c;
+    const chord = Math.hypot(_lp2.x - _lp.x, _lp2.z - _lp.z);
+    const k = Math.max(chord * 0.42, ne === v.e ? 3.5 : 0.3);
+    c[0] = _lp.x;
+    c[1] = _lp.z;
+    c[2] = _lp.x + _lp.tx * k;
+    c[3] = _lp.z + _lp.tz * k;
+    c[4] = _lp2.x - _lp2.tx * k;
+    c[5] = _lp2.z - _lp2.tz * k;
+    c[6] = _lp2.x;
+    c[7] = _lp2.z;
+    c[8] = _lp.y;
+    c[9] = _lp2.y;
+    v.cBridge = !!(v.e.bridge || ne.bridge);
+    // approximate arc length
+    let len = 0;
+    let px = c[0], pz = c[1];
+    for (let i = 1; i <= 6; i++) {
+      bezier(c, i / 6, _lp);
+      len += Math.hypot(_lp.x - px, _lp.z - pz);
+      px = _lp.x;
+      pz = _lp.z;
+    }
+    v.clen = Math.max(0.3, len);
+    // swap reservations: the one we hold now covers the junction we are inside
+    this._release(v.held);
+    const r = v.held;
+    v.held = v.res;
+    v.res = r;
+    this._removeFromList(v);
+    if (v.route) {
+      v.ri = (v.ri + 1) % v.route.steps.length;
+      if (v.ri === 0) v.laps++;
+    }
+    v.e = ne;
+    v.dir = ndir;
+    v.lane = v.nlane;
+    v.lat = lat3;
+    v.cs0 = nsS - v.clen;
+    v.s = v.cs0 + over;
+    v.inConn = v.s < nsS;
+    v.fw = ne.kind.startsWith('motorway');
+    this._insert(v, ne.index * 2 + (ndir > 0 ? 1 : 0));
+    this._plan(v);
+  }
+
+  _pose(v, dt) {
+    const net = this.net;
+    const terrain = this.world.terrain;
+    let x, z, y, tx, tz, slope;
+    if (v.inConn) {
+      const t = Math.min(1, Math.max(0, (v.s - v.cs0) / v.clen));
+      bezier(v.c, t, _lp);
+      x = _lp.x;
+      z = _lp.z;
+      tx = _lp.tx;
+      tz = _lp.tz;
+      if (v.cBridge) {
+        y = v.c[8] + (v.c[9] - v.c[8]) * t;
+        slope = (v.c[9] - v.c[8]) / v.clen;
+      } else {
+        y = terrain.heightAt(x, z) + 0.1;
+        slope = (terrain.heightAt(x + tx * 1.5, z + tz * 1.5) - terrain.heightAt(x - tx * 1.5, z - tz * 1.5)) / 3;
+      }
+    } else {
+      // smooth lane changes and bump shoves
+      const target = net.laneOffset(v.e, v.lane);
+      const dl = target - v.lat;
+      const step = 1.4 * dt;
+      v.lat += dl > step ? step : dl < -step ? -step : dl;
+      net.lanePoint(v.e, v.dir, v.s, v.lat + v.latBump, _lp);
+      x = _lp.x;
+      z = _lp.z;
+      tx = _lp.tx;
+      tz = _lp.tz;
+      if (v.e.bridge) {
+        y = _lp.y + 0.02;
+        slope = (net.heightAt(v.e, v.dir, v.s + 2) - net.heightAt(v.e, v.dir, v.s - 2)) / 4;
+      } else {
+        y = terrain.heightAt(x, z) + 0.1;
+        slope = (terrain.heightAt(x + tx * 1.5, z + tz * 1.5) - terrain.heightAt(x - tx * 1.5, z - tz * 1.5)) / 3;
+      }
+    }
+    if (v.latBump !== 0) {
+      v.latBump *= Math.max(0, 1 - dt * 0.6);
+      if (Math.abs(v.latBump) < 0.01) v.latBump = 0;
+    }
+    v.x = x;
+    v.z = z;
+    v.y = y;
+    v.yaw = Math.atan2(tx, tz);
+    const pitch = Math.atan(slope);
+    v.pitch += (pitch - v.pitch) * Math.min(1, dt * 8 + (dt === 0 ? 1 : 0));
+    const d = v.dyn;
+    d.x = x;
+    d.z = z;
+    d.y = y;
+    d.yaw = v.yaw;
+    d.vx = tx * v.v;
+    d.vz = tz * v.v;
+  }
+
+  /** Strike reaction: brake hard, hazards on, honk; optionally shoved sideways (Wreck). */
+  onHit(v, shove) {
+    if (v.hitT <= 0) bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 1 });
+    v.hitT = 3;
+    if (shove) v.latBump += shove;
+  }
+
+  // ---------------------------------------------------------------- Stinger buses
+  /** Build closed bus loops through waypoints and put one or two buses on each. */
+  addBusRoutes(defs) {
+    const g = this.graph;
+    const cost = (e) => e.len * (e.kind.startsWith('motorway') ? 1e4 : e.kind === 'service' ? 40 : e.kind === 'residential' ? 1.6 : 1);
+    const drivable = (n) => n.edges.some((ei) => g.edges[ei].kind !== 'service' && !g.edges[ei].kind.startsWith('motorway'));
+    this.busRoutes = [];
+    for (const def of defs) {
+      const wps = def.waypoints.map(([x, z]) => {
+        let best = null;
+        let bd = 60 * 60;
+        for (const n of g.nodes) {
+          const d = (n.x - x) ** 2 + (n.z - z) ** 2;
+          if (d < bd && drivable(n)) {
+            bd = d;
+            best = n;
+          }
+        }
+        return best;
+      });
+      if (wps.some((n) => !n)) continue;
+      const steps = [];
+      let ok = true;
+      for (let i = 0; i < wps.length; i++) {
+        const seg = g.route(wps[i].index, wps[(i + 1) % wps.length].index, cost);
+        if (!seg) {
+          ok = false;
+          break;
+        }
+        steps.push(...seg);
+      }
+      if (!ok || steps.length < 3) continue;
+      // bus stops near the route (one per ~80 m of route)
+      const stops = steps.map(() => null);
+      const placed = [];
+      const stepOf = new Map();
+      steps.forEach((st, i) => stepOf.has(st.edge) || stepOf.set(st.edge, i));
+      for (const bs of this.world.data.busStops) {
+        const hit = g.nearestEdge(bs.x, bs.z, 26, (c) => stepOf.has(c));
+        if (!hit) continue;
+        const best = stepOf.get(hit.edge);
+        const st = steps[best];
+        const bestS = st.forward ? hit.d : st.edge.len - hit.d;
+        const dir = st.forward ? 1 : -1;
+        // the stop must be on the bus's side of the road
+        this.net.lanePoint(st.edge, dir, bestS, 0, _lp);
+        if ((bs.x - _lp.x) * -_lp.tz + (bs.z - _lp.z) * _lp.tx < -2 && !st.edge.oneway) continue;
+        const s = Math.min(this.net.sEnd(st.edge, dir) - 4, Math.max(this.net.sStart(st.edge, dir) + 8, bestS));
+        if (placed.some((p) => Math.hypot(p.x - bs.x, p.z - bs.z) < 80)) continue;
+        placed.push(bs);
+        (stops[best] || (stops[best] = [])).push(s);
+      }
+      for (const s of stops) if (s) s.sort((a, b) => a - b);
+      const route = { name: def.name, steps, stops, length: steps.reduce((n, st) => n + st.edge.len, 0) };
+      this.busRoutes.push(route);
+      for (let b = 0; b < def.buses; b++) {
+        for (let tries = 0; tries < steps.length; tries++) {
+          const ri = (Math.floor((steps.length * b) / def.buses) + tries) % steps.length;
+          const st = steps[ri];
+          const dir = st.forward ? 1 : -1;
+          const s0 = this.net.sStart(st.edge, dir) + 4;
+          const s1 = this.net.sEnd(st.edge, dir) - 8;
+          if (s1 - s0 < 2) continue;
+          const s = (s0 + s1) / 2;
+          if (!this._laneFree(st.edge.index * 2 + (dir > 0 ? 1 : 0), 0, s, 16)) continue;
+          if (this.spawn(T_BUS, st.edge, dir, s, 0, { route, ri, speedF: 1, aggressive: false })) break;
+        }
+      }
+    }
+  }
+}
+
+/** IDM acceleration toward a leader at `gap` (bumper to bumper) closing at dv. */
+function idm(v, v0, gap, dv, s0, T) {
+  const sStar = s0 + Math.max(0, v * T + (v * dv) / (2 * Math.sqrt(A_MAX * B_COMF)));
+  const g = gap > 0.05 ? gap : 0.05;
+  const r = sStar / g;
+  const free = v0 > 0.1 ? v / v0 : 1;
+  return A_MAX * (1 - free * free * free * free - r * r);
+}
+
+/** Cubic Bezier through c[0..7] at t; writes x, z and unit tangent tx, tz. */
+function bezier(c, t, out) {
+  const u = 1 - t;
+  const b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t;
+  out.x = b0 * c[0] + b1 * c[2] + b2 * c[4] + b3 * c[6];
+  out.z = b0 * c[1] + b1 * c[3] + b2 * c[5] + b3 * c[7];
+  const d0 = 3 * u * u, d1 = 6 * u * t, d2 = 3 * t * t;
+  let tx = d0 * (c[2] - c[0]) + d1 * (c[4] - c[2]) + d2 * (c[6] - c[4]);
+  let tz = d0 * (c[3] - c[1]) + d1 * (c[5] - c[3]) + d2 * (c[7] - c[5]);
+  const l = Math.hypot(tx, tz);
+  if (l > 1e-6) {
+    tx /= l;
+    tz /= l;
+  } else {
+    tx = c[6] - c[0];
+    tz = c[7] - c[1];
+    const l2 = Math.hypot(tx, tz) || 1;
+    tx /= l2;
+    tz /= l2;
+  }
+  out.tx = tx;
+  out.tz = tz;
+  return out;
+}
+
+/** Column-major matrix: translate(x,y,z) · rotY(yaw) · rotX(-pitch) · scale(sx,sy,sz), written at a[o]. */
+export function writeMatrix(a, o, x, y, z, yaw, pitch, sx, sy, sz) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = -Math.sin(pitch);
+  a[o] = c * sx;
+  a[o + 1] = 0;
+  a[o + 2] = -s * sx;
+  a[o + 3] = 0;
+  a[o + 4] = s * sp * sy;
+  a[o + 5] = cp * sy;
+  a[o + 6] = c * sp * sy;
+  a[o + 7] = 0;
+  a[o + 8] = s * cp * sz;
+  a[o + 9] = -sp * sz;
+  a[o + 10] = c * cp * sz;
+  a[o + 11] = 0;
+  a[o + 12] = x;
+  a[o + 13] = y;
+  a[o + 14] = z;
+  a[o + 15] = 1;
+}
