@@ -168,7 +168,8 @@ async function boot() {
     rig.update(dt, player);
     sky.update(dt, player.pos, t.elapsed);
     world.buildingUniforms.uNight.value = sky.night;
-    vegetation.update(t.elapsed);
+    vegetation.update(t.elapsed, camera.position);
+    terrain.updateLod(camera.position);
     hud.update(dt, world);
     input.endFrame();
   }
