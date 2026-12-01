@@ -124,4 +124,44 @@ export class Terrain {
     }
     return group;
   }
+
+  /**
+   * Flat apron that continues the edge of the height field out to the horizon, so the world does not
+   * end in a cliff. Plain colour; the fog hides it.
+   */
+  buildApron(material, reach = 3200) {
+    const { nx, nz, cell, x0, z0, h } = this;
+    const pos = [];
+    const idx = [];
+    const ring = [];
+    // boundary vertices, clockwise
+    for (let i = 0; i < nx; i++) ring.push([x0 + i * cell, h[i], z0, 0, -1]);
+    for (let j = 1; j < nz; j++) ring.push([this.maxX, h[j * nx + nx - 1], z0 + j * cell, 1, 0]);
+    for (let i = nx - 2; i >= 0; i--) ring.push([x0 + i * cell, h[(nz - 1) * nx + i], this.maxZ, 0, 1]);
+    for (let j = nz - 2; j >= 1; j--) ring.push([x0, h[j * nx], z0 + j * cell, -1, 0]);
+    const cx = (x0 + this.maxX) / 2;
+    const cz = (z0 + this.maxZ) / 2;
+    for (let k = 0; k < ring.length; k++) {
+      const [x, y, z] = ring[k];
+      // push outwards radially from the centre so corners fan out cleanly
+      const dx = x - cx, dz = z - cz;
+      const l = Math.hypot(dx, dz) || 1;
+      pos.push(x, y, z, x + (dx / l) * reach, y, z + (dz / l) * reach);
+    }
+    const n = ring.length;
+    for (let k = 0; k < n; k++) {
+      const a = k * 2, b = ((k + 1) % n) * 2;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.receiveShadow = false;
+    mesh.matrixAutoUpdate = false;
+    mesh.frustumCulled = false;
+    mesh.name = 'apron';
+    return mesh;
+  }
 }
