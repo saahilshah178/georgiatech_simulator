@@ -56,8 +56,8 @@ export class TimeOfDay {
     if (hi === this._lastInt) return;
     this._lastInt = hi;
     bus.emit('time:hour', { hour: hi });
-    // class change: the whistle blows on the hour through the school day
-    if (whistle && hi >= 8 && hi <= 17) bus.emit('whistle', {});
+    // the steam whistle itself belongs to the Holland plant (world/landmarks), which blows it at five to the hour
+    if (whistle && !this.world.landmarks?.whistle && hi >= 8 && hi <= 17 && hi % 2 === 0) bus.emit('whistle', {});
   }
 
   update(dt, world) {
