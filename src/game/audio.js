@@ -40,7 +40,13 @@ class GameAudio {
     bus.on('sfx', (e) => this.play(e.name, e));
     bus.on('sfx:loop', (e) => this.loop(e));
     bus.on('sfx:stop', (e) => this.stop(e.id));
-    bus.on('whistle', () => this.play('whistle'));
+    // several systems may blow the whistle for the same moment: play it once
+    bus.on('whistle', () => {
+      const now = performance.now();
+      if (now - (this._whistleAt || -1e9) < 4000) return;
+      this._whistleAt = now;
+      this.play('whistle');
+    });
   }
 
   // ── context ─────────────────────────────────────────────────────────────────────────────
