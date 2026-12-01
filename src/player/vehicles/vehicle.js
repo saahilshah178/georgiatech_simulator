@@ -136,6 +136,7 @@ export class VehicleMode extends Mode {
 
   /** Emit traffic:crash for a hit on a road vehicle. */
   trafficCrash(kind, impact) {
+    if (this.world.traffic) return; // the traffic system reports its own collisions
     const p = this.player;
     bus.emit('traffic:crash', { x: p.pos.x, z: p.pos.z, impact, with: kind });
   }

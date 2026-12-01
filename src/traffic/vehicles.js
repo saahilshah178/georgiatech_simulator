@@ -181,6 +181,8 @@ export class VehicleSim {
     this.meshes = [];
     this.free = [];
     this.parkedCount = [0, 0, 0, 0, 0, 0];
+    this.parked = [];
+    this._parkedAt = null;
     for (let t = 0; t < TYPES.length; t++) {
       const cap = DYN_CAP[t] + (t < 4 ? 140 : 0); // room for parked cars
       const m = new THREE.InstancedMesh(TYPES[t].build(), mat, cap);
@@ -218,18 +220,54 @@ export class VehicleSim {
     this._night = -1;
   }
 
-  /** Append a static parked car instance (type 0..3). Returns false when full. */
+  /** Add a static parked car (type 0..3). Returns false when full. */
   addParked(type, x, y, z, yaw, pitch, colour) {
     const m = this.meshes[type];
-    const i = DYN_CAP[type] + this.parkedCount[type];
-    if (i >= m.instanceMatrix.count) return false;
-    writeMatrix(m.instanceMatrix.array, i * 16, x, y, z, yaw, pitch, 1, 1, 1);
-    m.setColorAt(i, _col.set(colour));
+    const room = m.instanceMatrix.count - DYN_CAP[type];
+    let P = this.parked[type];
+    if (!P) P = this.parked[type] = { n: 0, mat: new Float32Array(room * 16), col: new Float32Array(room * 3), shown: -1 };
+    if (P.n >= room) return false;
+    writeMatrix(P.mat, P.n * 16, x, y, z, yaw, pitch, 1, 1, 1);
+    _col.set(colour);
+    P.col[P.n * 3] = _col.r;
+    P.col[P.n * 3 + 1] = _col.g;
+    P.col[P.n * 3 + 2] = _col.b;
+    P.n++;
     this.parkedCount[type]++;
-    m.count = DYN_CAP[type] + this.parkedCount[type];
-    m.instanceMatrix.needsUpdate = true;
-    m.instanceColor.needsUpdate = true;
+    this._parkedAt = null;
     return true;
+  }
+
+  /**
+   * Parked cars never move, so only the ones near the camera are kept in the instance buffers
+   * (after the moving cars). Re-packed when the camera has travelled a little.
+   */
+  cullParked(cam, range = 420) {
+    const at = this._parkedAt;
+    if (at && Math.abs(at.x - cam.x) < 40 && Math.abs(at.z - cam.z) < 40) return;
+    this._parkedAt = { x: cam.x, z: cam.z };
+    const r2 = range * range;
+    for (let t = 0; t < this.meshes.length; t++) {
+      const P = this.parked[t];
+      if (!P) continue;
+      const m = this.meshes[t];
+      const dst = m.instanceMatrix.array;
+      const dcol = m.instanceColor.array;
+      let k = DYN_CAP[t];
+      for (let i = 0; i < P.n; i++) {
+        const dx = P.mat[i * 16 + 12] - cam.x;
+        const dz = P.mat[i * 16 + 14] - cam.z;
+        if (dx * dx + dz * dz > r2) continue;
+        for (let j = 0; j < 16; j++) dst[k * 16 + j] = P.mat[i * 16 + j];
+        dcol[k * 3] = P.col[i * 3];
+        dcol[k * 3 + 1] = P.col[i * 3 + 1];
+        dcol[k * 3 + 2] = P.col[i * 3 + 2];
+        k++;
+      }
+      m.count = k;
+      m.instanceMatrix.needsUpdate = true;
+      m.instanceColor.needsUpdate = true;
+    }
   }
 
   _writeVehicle(v) {
