@@ -170,6 +170,11 @@ export function createVegetation(data, terrain, collision) {
       );
   };
 
+  // far regions swap to a 20-triangle canopy and drop their trunks
+  const canopyLoGeo = new THREE.IcosahedronGeometry(1, 0);
+  canopyLoGeo.scale(1.02, 0.86, 1.02);
+  canopyLoGeo.translate(0, 0.1, 0);
+  const lodRegions = [];
   const regions = new Map();
   for (const t of trees) {
     const key = `${Math.floor(t.x / REGION)},${Math.floor(t.z / REGION)}`;
@@ -185,7 +190,10 @@ export function createVegetation(data, terrain, collision) {
   const col = new THREE.Color();
   const leafCols = ['#4f8a3c', '#5b9645', '#467d38', '#6aa24d', '#3f7436', '#7aa850'];
   const pineCols = ['#2f5f3a', '#356b40', '#2a5533'];
-  for (const arr of regions.values()) {
+  for (const [key, arr] of regions) {
+    const [rx, rz] = key.split(',').map(Number);
+    const region = { x: (rx + 0.5) * REGION, z: (rz + 0.5) * REGION, near: [], far: [], isNear: true };
+    lodRegions.push(region);
     const broad = arr.filter((t) => t.type === 0);
     const pines = arr.filter((t) => t.type === 1);
     const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, arr.length);
@@ -201,6 +209,7 @@ export function createVegetation(data, terrain, collision) {
     trunk.matrixAutoUpdate = false;
     trunk.computeBoundingSphere();
     group.add(trunk);
+    region.near.push(trunk);
     if (broad.length) {
       const mesh = new THREE.InstancedMesh(canopyGeo, leafMat, broad.length);
       broad.forEach((t, i) => {
@@ -216,6 +225,15 @@ export function createVegetation(data, terrain, collision) {
       mesh.matrixAutoUpdate = false;
       mesh.computeBoundingSphere();
       group.add(mesh);
+      region.near.push(mesh);
+      const lo = new THREE.InstancedMesh(canopyLoGeo, leafMat, broad.length);
+      lo.instanceMatrix.copy(mesh.instanceMatrix);
+      lo.instanceColor = mesh.instanceColor;
+      lo.matrixAutoUpdate = false;
+      lo.computeBoundingSphere();
+      lo.visible = false;
+      group.add(lo);
+      region.far.push(lo);
     }
     if (pines.length) {
       const mesh = new THREE.InstancedMesh(pineGeo, leafMat, pines.length);
@@ -232,5 +250,24 @@ export function createVegetation(data, terrain, collision) {
       group.add(mesh);
     }
   }
-  return { group, trees, blocked, update(t) { windUniform.value = t; } };
+  return {
+    group,
+    trees,
+    blocked,
+    /** @param t elapsed seconds (wind)  @param cam camera position (level of detail) */
+    update(t, cam) {
+      windUniform.value = t;
+      if (!cam) return;
+      for (let i = 0; i < lodRegions.length; i++) {
+        const r = lodRegions[i];
+        const d = Math.hypot(cam.x - r.x, cam.z - r.z);
+        const near = d < (r.isNear ? 560 : 500);
+        if (near !== r.isNear) {
+          r.isNear = near;
+          for (const m of r.near) m.visible = near;
+          for (const m of r.far) m.visible = !near;
+        }
+      }
+    },
+  };
 }

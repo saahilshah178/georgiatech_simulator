@@ -30,6 +30,7 @@ export class ChaseCamera {
     this.snap = true;
     this._pos = new THREE.Vector3();
     this.freeCam = false; // photo mode
+    this._clearDist = 6.5;
   }
 
   /** Direction the camera is looking in the ground plane (unit x,z). */
@@ -89,6 +90,10 @@ export class ChaseCamera {
     let dd = d;
     const hit = this.world.collision.raycast(_target, _dir, d + 0.4, true);
     if (hit) dd = Math.max(0.6, hit.dist - 0.4);
+    // pull in instantly when something blocks the view, ease back out afterwards
+    if (snap || dd < this._clearDist) this._clearDist = dd;
+    else this._clearDist = damp(this._clearDist, dd, 5, dt);
+    dd = this._clearDist;
     _desired.copy(_target).addScaledVector(_dir, dd);
     const floor = this.world.collision.groundAt(_desired.x, _desired.z, _desired.y + 2) + 0.35;
     if (_desired.y < floor) _desired.y = floor;
