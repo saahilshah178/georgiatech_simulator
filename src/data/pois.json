@@ -1,0 +1,2501 @@
+{
+  "pois": [
+    {
+      "match": [
+        "Lettie Pate Whithead Evans Administration Building"
+      ],
+      "name": "Tech Tower (Lettie Pate Whitehead Evans Administration Building)",
+      "nick": "Tech Tower",
+      "cat": "landmark",
+      "year": 1888,
+      "blurb": "The red-brick Victorian tower with TECH spelled down all four sides. One of the two original buildings when classes began in 1888; now the Institute's administrative heart on The Hill.",
+      "fact": "Students have stolen the T from the tower several times since 1969. Tradition says take the east-facing T, the one visible from the Downtown Connector. Today it counts as theft and can get you suspended.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Bobby Dodd Stadium",
+        "Hyundai Field (Historic Grant Field)"
+      ],
+      "name": "Bobby Dodd Stadium at Hyundai Field (Historic Grant Field)",
+      "nick": "The Flats",
+      "cat": "athletics",
+      "year": 1913,
+      "blurb": "Home of Yellow Jacket football. Football has been played on this spot since 1905, and the field sits below street level, tucked right against the Downtown Connector.",
+      "fact": "It is the oldest stadium in the FBS. Its first permanent grandstands, built in 1913, were put up mostly by Tech students.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Alexander Memorial Coliseum in McCamish Pavilion"
+      ],
+      "name": "Hank McCamish Pavilion",
+      "nick": "The Thrillerdome",
+      "cat": "athletics",
+      "year": 1956,
+      "blurb": "Home court for Tech men's and women's basketball, under the famous pillar-free dome on 10th Street. Rebuilt inside and reopened in 2012.",
+      "fact": "Opened in 1956 as Alexander Memorial Coliseum, it was also home to the NBA's Atlanta Hawks from 1968 to 1972 and again from 1997 to 1999.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Kessler Campanile"
+      ],
+      "name": "Kessler Campanile",
+      "nick": "The Shaft",
+      "cat": "landmark",
+      "year": 1996,
+      "blurb": "An 80-foot twisting stainless-steel obelisk beside the Student Center, ringed by an amphitheater and splash fountain. Built for the 1996 Olympics.",
+      "fact": "Students call it \"The Shaft,\" a nod to getting shafted by Tech's curriculum. It's made of 244 steel plates, each rotated slightly to create the swirl.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "G. Wayne Clough Undergraduate Learning Commons"
+      ],
+      "name": "Clough Undergraduate Learning Commons",
+      "nick": "CULC",
+      "cat": "academic",
+      "year": 2011,
+      "blurb": "The 24-hour study hub between the library and Tech Green, with classrooms, labs, study rooms and a green roof. If you're a first-year, you will live here.",
+      "fact": "In 2012 the building was dressed up as part of the Googleplex for the movie The Internship. It cost about $85 million and opened in fall 2011.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Price Gilbert Memorial Library"
+      ],
+      "name": "S. Price Gilbert Memorial Library",
+      "nick": "Price Gilbert",
+      "cat": "academic",
+      "year": 1953,
+      "blurb": "The main Georgia Tech Library, fully renovated with Crosland Tower and reopened in 2020 as a bright, open 24/7 study space.",
+      "fact": "Judge S. Price Gilbert paid for it with a large gift of Coca-Cola stock. Professor Paul Heffernan of Tech's architecture school led the design.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Dorothy Murray Crosland Tower"
+      ],
+      "name": "Crosland Tower",
+      "cat": "academic",
+      "year": 1969,
+      "blurb": "The library's tower half, rebuilt with glass curtain walls in 2017–2019. Quiet floors up high, collaborative space down low.",
+      "fact": "It opened in 1969 as the library's Graduate Addition and was renamed in 1985 for Dorothy Crosland, who led Tech's libraries from 1927 until she retired in 1971.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "John Lewis Student Center"
+      ],
+      "name": "John Lewis Student Center",
+      "nick": "the Student Center",
+      "cat": "student-life",
+      "year": 1970,
+      "blurb": "Campus living room: food court, Tech Rec game room, movie theater, post office and club meeting rooms, all off Tech Green next to the Campanile.",
+      "fact": "It opened in 1970 as the Wenn Student Center and once had a bowling alley. After a 2020–22 renovation it was named for Congressman John Lewis, and its meeting rooms are named for streets in his district.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Christopher W. Klaus Advanced Computing Building"
+      ],
+      "name": "Klaus Advanced Computing Building",
+      "nick": "Klaus",
+      "cat": "academic",
+      "year": 2006,
+      "blurb": "The College of Computing and ECE's big glass-and-brick home, with labs, classrooms and an atrium. A walkway runs right through the middle of it.",
+      "fact": "Paid for by a $15 million gift from Chris Klaus, a former Tech student who founded Internet Security Systems. He was 26. A 534-car parking deck sits underneath.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "College of Computing Building"
+      ],
+      "name": "College of Computing Building",
+      "nick": "CoC",
+      "cat": "academic",
+      "blurb": "The original home of Tech's College of Computing, joined to Klaus by a footbridge. CS majors spend a lot of their lives in its labs and lecture halls.",
+      "fact": "The footbridge between the College of Computing and Klaus is known as the Binary Bridge. Its official name is the Cooley Bridge.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Tech Green"
+      ],
+      "name": "Tech Green",
+      "cat": "green-space",
+      "blurb": "The 3.2-acre lawn at the center of campus. People come here for frisbee, hammocks, sunbathing and club tabling between Skiles Walkway and the Student Center.",
+      "fact": "A 1.4-million-gallon cistern under the lawn collects stormwater. The site used to hold the Hightower Textile Building, which was torn down in 2002.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Kendeda Building for Innovative Sustainable Design"
+      ],
+      "name": "Kendeda Building for Innovative Sustainable Design",
+      "nick": "Kendeda",
+      "cat": "academic",
+      "year": 2019,
+      "blurb": "A wood-framed classroom building under a huge solar canopy. It's built to make more energy and collect more water than it uses.",
+      "fact": "In 2021 it became the first building in Georgia certified under the Living Building Challenge. Its rooftop garden is home to honeybee hives from the Urban Honey Bee Project.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Campus Recreation Center"
+      ],
+      "name": "Campus Recreation Center",
+      "nick": "the CRC",
+      "cat": "athletics",
+      "year": 1977,
+      "blurb": "The student gym: weight rooms, courts, a climbing wall and the McAuley Aquatic Center, all on Ferst Drive in West Campus.",
+      "fact": "Its pool was the swimming and diving venue for the 1996 Atlanta Olympics. It started in 1977 as the Student Athletic Complex (SAC), which is why the fields next door are still called SAC Fields.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Robert H. Ferst Center for the Arts"
+      ],
+      "name": "Ferst Center for the Arts",
+      "cat": "arts",
+      "year": 1992,
+      "blurb": "Tech's performing-arts center, with concerts, dance, theater and big-name touring shows. It shares a building with the student theater DramaTech.",
+      "fact": "It opened in April 1992, and that October it hosted the vice-presidential debate between Al Gore, Dan Quayle and James Stockdale.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Scheller College of Business"
+      ],
+      "name": "Scheller College of Business (Tech Square)",
+      "nick": "Scheller",
+      "cat": "academic",
+      "year": 2003,
+      "blurb": "Home of the Ernest Scheller Jr. College of Business, at the heart of Tech Square across the Fifth Street Bridge.",
+      "fact": "Tech Square opened in August 2003 on former surface parking lots and kicked off Midtown's revival. Scheller's Ferris-Goldsmith Trading Floor teaches students electronic trading.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "George Tower | Scheller Tower"
+      ],
+      "name": "George Tower | Scheller Tower (Tech Square Phase 3)",
+      "nick": "Tech Square 3",
+      "cat": "academic",
+      "year": 2026,
+      "blurb": "Tech Square's newest twin towers. The 18-story George Tower houses Industrial and Systems Engineering, and the 14-story Scheller Tower holds the MBA and Executive Education programs.",
+      "fact": "Built for all-electric operation and aimed at LEED Platinum, it's designed to use about a quarter of the energy of a comparable Atlanta building. The first floors opened in January 2026.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "The Varsity"
+      ],
+      "name": "The Varsity",
+      "cat": "food",
+      "year": 1928,
+      "blurb": "\"What'll ya have?\" Atlanta's legendary drive-in, right across North Avenue from campus. Chili dogs, onion rings, frosted orange drinks and gameday crowds.",
+      "fact": "It was founded in 1928 as \"The Yellow Jacket\" by Frank Gordy, who had briefly attended Georgia Tech. It bills itself as the World's Largest Drive-In.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Reck Garage"
+      ],
+      "name": "Ramblin' Wreck Garage",
+      "cat": "landmark",
+      "blurb": "Where the Ramblin' Wreck lives. The gold-and-white 1930 Ford Model A Sport Coupe leads the team onto the field at every home game.",
+      "fact": "Tech got the car in 1961 through associate dean of students James Dull. Since 1967 the Ramblin' Reck Club has looked after it, and each year it elects a student to drive it.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Holland Building"
+      ],
+      "name": "Holland Plant (The Whistle)",
+      "nick": "the Whistle",
+      "cat": "landmark",
+      "blurb": "Tech's steam plant, which has produced steam since 1917. Listen for the famous steam whistle on its roof marking class changes and Tech touchdowns.",
+      "fact": "The whistle has been stolen several times, in 1902, 1963, 1969, 1978 and 1997. Today's whistle was built by GTRI in 2004 to match the sound of the old ones.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Einstein Statue"
+      ],
+      "name": "Albert Einstein Memorial",
+      "cat": "landmark",
+      "year": 2015,
+      "blurb": "A larger-than-life bronze Einstein seated on granite at the northwest corner of Tech Green. Everyone climbs into his lap for a photo at least once.",
+      "fact": "Sculptor Robert Berks made only three casts. Tech's is the third and final one, dedicated in 2015. The others are in Washington, D.C. and Jerusalem.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "William Vernon Skiles Building"
+      ],
+      "name": "Skiles Classroom Building",
+      "nick": "Skiles",
+      "cat": "academic",
+      "blurb": "Home of the School of Math, and the place where calc and linear algebra are taught. Skiles Walkway (Tech Walkway) runs past it and is the busiest path on campus.",
+      "fact": "It's named for William Vernon Skiles, a longtime math professor and dean who helped found what became the Georgia Tech Research Institute in the 1930s.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Howey Building"
+      ],
+      "name": "Howey Physics Building",
+      "nick": "Howey",
+      "cat": "academic",
+      "year": 1967,
+      "blurb": "The School of Physics' home. Its big lecture halls are where most freshmen take Physics I and II.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "North Avenue Apartments East",
+        "North Avenue Apartments North",
+        "North Avenue Apartments South",
+        "North Avenue Apartments West",
+        "North Avenue Apartments Gym"
+      ],
+      "name": "North Avenue Apartments",
+      "nick": "North Ave",
+      "cat": "residence",
+      "year": 1996,
+      "blurb": "Four high-rise apartment towers at North Ave and Techwood housing over 2,000 students, right next to Bobby Dodd Stadium.",
+      "fact": "They were built as part of the 1996 Olympic Village and belonged to Georgia State before they were transferred to Georgia Tech in 2007.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "North Avenue Dining Hall"
+      ],
+      "name": "North Avenue Dining Hall",
+      "nick": "North Ave",
+      "cat": "dining",
+      "year": 2011,
+      "blurb": "East Campus's main dining hall, at the foot of the North Avenue Apartments. It's where most freshmen eat.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "West Village Dining Commons"
+      ],
+      "name": "West Village",
+      "nick": "West Village",
+      "cat": "dining",
+      "year": 2017,
+      "blurb": "West Campus's multipurpose hub, with a dining hall, meeting space and offices. It's the go-to meal stop for anyone living west of the Burger Bowl.",
+      "fact": "It opened in 2017 and replaced Woodruff Dining Hall (\"Woody's\"), whose building now houses CREATE-X, Tech's startup launchpad.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Russ Chandler Stadium"
+      ],
+      "name": "Mac Nease Baseball Park at Russ Chandler Stadium",
+      "nick": "the Rusty C",
+      "cat": "athletics",
+      "year": 1930,
+      "blurb": "Home of Georgia Tech baseball (\"Beesball\") on Fifth Street, with the Midtown skyline over the outfield wall.",
+      "fact": "Tech has played baseball here since 1930, when the field was built with the football team's payout from the 1929 Rose Bowl. Fans still call it \"the Rusty C.\"",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Bobby Dodd Statue"
+      ],
+      "name": "Bobby Dodd Statue",
+      "cat": "landmark",
+      "year": 2012,
+      "blurb": "A bronze of legendary coach Bobby Dodd, kneeling on the sideline, in Callaway Plaza at the north end of the stadium.",
+      "fact": "Dodd's former players, who call themselves \"Dodd's Boys,\" raised the money for it and unveiled it in September 2012. The stadium itself was renamed for Dodd in 1988.",
+      "tier": 1
+    },
+    {
+      "match": [
+        "Carnegie Building"
+      ],
+      "name": "Carnegie Building",
+      "cat": "admin",
+      "year": 1907,
+      "blurb": "A small Beaux-Arts building near Tech Tower that now houses the President's office.",
+      "fact": "Andrew Carnegie paid for it, and it was Tech's library until the Price Gilbert Library opened in 1953.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Georgia Institute of Technology Historic District"
+      ],
+      "name": "Georgia Tech Historic District (The Hill)",
+      "cat": "landmark",
+      "blurb": "The original campus on The Hill around Tech Tower. These red-brick buildings went up between the 1880s and 1920s.",
+      "fact": "The district was listed on the National Register of Historic Places in 1978.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Tech Tower Lawn"
+      ],
+      "name": "Tech Tower Lawn",
+      "cat": "green-space",
+      "blurb": "The sloping lawn in front of Tech Tower, a favorite backdrop for graduation photos.",
+      "fact": "Sideways, the campus dog of the 1940s, is buried near the southeast corner of Tech Tower.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Harrison Square"
+      ],
+      "name": "Harrison Square",
+      "cat": "green-space",
+      "blurb": "A quiet green quad on The Hill between Tech Tower and the old academic buildings. It's a shady spot for lunch between classes.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Eco-Commons"
+      ],
+      "name": "EcoCommons",
+      "cat": "green-space",
+      "year": 2021,
+      "blurb": "Eight acres of meadows, trees and rain gardens on West Campus. It's a park that also does engineering work by soaking up and cleaning stormwater.",
+      "fact": "It cost about $12 million after more than a decade of planning, and it's part of roughly 80 acres of green space across campus.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Bernie Marcus Nanotechnology Building"
+      ],
+      "name": "Marcus Nanotechnology Building",
+      "nick": "Marcus",
+      "cat": "research",
+      "year": 2009,
+      "blurb": "Tech's nanotech research center, where engineers work in bunny suits in huge cleanrooms. It's named for Home Depot co-founder Bernie Marcus.",
+      "fact": "Its cleanroom is the largest combined biomedical and semiconductor cleanroom in the Southeast.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Rodger A. and Helen B. Krone Engineered Biosystems Building"
+      ],
+      "name": "Krone Engineered Biosystems Building",
+      "nick": "EBB",
+      "cat": "research",
+      "year": 2015,
+      "blurb": "A glass-walled biology and bioengineering research hub of about 219,000 square feet, at the north edge of the biotech quad.",
+      "fact": "It opened in September 2015 and was named for the Krone family at Homecoming 2017.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Parker H. Petit Biotechnology Building"
+      ],
+      "name": "Petit Biotechnology Building",
+      "nick": "IBB",
+      "cat": "research",
+      "year": 1999,
+      "blurb": "Home of the Petit Institute for Bioengineering and Bioscience, where engineers, biologists and chemists share labs.",
+      "fact": "It opened in 1999 as the first building of Tech's biotechnology complex.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Glen P. Robinson, Jr. Building"
+      ],
+      "name": "Molecular Science and Engineering Building",
+      "nick": "MoSE",
+      "cat": "research",
+      "year": 2006,
+      "blurb": "A five-story, 275,000-square-foot lab building where chemists, materials scientists and engineers share research space.",
+      "fact": "It opened in August 2006 as the fourth and final building of Tech's biotechnology complex.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "U.A. Whitaker Building"
+      ],
+      "name": "Whitaker Building",
+      "nick": "Whitaker",
+      "cat": "academic",
+      "blurb": "Home of the Coulter Department of Biomedical Engineering, one of the top-ranked BME programs in the country.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Ford Motor Company Environmental Science and Technology Building"
+      ],
+      "name": "Ford Environmental Science & Technology Building",
+      "nick": "Ford ES&T",
+      "cat": "academic",
+      "year": 2002,
+      "blurb": "A huge lab building for Earth and atmospheric sciences, civil and environmental engineering, and biology, with a big atrium where students study.",
+      "fact": "It cost about $58 million and was the largest academic building on campus when it opened.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Boggs Chemistry Building"
+      ],
+      "name": "Boggs Building",
+      "nick": "Boggs",
+      "cat": "academic",
+      "blurb": "The School of Chemistry's home. Chem students know its teaching labs well, and so do pre-meds.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Bunger-Henry Building"
+      ],
+      "name": "Bunger-Henry Building",
+      "nick": "Bunger-Henry",
+      "cat": "academic",
+      "blurb": "A classroom and lab building on Atlantic Drive used by chemical engineering and other programs. Its lecture halls hold many big intro classes.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Van Leer Building"
+      ],
+      "name": "Van Leer Electrical and Computer Engineering Building",
+      "nick": "Van Leer",
+      "cat": "academic",
+      "year": 1962,
+      "blurb": "Long-time home of the School of Electrical and Computer Engineering, across from Klaus.",
+      "fact": "It opened in 1962 as the New Electrical Engineering Building and is home to the Georgia Tech Amateur Radio Club, founded in 1912.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Manufacturing Related Disciplines Complex"
+      ],
+      "name": "Manufacturing Related Disciplines Complex",
+      "nick": "MRDC",
+      "cat": "academic",
+      "year": 1995,
+      "blurb": "Mechanical engineering and materials science classrooms and labs, including the student machine shop. Every ME major ends up here.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "J. Erskine Love Manufacturing Building"
+      ],
+      "name": "Love Manufacturing Building",
+      "nick": "Love (MRDC II)",
+      "cat": "academic",
+      "year": 2000,
+      "blurb": "The second MRDC building, with ME and materials labs, an underwater acoustics tank, a wind tunnel and a MEMS cleanroom.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Instructional Center"
+      ],
+      "name": "Instructional Center",
+      "nick": "the IC",
+      "cat": "academic",
+      "blurb": "A building full of large lecture halls on Ferst Drive, where many intro courses meet. It's a long trek from East Campus.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Jesse W. Mason Building"
+      ],
+      "name": "Mason Building",
+      "nick": "Mason",
+      "cat": "academic",
+      "year": 1969,
+      "blurb": "Home of the School of Civil and Environmental Engineering, beside the Campanile and the Student Center.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Joseph M. Pettit Microelectronics Research Center"
+      ],
+      "name": "Pettit Microelectronics Research Center",
+      "nick": "MiRC",
+      "cat": "research",
+      "blurb": "Microelectronics and semiconductor research labs, named for former Tech president Joseph M. Pettit.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Fuller E. Callaway Jr. Manufacturing Research Center"
+      ],
+      "name": "Callaway Manufacturing Research Center",
+      "nick": "MaRC",
+      "cat": "research",
+      "year": 1991,
+      "blurb": "Interdisciplinary research labs for manufacturing, automation, robotics and design, at the west end of the engineering cluster.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Technology Square Research Building (TSRB)"
+      ],
+      "name": "Technology Square Research Building",
+      "nick": "TSRB",
+      "cat": "research",
+      "year": 2003,
+      "blurb": "Research offices for the College of Computing and ECE, plus the GVU Center for interactive computing, in Tech Square.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "CODA"
+      ],
+      "name": "Coda",
+      "cat": "research",
+      "year": 2019,
+      "blurb": "A 21-story glass tower in Tech Square with offices, research labs, a data center and a ground-floor food hall. Georgia Tech is its anchor tenant.",
+      "fact": "It was built on the site of the 1927 Crum & Forster Building. Part of the old building's facade was saved and worked into the tower.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Georgia Tech Hotel & Conference Center",
+        "Georgia Tech Hotel and Conference Center"
+      ],
+      "name": "Georgia Tech Hotel and Conference Center",
+      "nick": "GT Hotel",
+      "cat": "midtown",
+      "year": 2003,
+      "blurb": "Tech's own hotel in Tech Square, where visiting parents, recruiters and speakers stay. It also hosts conferences and career events.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Barnes & Noble Bookstore @ Georgia Tech"
+      ],
+      "name": "Barnes & Noble @ Georgia Tech",
+      "nick": "the bookstore",
+      "cat": "student-life",
+      "blurb": "The official campus bookstore at the corner of Fifth and Spring, stocked with every kind of Yellow Jacket gear and a Starbucks.",
+      "fact": "The store sells shirts printed \"North Avenue Trade School,\" an old joking nickname for Tech.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Joseph B. Whitehead Student Health Center"
+      ],
+      "name": "Stamps Health Services",
+      "nick": "Stamps",
+      "cat": "student-life",
+      "year": 2003,
+      "blurb": "Tech's student health center in the Whitehead Building on Ferst Drive, for sick visits, vaccines and the pharmacy.",
+      "fact": "Tech's first Whitehead Memorial Hospital, from 1911, still stands on The Hill as the Chapin Building.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Marion L. Brittain Dining Hall"
+      ],
+      "name": "Brittain Dining Hall",
+      "nick": "Brittain",
+      "cat": "dining",
+      "year": 1928,
+      "blurb": "A Gothic-style hall with carved columns and stained-glass windows, built to look like a medieval church. It's the most beautiful place anyone ever ate chicken tenders.",
+      "fact": "It opened in 1928 and was Tech's oldest dining hall until it closed for dining in 2024. Sideways the dog was fed from its kitchen in the 1940s.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Glenn-Towers Quad"
+      ],
+      "name": "Glenn-Towers Quad",
+      "cat": "green-space",
+      "blurb": "The courtyard between Glenn and Towers, a classic freshman hangout for spikeball and pizza.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Georgia Tech School of Music - Couch Building"
+      ],
+      "name": "Couch Building (School of Music)",
+      "nick": "Couch",
+      "cat": "arts",
+      "year": 1935,
+      "blurb": "Home of the School of Music on West Campus, where you'll hear band rehearsals and recording-studio sessions.",
+      "fact": "The student music venue \"Under the Couch\" began in its basement.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Institute of Paper Science and Technology",
+        "Robert C. Williams Paper Museum"
+      ],
+      "name": "Robert C. Williams Museum of Papermaking",
+      "cat": "arts",
+      "blurb": "A small, free museum about the history of paper and papermaking, inside the Renewable Bioproducts Institute building on 10th Street.",
+      "fact": "It was founded in 1939 at MIT by paper historian Dard Hunter. His collection came to Atlanta in 1989 and became part of Georgia Tech in 2003.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Wrek Transmitter & Tower"
+      ],
+      "name": "WREK Transmitter Tower",
+      "cat": "student-life",
+      "blurb": "The antenna for WREK 91.1 FM, Tech's student-run radio station, known for its eclectic, commercial-free programming.",
+      "fact": "At 100 kW, WREK is one of the most powerful college radio stations in the country.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "L. W. Robert Alumni and Faculty House"
+      ],
+      "name": "Robert Alumni/Faculty House",
+      "nick": "Alumni House",
+      "cat": "admin",
+      "blurb": "Home of the Georgia Tech Alumni Association, near North Avenue on The Hill.",
+      "fact": "It was built as the campus YMCA with money from John D. Rockefeller, and it was renamed for alumnus Lawrence W. \"Chip\" Robert Jr. in 1979.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "President's House"
+      ],
+      "name": "President's House",
+      "cat": "admin",
+      "blurb": "The official residence of Georgia Tech's president, a white-columned home set back on its own lawn off Tech Parkway.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Georgia Tech Police"
+      ],
+      "name": "Georgia Tech Police Department",
+      "nick": "GTPD",
+      "cat": "admin",
+      "blurb": "Headquarters of GTPD, Tech's own police force, on 10th Street. Save their number in your phone.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "O'Keefe Main Building",
+        "O'Keefe Gymnasium"
+      ],
+      "name": "O'Keefe Gymnasium",
+      "nick": "O'Keefe",
+      "cat": "athletics",
+      "blurb": "A former high school complex turned Tech athletics space. The gym is home to Yellow Jacket volleyball.",
+      "fact": "The buildings belonged to O'Keefe High School. Tech got the gym in the 1960s, and volleyball has played there since 1995.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Griffin Track"
+      ],
+      "name": "George C. Griffin Track",
+      "cat": "athletics",
+      "blurb": "Tech's outdoor track and field venue, named for the legendary dean of men George C. Griffin.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Ken Byers Tennis Complex"
+      ],
+      "name": "Ken Byers Tennis Complex",
+      "cat": "athletics",
+      "year": 2013,
+      "blurb": "Tech tennis's home: outdoor stadium courts plus the indoor Bill Moore Tennis Center, on 10th Street.",
+      "fact": "In 2007 the women's tennis team won Georgia Tech's first-ever NCAA team championship.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Shirley Clements Mewborn Field"
+      ],
+      "name": "Mewborn Field",
+      "cat": "athletics",
+      "year": 2009,
+      "blurb": "Home of Georgia Tech softball, on East Campus near the Alexander/McCamish dome.",
+      "fact": "Before it opened in 2009, Tech softball played off campus at Glenn Field near Atlantic Station.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Zelnak Basketball Practice Facility"
+      ],
+      "name": "Zelnak Basketball Center",
+      "cat": "athletics",
+      "blurb": "The practice gym and team headquarters for Tech men's and women's basketball, next to McCamish.",
+      "fact": "It's named for alumnus and donor Steven Zelnak and was rebranded with a new look in 2020.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Brock Football Practice Facility"
+      ],
+      "name": "Brock Indoor Practice Facility",
+      "cat": "athletics",
+      "blurb": "Tech football's indoor practice field, where the team practices out of the Atlanta heat and rain.",
+      "fact": "It's named for John and Mary Brock, whose gift helped pay for it.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Burger Bowl Field"
+      ],
+      "name": "Burger Bowl",
+      "nick": "the Burger Bowl",
+      "cat": "green-space",
+      "blurb": "A big sunken field on West Campus used for intramurals, club rugby, pickup games and lounging.",
+      "fact": "It's named after a Burger King that used to stand across the street.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Roe Stamps Field"
+      ],
+      "name": "Roe Stamps Field",
+      "nick": "SAC Fields",
+      "cat": "athletics",
+      "blurb": "The turf rec fields next to the CRC, lit for intramural flag football and soccer at night.",
+      "fact": "Students still call them the SAC Fields, after the old Student Athletic Complex.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Rose Bowl Field"
+      ],
+      "name": "Rose Bowl Field",
+      "cat": "athletics",
+      "blurb": "A practice field near Russ Chandler. The name goes back to the 1929 Rose Bowl payout that built Tech's original baseball and practice complex.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Peters Parking Deck"
+      ],
+      "name": "Peters Parking Deck",
+      "nick": "Peters",
+      "cat": "parking",
+      "blurb": "An ordinary East Campus parking deck, except during Homecoming.",
+      "fact": "Every Homecoming, the Mini 500 tricycle race runs laps around this deck, with pit stops to rotate the front tire.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Seven Bridges Plaza"
+      ],
+      "name": "Seven Bridges Plaza",
+      "cat": "green-space",
+      "blurb": "A landscaped plaza between the science and engineering buildings near the Student Center, crossed by footbridges.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Bio Quad"
+      ],
+      "name": "Bio Quad",
+      "cat": "green-space",
+      "blurb": "The quad of the biotech complex, surrounded by Petit, Whitaker, Ford ES&T and EBB.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Dean Griffin Statue"
+      ],
+      "name": "Dean George C. Griffin Statue",
+      "cat": "landmark",
+      "blurb": "A thoughtful bronze of George C. Griffin sitting outside the Ferst Center.",
+      "fact": "Griffin was dean of men from 1946 to 1964 and was called \"Mr. Georgia Tech.\" The spring Pi Mile race is named in his honor.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "DramaTech"
+      ],
+      "name": "DramaTech Theatre",
+      "nick": "DramaTech",
+      "cat": "arts",
+      "blurb": "Tech's student-run theater, next to the Ferst Center. It puts on plays, musicals and improv.",
+      "fact": "DramaTech has been entertaining campus and the community since 1947. Its family includes the improv troupe Let's Try This!",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Bill Moore Student Success Center"
+      ],
+      "name": "Bill Moore Student Success Center",
+      "cat": "admin",
+      "blurb": "The visitor and admissions center where campus tours start. Odds are this is where your Tech story began.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Flag Building (Charles A. Smithgall Jr. Building)"
+      ],
+      "name": "Smithgall Student Services Building",
+      "nick": "the Flag Building",
+      "cat": "student-life",
+      "blurb": "Student services, from the registrar to student media offices. Inside, a flag hangs for every country that sends a student to Tech.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Thomas Hinman Highbay Research Building"
+      ],
+      "name": "Hinman Research Building",
+      "nick": "Hinman",
+      "cat": "academic",
+      "year": 1939,
+      "blurb": "A converted industrial research hall used by the College of Design for studios and labs.",
+      "fact": "It opened in 1939 as Tech's first freestanding research building, and its 2011 adaptive-reuse renovation won national design awards.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "John Saylor Coon Building"
+      ],
+      "name": "Coon Building",
+      "nick": "Coon",
+      "cat": "academic",
+      "year": 1912,
+      "blurb": "A historic red-brick building on The Hill, now home to the School of Psychology.",
+      "fact": "It was built as the \"New Shop Building\" and renamed in 1922 for John Saylor Coon, Tech's first mechanical engineering professor.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Swann Building"
+      ],
+      "name": "Swann Building",
+      "nick": "Swann",
+      "cat": "academic",
+      "year": 1901,
+      "blurb": "A former dormitory on The Hill, now the high-tech home of the School of Modern Languages.",
+      "fact": "It was built in 1901 as the Janie Austell Swann Dormitories, which makes it one of the oldest buildings on campus.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Aaron S. French Building"
+      ],
+      "name": "French Building",
+      "nick": "French",
+      "cat": "academic",
+      "year": 1898,
+      "blurb": "A historic building beside Tech Tower that houses Office of Undergraduate Education programs. Its brick is the oldest-looking around.",
+      "fact": "It was home to the A. French Textile School, which opened in 1899 as the first textile engineering school in the South.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Lyman Hall Building"
+      ],
+      "name": "Lyman Hall Building",
+      "nick": "Lyman Hall",
+      "cat": "admin",
+      "year": 1905,
+      "blurb": "The Bursar's office on The Hill, where you sort out tuition.",
+      "fact": "It was Tech's first chemistry building and is named for Lyman Hall, Tech's first math professor and second president.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Savant Building"
+      ],
+      "name": "Savant Building",
+      "cat": "academic",
+      "year": 1901,
+      "blurb": "One of the original Hill buildings, near Tech Tower.",
+      "fact": "It was built in 1901 as Tech's Electrical Engineering Building.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "L. W. Chapin Building"
+      ],
+      "name": "Chapin Building",
+      "cat": "admin",
+      "year": 1911,
+      "blurb": "A historic Hill building that now houses student support offices.",
+      "fact": "It opened in 1911 as the Joseph Brown Whitehead Memorial Hospital, the campus infirmary.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "D. M. Smith Building"
+      ],
+      "name": "D. M. Smith Building",
+      "nick": "D.M. Smith",
+      "cat": "academic",
+      "year": 1923,
+      "blurb": "Home of the Jimmy and Rosalynn Carter School of Public Policy, on The Hill.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Daniel Guggenheim School of Aerospace Engineering"
+      ],
+      "name": "Guggenheim Aerospace Building",
+      "nick": "Guggenheim",
+      "cat": "academic",
+      "year": 1931,
+      "blurb": "Aerospace engineering's original home, at the southwest edge of central campus.",
+      "fact": "Opened in 1931 with money from the Daniel Guggenheim Fund, it was the first building of Tech's aeronautics school.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Montgomery Knight Building"
+      ],
+      "name": "Knight Aerospace Engineering Building",
+      "nick": "Knight",
+      "cat": "academic",
+      "blurb": "Aerospace engineering classrooms and labs next to Guggenheim.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Colonel Stephen C. Hall Building"
+      ],
+      "name": "Hall Building",
+      "cat": "academic",
+      "year": 1924,
+      "blurb": "A small historic building on The Hill.",
+      "fact": "It was built in 1924 as the Navy ROTC Armory.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "W.C. & Sarah Bradley Building"
+      ],
+      "name": "Bradley Building",
+      "cat": "admin",
+      "blurb": "A historic building on The Hill with the Whistle Bistro café inside.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Whistle Bistro"
+      ],
+      "name": "Whistle Bistro",
+      "cat": "food",
+      "blurb": "A weekday Tech Dining café on The Hill, named for the famous steam whistle next door.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Colonel Frank F. Groseclose Building"
+      ],
+      "name": "Groseclose Building",
+      "nick": "Groseclose",
+      "cat": "academic",
+      "blurb": "Long-time home of Industrial and Systems Engineering (ISyE), Tech's perennially top-ranked program, on Ferst Drive.",
+      "fact": "ISyE is moving its headquarters into Tech Square's new 18-story George Tower.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "John and Joyce Caddell Building"
+      ],
+      "name": "Caddell Building",
+      "nick": "Caddell",
+      "cat": "academic",
+      "blurb": "Home of the School of Building Construction in the College of Design.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Architecture East",
+        "Architecture West"
+      ],
+      "name": "College of Design (Architecture East & West)",
+      "cat": "academic",
+      "blurb": "Studios where architecture and industrial design students pull all-nighters building models.",
+      "fact": "Tech's architecture program was founded in 1908 by Ernest Ivey and Lewis Crook, who later designed the Crum & Forster Building in Tech Square.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Cherry L. Emerson Building"
+      ],
+      "name": "Cherry Emerson Building",
+      "nick": "Cherry Emerson",
+      "cat": "academic",
+      "blurb": "A science building in the central campus research cluster near the College of Computing.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Weber Space Science and Technology Building I",
+        "Weber Space Science & Technology Building III"
+      ],
+      "name": "Weber Space Science & Technology Buildings",
+      "nick": "Weber",
+      "cat": "research",
+      "blurb": "Aerospace research labs near Guggenheim and Knight.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Paul H. Heffernan Architecture Archive House"
+      ],
+      "name": "Heffernan Architecture Archive House",
+      "cat": "academic",
+      "blurb": "A house on Fifth Street holding architecture archives.",
+      "fact": "It's named for Paul Heffernan, the architecture professor who designed the Price Gilbert Library.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Broadband Institute Residential Laboratory"
+      ],
+      "name": "Aware Home",
+      "nick": "Aware Home",
+      "cat": "research",
+      "blurb": "A real two-story house on campus that's actually a lab for research on smart homes and aging in place.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Georgia Tech Research Institute North Building",
+        "Georgia Tech Research Institute South Building",
+        "Baker Building"
+      ],
+      "name": "Georgia Tech Research Institute",
+      "nick": "GTRI",
+      "cat": "research",
+      "blurb": "GTRI, Tech's applied research arm, which works on radar, sensors, cybersecurity and more for government and industry.",
+      "fact": "It began in 1934 as the Engineering Experiment Station. Today's Tech whistle was built by GTRI in 2004.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Science Square Labs"
+      ],
+      "name": "Science Square Labs",
+      "cat": "research",
+      "year": 2024,
+      "blurb": "A 13-story life-sciences lab tower in Science Square, Tech's new research district on the Westside.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Tenth and Home Building A",
+        "Tenth and Home Building B",
+        "Tenth and Home Building C",
+        "Tenth and Home Building D",
+        "Tenth and Home Building E",
+        "Tenth and Home Building F",
+        "Tenth and Home Building G"
+      ],
+      "name": "Tenth and Home",
+      "cat": "residence",
+      "year": 2005,
+      "blurb": "Seven apartment buildings for graduate students and Georgia Tech's family housing.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Graduate Living Center"
+      ],
+      "name": "Graduate Living Center",
+      "nick": "GLC",
+      "cat": "residence",
+      "year": 1992,
+      "blurb": "On-campus apartments for single grad students near 10th Street.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "CREATE-X"
+      ],
+      "name": "CREATE-X (former Woodruff Dining Hall)",
+      "nick": "old Woody's",
+      "cat": "student-life",
+      "blurb": "Home of CREATE-X, Tech's program for student startups, in the old West Campus dining hall.",
+      "fact": "The building was Woodruff Dining Hall, known as \"Woody's,\" from 1985 until West Village replaced it in 2017.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Wardlaw Center"
+      ],
+      "name": "Wardlaw Center",
+      "cat": "athletics",
+      "blurb": "Athletics offices at the north end of Bobby Dodd Stadium. They replaced the facilities in the old Heisman Gym.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Ivan Allen College of Liberal Arts"
+      ],
+      "name": "Ivan Allen College of Liberal Arts",
+      "cat": "academic",
+      "blurb": "Offices of Tech's liberal arts college. It's named for former Atlanta mayor Ivan Allen Jr., a Tech alumnus.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Catholic Center"
+      ],
+      "name": "Catholic Center",
+      "cat": "student-life",
+      "blurb": "The Catholic campus ministry on Fourth Street.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Methodist Center (Wesley Foundation)"
+      ],
+      "name": "Tech Wesley",
+      "cat": "student-life",
+      "blurb": "The Methodist campus ministry on Fourth Street.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Westminster Christian Fellowship (WCF)"
+      ],
+      "name": "Westminster Christian Fellowship",
+      "cat": "student-life",
+      "blurb": "A Presbyterian campus ministry on Techwood Drive.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Christian Campus Fellowship"
+      ],
+      "name": "Christian Campus Fellowship",
+      "cat": "student-life",
+      "blurb": "A campus ministry on Techwood Drive, founded in 1987.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Grace House"
+      ],
+      "name": "Grace House",
+      "cat": "student-life",
+      "blurb": "The Lutheran campus ministry on Fifth Street.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "William H. Glenn Residence Hall"
+      ],
+      "name": "Glenn Residence Hall",
+      "nick": "Glenn",
+      "cat": "residence",
+      "year": 1947,
+      "blurb": "A classic East Campus freshman hall, the closest one to Bobby Dodd Stadium.",
+      "fact": "It was built in 1947 and got a major renovation with its twin, Towers.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Donigan Dean Towers Residence Hall"
+      ],
+      "name": "Towers Residence Hall",
+      "nick": "Towers",
+      "cat": "residence",
+      "year": 1947,
+      "blurb": "Glenn's twin across the quad, a freshman favorite in East Campus.",
+      "fact": "In the early 1960s, the 1930 Model A that became the Ramblin' Wreck was spotted parked outside Towers.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "John M. Smith Residence Hall"
+      ],
+      "name": "Smith Residence Hall",
+      "nick": "Smith",
+      "cat": "residence",
+      "blurb": "A large East Campus freshman dorm on the hill above North Avenue.",
+      "fact": "It was originally designed as an athletes' dorm.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Harrison Residence Hall"
+      ],
+      "name": "Harrison Residence Hall",
+      "nick": "Harrison",
+      "cat": "residence",
+      "year": 1939,
+      "blurb": "A 1939 East Campus hall near Brittain.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Clark Howell Residence Hall"
+      ],
+      "name": "Howell Residence Hall",
+      "nick": "Howell",
+      "cat": "residence",
+      "year": 1939,
+      "blurb": "An East Campus freshman hall named for Atlanta newspaperman Clark Howell.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Josiah Cloudman Residence Hall"
+      ],
+      "name": "Cloudman Residence Hall",
+      "nick": "Cloudman",
+      "cat": "residence",
+      "year": 1931,
+      "blurb": "A 1931 East Campus hall near Brittain.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Julis L. Brown Residence Hall"
+      ],
+      "name": "Brown Residence Hall",
+      "nick": "Brown",
+      "cat": "residence",
+      "year": 1925,
+      "blurb": "A small, cozy East Campus hall with only about 90 beds.",
+      "fact": "Built in 1925, it's the oldest residence hall still in use at Tech.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Harris Residence Hall"
+      ],
+      "name": "Harris Residence Hall",
+      "nick": "Harris",
+      "cat": "residence",
+      "year": 1926,
+      "blurb": "A historic East Campus hall from 1926.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Floyd Field Residence Hall"
+      ],
+      "name": "Field Residence Hall",
+      "nick": "Field",
+      "cat": "residence",
+      "year": 1961,
+      "blurb": "A 1961 East Campus hall in the Techwood dorm cluster.",
+      "fact": "It's named for Dean Floyd Field. His 1914 Model T gave Tech the first Ramblin' Wreck mascot in 1926.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Kenneth Gordon Matheson Residence Hall"
+      ],
+      "name": "Matheson Residence Hall",
+      "nick": "Matheson",
+      "cat": "residence",
+      "year": 1961,
+      "blurb": "A 1961 East Campus hall in the Techwood dorm cluster.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Perry Residence Hall"
+      ],
+      "name": "Perry Residence Hall",
+      "nick": "Perry",
+      "cat": "residence",
+      "year": 1961,
+      "blurb": "A 1961 East Campus hall in the Techwood dorm cluster.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Arthur Hanson Residence Hall"
+      ],
+      "name": "Hanson Residence Hall",
+      "nick": "Hanson",
+      "cat": "residence",
+      "year": 1961,
+      "blurb": "A 1961 East Campus hall in the Techwood dorm cluster.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Isaac Stiles Hopkins Residence Hall"
+      ],
+      "name": "Hopkins Residence Hall",
+      "nick": "Hopkins",
+      "cat": "residence",
+      "year": 1961,
+      "blurb": "A 1961 East Campus hall named for Isaac S. Hopkins, Tech's first president.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Hayes and Gray Houses"
+      ],
+      "name": "Hayes & Gray Houses (International House)",
+      "nick": "I-House",
+      "cat": "residence",
+      "year": 1996,
+      "blurb": "Home of the International House (I-House) program, which hosts a weekly International Coffee Hour.",
+      "fact": "They were built as the Fourth Street Apartments for the 1996 Olympic Village.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Jack C. Stein and Goldin Houses"
+      ],
+      "name": "Stein & Goldin Houses",
+      "cat": "residence",
+      "year": 1996,
+      "blurb": "Home of the Women, Science, and Technology living-learning community.",
+      "fact": "They were built as the Fourth Street Apartments for the 1996 Olympic Village.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Hefner Residence Hall"
+      ],
+      "name": "Hefner Residence Hall",
+      "nick": "Hefner",
+      "cat": "residence",
+      "year": 1969,
+      "blurb": "A West Campus freshman hall and sibling to Armstrong.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Armstrong Residence Hall"
+      ],
+      "name": "Armstrong Residence Hall",
+      "nick": "Armstrong",
+      "cat": "residence",
+      "year": 1969,
+      "blurb": "A West Campus freshman hall next to Hefner.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Caldwell Residence Hall"
+      ],
+      "name": "Caldwell Residence Hall",
+      "nick": "Caldwell",
+      "cat": "residence",
+      "year": 1969,
+      "blurb": "A West Campus freshman hall overlooking the Burger Bowl.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Folk Residence Hall"
+      ],
+      "name": "Folk Residence Hall",
+      "nick": "Folk",
+      "cat": "residence",
+      "year": 1969,
+      "blurb": "A West Campus hall named for English professor Edwin H. Folk.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Fulmer Residence Hall"
+      ],
+      "name": "Fulmer Residence Hall",
+      "nick": "Fulmer",
+      "cat": "residence",
+      "year": 1969,
+      "blurb": "A small West Campus hall near the CRC.",
+      "fact": "It opened in 1969 as the first women's dormitory on campus. Tech began admitting women in 1952.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Louise M. Fitten Hall"
+      ],
+      "name": "Fitten Residence Hall",
+      "nick": "Fitten",
+      "cat": "residence",
+      "year": 1972,
+      "blurb": "A West Campus hall, one of the few older halls with an elevator.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Y. Frank Freeman Residence Hall"
+      ],
+      "name": "Freeman Residence Hall",
+      "nick": "Freeman",
+      "cat": "residence",
+      "blurb": "A West Campus hall named for movie producer Y. Frank Freeman.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Harold E. Montag Residence Hall"
+      ],
+      "name": "Montag Residence Hall",
+      "nick": "Montag",
+      "cat": "residence",
+      "year": 1972,
+      "blurb": "A West Campus hall named for 1918 alumnus Harold E. Montag.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "George W. and Irene K. Woodruff Residence Hall North",
+        "George W. and Irene K. Woodruff Residence Hall South"
+      ],
+      "name": "Woodruff Residence Hall",
+      "nick": "Woodruff",
+      "cat": "residence",
+      "year": 1984,
+      "blurb": "Suite-style halls on West Campus, North and South wings.",
+      "fact": "Woodruff's dining hall (\"Woody's\") sat between the wings and now houses CREATE-X.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Eighth Street Apartments East",
+        "Eighth Street Apartments South",
+        "Eighth Street Apartments West"
+      ],
+      "name": "Eighth Street Apartments",
+      "nick": "8th Street",
+      "cat": "residence",
+      "year": 1996,
+      "blurb": "Upper-class apartments on West Campus.",
+      "fact": "They were built for the 1996 Olympic Village.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Center Street Apartments"
+      ],
+      "name": "Center Street Apartments",
+      "nick": "Center Street",
+      "cat": "residence",
+      "year": 1996,
+      "blurb": "Apartment-style housing on West Campus.",
+      "fact": "They were built for the 1996 Olympic Village and designed by John Portman & Associates.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "John Patrick Crecine Apartments"
+      ],
+      "name": "Crecine Apartments",
+      "nick": "Crecine",
+      "cat": "residence",
+      "blurb": "West Campus apartments near 10th and Hemphill.",
+      "fact": "They were the Hemphill Avenue Apartments until 2008, when they were renamed for former Tech president John Patrick Crecine.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "William R. and Jeanette S. Maulding Residence Hall"
+      ],
+      "name": "Maulding Residence Hall",
+      "nick": "Maulding",
+      "cat": "residence",
+      "blurb": "Apartment-style housing on West Campus.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Nelson-Shell Residence Hall"
+      ],
+      "name": "Nelson-Shell Residence Hall",
+      "cat": "residence",
+      "year": 1992,
+      "blurb": "Apartment-style housing on West Campus.",
+      "fact": "It was originally the Undergraduate Living Center.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Zbar Residence Hall"
+      ],
+      "name": "Zbar Residence Hall",
+      "cat": "residence",
+      "year": 1995,
+      "blurb": "Apartment-style housing on West Campus.",
+      "fact": "It was formerly the Sixth Street Apartments.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Bud and Val Peterson Residence Hall"
+      ],
+      "name": "Bud and Val Peterson Residence Hall",
+      "nick": "Peterson",
+      "cat": "residence",
+      "year": 2026,
+      "blurb": "Tech's newest residence hall, with about 860 beds on West Campus. It's named for former president G. P. \"Bud\" Peterson and his wife, Val.",
+      "fact": "It's the first new on-campus housing Tech has built since 2005.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Alpha Epsilon Pi"
+      ],
+      "name": "Alpha Epsilon Pi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Sigma Phi"
+      ],
+      "name": "Alpha Sigma Phi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Beta Theta Pi"
+      ],
+      "name": "Beta Theta Pi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Chi Phi"
+      ],
+      "name": "Chi Phi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Chi Psi"
+      ],
+      "name": "Chi Psi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Delta Chi"
+      ],
+      "name": "Delta Chi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Delta Sigma Phi"
+      ],
+      "name": "Delta Sigma Phi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Delta Tau Delta"
+      ],
+      "name": "Delta Tau Delta House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Delta Upsilon"
+      ],
+      "name": "Delta Upsilon House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Kappa Alpha"
+      ],
+      "name": "Kappa Alpha House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Kappa Sigma"
+      ],
+      "name": "Kappa Sigma House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Lambda Chi Alpha"
+      ],
+      "name": "Lambda Chi Alpha House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Delta Theta"
+      ],
+      "name": "Phi Delta Theta House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Gamma Delta"
+      ],
+      "name": "Phi Gamma Delta House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Kappa Sigma"
+      ],
+      "name": "Phi Kappa Sigma House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Kappa Tau"
+      ],
+      "name": "Phi Kappa Tau House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Kappa Theta"
+      ],
+      "name": "Phi Kappa Theta House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Sigma Kappa"
+      ],
+      "name": "Phi Sigma Kappa House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Pi Kappa Alpha"
+      ],
+      "name": "Pi Kappa Alpha House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Pi Kappa Phi"
+      ],
+      "name": "Pi Kappa Phi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Psi Upsilon"
+      ],
+      "name": "Psi Upsilon House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Sigma Alpha Epsilon"
+      ],
+      "name": "Sigma Alpha Epsilon House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Sigma Chi"
+      ],
+      "name": "Sigma Chi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Sigma Nu"
+      ],
+      "name": "Sigma Nu House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Sigma Phi Epsilon"
+      ],
+      "name": "Sigma Phi Epsilon House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Tau Kappa Epsilon"
+      ],
+      "name": "Tau Kappa Epsilon House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Theta Chi"
+      ],
+      "name": "Theta Chi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Theta Xi"
+      ],
+      "name": "Theta Xi House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Zeta Beta Tau"
+      ],
+      "name": "Zeta Beta Tau House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row, where Homecoming decorations and pickup games happen.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Chi Omega"
+      ],
+      "name": "Alpha Chi Omega House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Delta Pi"
+      ],
+      "name": "Alpha Delta Pi House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Gamma Delta"
+      ],
+      "name": "Alpha Gamma Delta House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Phi"
+      ],
+      "name": "Alpha Phi House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Kappa Alpha Theta"
+      ],
+      "name": "Kappa Alpha Theta House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Phi Mu"
+      ],
+      "name": "Phi Mu House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Zeta Tau Alpha"
+      ],
+      "name": "Zeta Tau Alpha House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Tau Omega"
+      ],
+      "name": "Alpha Tau Omega House",
+      "cat": "greek",
+      "blurb": "A fraternity house on Tech's East Campus Greek row.",
+      "fact": "ATO was the first fraternity at Georgia Tech. It started its chapter in 1888, before the school had even held its first classes.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Xi Delta"
+      ],
+      "name": "Alpha Xi Delta House",
+      "cat": "greek",
+      "blurb": "A sorority house on Tech's East Campus Greek row.",
+      "fact": "Alpha Xi Delta was the first sorority at Georgia Tech, chartered in 1954.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Alpha Delta Chi"
+      ],
+      "name": "Alpha Delta Chi House",
+      "cat": "greek",
+      "blurb": "A Christian sorority house on Tech's East Campus Greek row.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Waffle House"
+      ],
+      "name": "Waffle House (Tech Square)",
+      "cat": "food",
+      "blurb": "The Georgia Tech-themed Waffle House in Tech Square, open 24/7. It's where 2 a.m. study breaks and post-game hashbrowns happen.",
+      "fact": "It's decorated in Tech gold and white. Order your hashbrowns \"scattered, smothered and covered.\"",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Global Learning & Conference Center"
+      ],
+      "name": "Global Learning Center",
+      "cat": "academic",
+      "year": 2003,
+      "blurb": "Tech's conference and professional education center in Tech Square, next to the hotel.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Centergy One"
+      ],
+      "name": "Centergy One",
+      "cat": "research",
+      "blurb": "A 14-story Tech Square office tower that houses TSRB and the Advanced Technology Development Center (ATDC), Tech's startup incubator.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Biltmore Innovation Center",
+        "Biltmore at Midtown Apartments"
+      ],
+      "name": "The Biltmore",
+      "cat": "midtown",
+      "year": 1924,
+      "blurb": "A grand 1920s hotel complex on West Peachtree, now owned by Georgia Tech and used for startup and innovation offices.",
+      "fact": "When it opened in 1924, its rooftop masts carried WSB radio's antenna, and WSB broadcast from studios on its top floor until 1956. Georgia Tech bought it in 2016.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "The Historic Academy of Medicine"
+      ],
+      "name": "Academy of Medicine",
+      "cat": "midtown",
+      "year": 1941,
+      "blurb": "A columned Classical Revival landmark on West Peachtree, now a Georgia Tech event venue.",
+      "fact": "Philip Shutze designed it for Atlanta's physicians in 1941. It was donated to Georgia Tech in 2008, on the condition that the name \"Academy of Medicine\" be kept.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Crum and Forster Building"
+      ],
+      "name": "Crum & Forster Building",
+      "cat": "midtown",
+      "year": 1927,
+      "blurb": "A 1920s insurance office whose saved facade now fronts the Coda tower.",
+      "fact": "It was designed by Ivey and Crook, the two Tech graduates who helped found the architecture program in 1908.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "The Collective Food Hall"
+      ],
+      "name": "The Collective Food Hall (Coda)",
+      "cat": "food",
+      "blurb": "A food hall in Coda's ground floor, a popular lunch stop for Tech Square students.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Square on 5th"
+      ],
+      "name": "Square on Fifth",
+      "cat": "residence",
+      "blurb": "Private student apartments above shops in Tech Square.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "NCR Global Headquarters"
+      ],
+      "name": "NCR Headquarters",
+      "cat": "midtown",
+      "year": 2018,
+      "blurb": "Twin glass towers next to Tech Square that serve as NCR's headquarters. Lots of Tech interns and grads work here.",
+      "fact": "NCR moved its global HQ here in January 2018, bringing it right next to campus.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Gold & Bold Coffee Roasters"
+      ],
+      "name": "Gold & Bold Coffee",
+      "cat": "food",
+      "blurb": "A coffee shop near the north campus research buildings, named for Tech's colors.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Twisted Taco",
+        "taïm Mediterranean Kitchen",
+        "Marrakech Express",
+        "Kinnamons",
+        "Krafted | Wander Dawgs | Benny's Cheesesteaks",
+        "Big Chicken",
+        "Blenz Bowls",
+        "Fresh Brothers Pizza"
+      ],
+      "name": "Student Center Food Court",
+      "cat": "food",
+      "blurb": "The John Lewis Student Center's food court, where students grab a fast lunch between classes on Tech Green.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Kaldi's Coffee"
+      ],
+      "name": "Kaldi's Coffee (CULC)",
+      "cat": "food",
+      "blurb": "The coffee counter inside the Clough Commons, fueling all-nighters.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Sublime Dougnuts"
+      ],
+      "name": "Sublime Doughnuts",
+      "cat": "food",
+      "blurb": "A 24/7 doughnut shop on 10th Street, a Home Park late-night favorite.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Rocky Mountain Pizza"
+      ],
+      "name": "Rocky Mountain Pizza",
+      "cat": "food",
+      "blurb": "A Home Park pizza and sports bar where Tech students have gathered for years.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Bank of America Plaza"
+      ],
+      "name": "Bank of America Plaza",
+      "nick": "the Pencil Building",
+      "cat": "midtown",
+      "year": 1992,
+      "blurb": "Atlanta's tallest skyscraper, 1,023 feet with a gold-leaf spire that glows at night. You can see it from almost anywhere on campus.",
+      "fact": "It was built in just 14 months, which is fast for a 1,000-foot tower. Locals call it the \"pencil building.\"",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Fox Theatre",
+        "Fox Theatre Historic District",
+        "Tiny Door 15 - Fox Theatre"
+      ],
+      "name": "The Fabulous Fox Theatre",
+      "nick": "the Fox",
+      "cat": "midtown",
+      "year": 1929,
+      "blurb": "A 1929 movie palace on Peachtree with Moorish and Egyptian interiors and a 4,665-seat auditorium that hosts Broadway tours and concerts.",
+      "fact": "The auditorium ceiling has 96 crystal \"stars.\" In 2010 restorers confirmed a long-rumored story that one of them is a piece of a Coca-Cola bottle.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "The Georgian Terrace Hotel"
+      ],
+      "name": "The Georgian Terrace Hotel",
+      "cat": "midtown",
+      "year": 1911,
+      "blurb": "A Beaux-Arts grand hotel from 1911, across Peachtree from the Fox.",
+      "fact": "The stars of Gone with the Wind stayed here for the film's 1939 Atlanta premiere.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Margaret Mitchell House"
+      ],
+      "name": "Margaret Mitchell House",
+      "cat": "midtown",
+      "year": 1899,
+      "blurb": "The apartment house where Margaret Mitchell wrote most of Gone with the Wind. It's now a museum run by the Atlanta History Center.",
+      "fact": "Mitchell called her tiny ground-floor apartment \"the Dump.\" By the 1950s the building's old apartments were popular with Georgia Tech students.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Federal Reserve Bank of Atlanta",
+        "Atlanta Monetary Museum",
+        "Federal Reserve Lawn",
+        "Atlanta Fed Eagle"
+      ],
+      "name": "Federal Reserve Bank of Atlanta",
+      "nick": "the Atlanta Fed",
+      "cat": "midtown",
+      "year": 2001,
+      "blurb": "The Sixth District Fed's headquarters at 1000 Peachtree, fronted by a giant eagle sculpture.",
+      "fact": "Its free Monetary Museum lets you look into the automated vault and the cash-processing floor.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Midtown Transit Station",
+        "MARTA - Midtown Transit Station Entrance - Northbound",
+        "MARTA - Midtown Transit Station Entrance - Southbound"
+      ],
+      "name": "Midtown MARTA Station",
+      "cat": "transit",
+      "blurb": "The Red/Gold line subway stop at 10th and Peachtree. Tech's Stinger shuttles connect here.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "North Avenue Train Station",
+        "North Avenue Bus Platform"
+      ],
+      "name": "North Avenue MARTA Station",
+      "cat": "transit",
+      "year": 1981,
+      "blurb": "The subway stop closest to Bobby Dodd Stadium. On gamedays it's a flood of gold.",
+      "fact": "It opened in December 1981 and sits in the basement of the Tower Square skyscraper.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Tower Square",
+        "The Exchange at Tower Square"
+      ],
+      "name": "Tower Square",
+      "cat": "midtown",
+      "year": 1982,
+      "blurb": "A 677-foot, 47-story Midtown tower at North Ave and Peachtree. For decades it was the regional headquarters of BellSouth and then AT&T.",
+      "fact": "It was known as the BellSouth and AT&T Midtown Center before it was renamed Tower Square in 2020.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "One Coca-Cola Plaza",
+        "Coca-Cola USA Building"
+      ],
+      "name": "The Coca-Cola Company Headquarters",
+      "cat": "midtown",
+      "blurb": "Coca-Cola's world headquarters on North Avenue, a short walk south of campus.",
+      "fact": "Coca-Cola money is everywhere at Tech. The Price Gilbert Library was funded with a gift of Coke stock.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "Norfolk Southern Headquarters"
+      ],
+      "name": "Norfolk Southern Headquarters",
+      "cat": "midtown",
+      "year": 2021,
+      "blurb": "The railroad giant's Midtown headquarters on West Peachtree, a 22-story tower.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Emory University Hospital Midtown",
+        "Davis-Fischer Building",
+        "W. W. Orr Building"
+      ],
+      "name": "Emory University Hospital Midtown",
+      "cat": "midtown",
+      "blurb": "A major teaching hospital in Midtown, originally Crawford W. Long Memorial Hospital.",
+      "fact": "It's named for Crawford Long, the Georgia doctor who was the first to use ether anesthesia in surgery. The hospital has been on this site since 1911.",
+      "tier": 2
+    },
+    {
+      "match": [
+        "North Avenue Presbyterian Church"
+      ],
+      "name": "North Avenue Presbyterian Church",
+      "cat": "midtown",
+      "year": 1900,
+      "blurb": "A granite church on Peachtree at North Ave, completed in 1900.",
+      "fact": "The school the church started in 1909 grew into Atlanta's Westminster Schools.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "All Saints Episcopal Church",
+        "All Saints' Episcopal Church"
+      ],
+      "name": "All Saints' Episcopal Church",
+      "cat": "midtown",
+      "blurb": "A historic Episcopal church at West Peachtree and North Avenue.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Rufus M. Rose House"
+      ],
+      "name": "Rufus M. Rose House",
+      "cat": "midtown",
+      "year": 1901,
+      "blurb": "A rare Victorian townhouse still standing on Peachtree.",
+      "fact": "It was built in 1901 for Dr. Rufus Rose, a Civil War doctor turned distiller. For decades it was an antiques shop that held furniture belonging to Margaret Mitchell.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Baltimore Block"
+      ],
+      "name": "Baltimore Block",
+      "cat": "midtown",
+      "year": 1885,
+      "blurb": "A row of three-story brick rowhouses near North Ave, an unusual sight in Atlanta.",
+      "fact": "They were built in 1885 by a Baltimore native and leased Baltimore-style. In the 1960s they were a center of counterculture.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "James J. Andrews"
+      ],
+      "name": "James J. Andrews Marker",
+      "cat": "midtown",
+      "blurb": "A historical marker for James Andrews, leader of the 1862 Andrews Raid, the \"Great Locomotive Chase,\" who was executed in Atlanta near this spot.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Shakespeare Tavern"
+      ],
+      "name": "Shakespeare Tavern Playhouse",
+      "cat": "arts",
+      "blurb": "An Elizabethan-style playhouse on Peachtree that serves pub food while you watch Shakespeare.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Trap Music Museum",
+        "Trap",
+        "Tiny Door 26 - Trap Music Museum"
+      ],
+      "name": "Trap Music Museum",
+      "cat": "arts",
+      "blurb": "A museum and pop-up experience about Atlanta's trap music scene, created by rapper T.I.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Atlanta Contemporary Art Center"
+      ],
+      "name": "Atlanta Contemporary",
+      "cat": "arts",
+      "blurb": "A free contemporary art center on the Westside with rotating exhibitions and artist studios.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Williams Street Productions, LLC.",
+        "Williams Street Golden Owl"
+      ],
+      "name": "Williams Street (Adult Swim)",
+      "cat": "midtown",
+      "blurb": "Home of Williams Street, the production company behind Adult Swim, a few blocks north of campus.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Turner Broadcasting System",
+        "TBS",
+        "Turner Studios"
+      ],
+      "name": "Turner Techwood Campus",
+      "cat": "midtown",
+      "blurb": "The Turner/TBS studios campus on Techwood Drive, just north of McCamish Pavilion.",
+      "tier": 3
+    },
+    {
+      "match": [
+        "Home Park Park"
+      ],
+      "name": "Home Park Park",
+      "cat": "green-space",
+      "blurb": "The neighborhood park of Home Park, the bungalow neighborhood just north of campus where many students rent.",
+      "tier": 3
+    }
+  ],
+  "extra_landmarks": [
+    {
+      "name": "Sideways' Grave",
+      "lat": 33.77233,
+      "lon": -84.39446,
+      "cat": "landmark",
+      "blurb": "A small plaque and headstone near the southeast corner of Tech Tower marking the grave of Sideways, Tech's beloved campus dog.",
+      "fact": "Sideways (1945–1947) was a terrier who walked at an angle after being thrown from a car. Students hid her in their dorms and fed her from Brittain Dining Hall.",
+      "tier": 1
+    },
+    {
+      "name": "Fifth Street Bridge",
+      "lat": 33.77688,
+      "lon": -84.39075,
+      "cat": "landmark",
+      "blurb": "The wide, landscaped pedestrian bridge over the Downtown Connector that links main campus to Tech Square.",
+      "fact": "It was rebuilt in 2007 as a pedestrian plaza with green space and seating, so it feels more like a park than a freeway overpass.",
+      "tier": 1
+    },
+    {
+      "name": "Freshman Hill (Bobby Dodd Way)",
+      "lat": 33.77391,
+      "lon": -84.3932,
+      "cat": "landmark",
+      "blurb": "The steep climb on Bobby Dodd Way from the East Campus dorms up to The Hill and Tech Tower.",
+      "fact": "Thousands of first-years climb it every morning to class, which is how it got the nickname.",
+      "tier": 2
+    },
+    {
+      "name": "Kessler Campanile Fountain",
+      "lat": 33.77433,
+      "lon": -84.39813,
+      "cat": "landmark",
+      "blurb": "The splash fountain at the foot of the Campanile, where people dip their feet on hot days.",
+      "tier": 2
+    },
+    {
+      "name": "Skiles Walkway (Tech Walkway)",
+      "lat": 33.774,
+      "lon": -84.3967,
+      "cat": "landmark",
+      "blurb": "The main pedestrian spine of central campus, running from the Student Center past Skiles toward The Hill. Expect student groups handing out flyers.",
+      "tier": 2
+    },
+    {
+      "name": "Binary Bridge",
+      "lat": 33.77709,
+      "lon": -84.397,
+      "cat": "landmark",
+      "blurb": "The footbridge connecting the College of Computing Building to Klaus. Officially it's the Cooley Bridge.",
+      "tier": 3
+    },
+    {
+      "name": "North Avenue Bridge",
+      "lat": 33.77129,
+      "lon": -84.39023,
+      "cat": "landmark",
+      "blurb": "The North Avenue crossing over the Downtown Connector between Bobby Dodd Stadium and The Varsity. On gamedays it's packed with fans in gold.",
+      "tier": 3
+    }
+  ],
+  "traditions": [
+    {
+      "title": "Stealing the T",
+      "text": "Tech Tower has TECH spelled down its four sides, and students have pulled off elaborate heists of the T since the \"Magnificent Seven\" took one in April 1969. Ivan Allen, Atlanta's mayor at the time, had that one returned by helicopter. Tradition says the east-facing T goes first, but today the Institute treats it as theft and it can get you suspended."
+    },
+    {
+      "title": "The Whistle",
+      "text": "A steam whistle on the Holland power plant has marked class changes since Tech's trade-school days, and it also blows after Tech touchdowns and wins. It has been stolen several times. The current whistle was built by GTRI in 2004."
+    },
+    {
+      "title": "George P. Burdell",
+      "text": "In 1927, student Ed Smith received two enrollment forms and enrolled a made-up student, George P. Burdell, in all his classes. Burdell has \"earned\" degrees, flown bomber missions in World War II, sat on MAD Magazine's board, and nearly topped Time's 2001 Person of the Year online poll. He's still enrolled."
+    },
+    {
+      "title": "The Ramblin' Wreck",
+      "text": "The official mascot is a gold-and-white 1930 Ford Model A Sport Coupe that Tech acquired in 1961 and that the Ramblin' Reck Club has cared for since 1967. It leads the team onto Grant Field before every home game, driven by an elected student. The name goes back to Tech engineers who built ramshackle vehicles in the Panama Canal Zone."
+    },
+    {
+      "title": "Ramblin' Wreck Parade",
+      "text": "It started in 1929 as an \"Old Ford Race\" to Athens. The administration called that unsafe in 1932 and replaced it with a Homecoming parade of classic cars and homemade contraptions. Entries are judged on creativity and whether they actually move."
+    },
+    {
+      "title": "Mini 500",
+      "text": "Since 1969, the Ramblin' Reck Club has run a Homecoming tricycle race around Peters Parking Deck. Teams race on children's trikes and have to make pit stops to rotate the front tire. It grew out of 1960s pledges being made to ride trikes around campus."
+    },
+    {
+      "title": "Freshman Cake Race",
+      "text": "Before sunrise on Homecoming morning, freshmen race about half a mile from Russ Chandler Stadium to Bobby Dodd Stadium. It started as a cross-country race in 1911. Since 1913, winners have received cakes, which are baked today by faculty, alumni and students, and every finisher gets a cupcake."
+    },
+    {
+      "title": "RAT Caps",
+      "text": "RAT stands for \"Recruit At Tech.\" Starting in 1915, freshmen wore gold RAT caps listing their name, hometown, major and \"To HELL With Georgia.\" The Yellow Jacket Marching Band still keeps the tradition, and co-op students fill in the cap's top button."
+    },
+    {
+      "title": "Buzz",
+      "text": "Buzz, the anthropomorphic Yellow Jacket, first appeared in 1979, started by an impromptu student volunteer. Today Buzz is an official cheerleader position chosen by tryout, and his likeness became a Tech logo in 1985."
+    },
+    {
+      "title": "The Good Word: To Hell With Georgia",
+      "text": "Ask a Jacket \"What's the Good Word?\" and the answer is \"To Hell With Georgia!\" (THWg). It's the rallying cry of Clean, Old-Fashioned Hate, the rivalry with UGA that dates to their first football game in 1893."
+    },
+    {
+      "title": "Clean, Old-Fashioned Hate",
+      "text": "Clean, Old-Fashioned Hate is the name of the Tech–UGA rivalry, which dates to their first football game in 1893. After that game UGA dropped old gold as a school color, and Tech has proudly worn it ever since. Every year the Technique prints a spoof of UGA's student paper."
+    },
+    {
+      "title": "Ramblin' Wreck from Georgia Tech",
+      "text": "Tech's fight song was adapted from the drinking song \"Son of a Gambolier\" and first published in the 1908 Blueprint yearbook. Richard Nixon and Nikita Khrushchev reportedly sang it together in Moscow in 1958, and it's said to be the first school song played in space."
+    },
+    {
+      "title": "Sideways",
+      "text": "Sideways was a black-and-white terrier who lived on campus from 1945 to 1947 and walked at an angle after being thrown from a car. Students sheltered her in their dorms and fed her from Brittain Dining Hall. She's buried near the southeast corner of Tech Tower, where a plaque marks the spot."
+    },
+    {
+      "title": "Getting Out",
+      "text": "Tech students don't graduate, they \"get out.\" The phrase is a badge of honor for surviving one of the toughest curricula in the country. While you're there, you might get \"shafted,\" which is why the Kessler Campanile is nicknamed The Shaft."
+    },
+    {
+      "title": "The Budweiser Song",
+      "text": "At the end of the third quarter of football games, the whole stadium sways and bobs to the tune of an old Budweiser jingle. Basketball crowds do it during a timeout too."
+    },
+    {
+      "title": "The Swarm and the Goldfellas",
+      "text": "The Swarm is the student section, founded in 1996. Its members sprint in the \"Running of the Swarm\" for the best seats in the north end zone. The Goldfellas paint themselves gold head to toe for every home game, a tradition that began at the 1998 Homecoming win over Virginia."
+    },
+    {
+      "title": "41–38",
+      "text": "Tech beat Virginia 41–38 in 1990 on a last-second field goal, and fans tore down a goalpost. They beat Virginia by the same score in 1998 after trailing by three touchdowns. \"41–38\" has been a rallying cry ever since."
+    },
+    {
+      "title": "Stumpy's Bear",
+      "text": "After the 1929 Rose Bowl, fullback Jack \"Stumpy\" Thomason brought a live bear named Bruin home to Atlanta. Bruin drank, raided Midtown dumpsters and was eventually caged at the stadium. He left with Thomason when the Brooklyn Dodgers acquired him in 1930."
+    }
+  ],
+  "tips": [
+    "Georgia Tech was founded on October 13, 1885, but classes didn't start until 1888.",
+    "The Ramblin' Wreck is a 1930 Ford Model A Sport Coupe. Please don't try to steal it.",
+    "Bobby Dodd Stadium at Historic Grant Field is the oldest stadium in the FBS.",
+    "In 1916, John Heisman's Tech team beat Cumberland 222–0. Nobody has topped that score since.",
+    "George P. Burdell has been enrolled at Tech since 1927 and he still hasn't paid a parking ticket.",
+    "\"What's the Good Word?\" \"To Hell With Georgia!\"",
+    "RAT caps stand for \"Recruit At Tech.\"",
+    "The Kessler Campanile is made of 244 stainless-steel plates. Students call it The Shaft.",
+    "Tech Green sits on top of a 1.4-million-gallon cistern.",
+    "Tech students don't graduate, they \"get out.\"",
+    "Sideways the dog is buried by Tech Tower. Say hi.",
+    "The Varsity started out in 1928 under a different name: The Yellow Jacket.",
+    "Tech won football national titles in 1917, 1928, 1952 and 1990.",
+    "Richard Nixon and Nikita Khrushchev reportedly sang \"Ramblin' Wreck\" together in 1958.",
+    "From 1940 to 1987, every Tech student had to pass \"drownproofing,\" floating with their wrists and ankles bound.",
+    "Georgia Tech admitted women in 1952.",
+    "In 1961, Georgia Tech became the first university in the Deep South to integrate without a court order.",
+    "The 1996 Olympic Village was on Tech's campus. North Ave Apartments housed athletes.",
+    "The CRC pool hosted swimming and diving at the 1996 Olympics.",
+    "Buzz debuted in 1979 as an unofficial student volunteer.",
+    "The Fifth Street Bridge links main campus to Tech Square across the Downtown Connector.",
+    "Klaus has a 534-car parking deck under it. You still won't find a spot.",
+    "The Kendeda Building collects rainwater and makes its own solar power.",
+    "The Whistle blows for class changes and after Tech touchdowns.",
+    "The ANAK Society, Tech's secret honor society, dates to 1908.",
+    "The Technique, Tech's student newspaper, has published since 1911. Everyone calls it the 'Nique.",
+    "WREK 91.1 FM broadcasts at 100,000 watts, one of the strongest college stations in the US.",
+    "Tech's first graduating class, in 1890, had two students. They flipped a coin to decide who graduated first.",
+    "McCamish Pavilion's dome has no support pillars, so every seat has a clear view.",
+    "Freshman Hill builds character. And calves.",
+    "In 1929, fullback Stumpy Thomason brought a live bear back from the Rose Bowl.",
+    "The Fox Theatre ceiling has 96 stars. One is made from a Coke bottle.",
+    "The Biltmore's rooftop masts once carried WSB radio's antenna.",
+    "Tip: the Stinger buses are free, and they connect campus to Midtown station.",
+    "Margaret Mitchell wrote Gone with the Wind in a Midtown apartment she called \"the Dump.\"",
+    "The Swarm sits in the north end zone. Bring gold."
+  ],
+  "npc_lines": [
+    "I'm not crying, it's just thermo.",
+    "Three exams this week and a career fair. Love that for me.",
+    "Anyone know if the Stinger is actually coming?",
+    "1332 office hours line is longer than the Varsity's.",
+    "Grade's a 59.5. Praying for the curve.",
+    "Waffle House night? It's always Waffle House night.",
+    "Freshman Hill: 1, my legs: 0.",
+    "Parking ticket number four. Gonna frame it.",
+    "Got my co-op! My GPA, unfortunately, also got co-opped.",
+    "THWg! Wait, what were we talking about?",
+    "CULC at 3 a.m. is a different universe.",
+    "I'm just here for the free pizza at the club fair.",
+    "Was that the Whistle? Class over or starting?",
+    "Who parked a scooter in the middle of Skiles Walkway?",
+    "My resume has more bullet points than my sleep schedule.",
+    "Career fair tip: the free pens go fast.",
+    "Nav or West Village? Choices, choices.",
+    "Getting out in four years. Hopefully. Maybe five.",
+    "Linear algebra is just vibes and matrices.",
+    "Physics lab wants a four-page writeup. On a pendulum.",
+    "Just got shafted. Classic Tuesday.",
+    "Pretty sure the Shaft is judging me.",
+    "Varsity after the game? Chili dog number three, here I come.",
+    "My group project partner is George P. Burdell, apparently.",
+    "Who needs sleep when you have cold brew?",
+    "Running late. Scooter's dead. Typical.",
+    "Saw the Wreck driving by. Best day of my week.",
+    "My TA explained it again. I still don't get it.",
+    "Office hours are for people who started the homework.",
+    "Just one more episode, then I'll start 2110.",
+    "Recitation is at 8 a.m. Who designed this?",
+    "Why is the first floor of this building the third floor?",
+    "If I fail this quiz, at least I'll fail with friends.",
+    "Is the Einstein statue lap seat taken?",
+    "Gonna steal the T. Just kidding, Officer.",
+    "Need a nap before my nap.",
+    "I have a 4.0. In one class. This semester.",
+    "To Hell With Georgia, and also my midterm.",
+    "Tech Green hammock season is the best season.",
+    "Climbing Freshman Hill is my cardio.",
+    "Did anyone else's Canvas just crash?",
+    "Got coffee from Kaldi's, so now I'm a functional engineer.",
+    "Rat cap on, spirit high, GPA low.",
+    "I'd tell you my schedule, but I'd have to cry.",
+    "Tech Square has better food than my fridge.",
+    "Interview at 2, lab at 3, crisis at 4.",
+    "Pretty sure the IC is in a different time zone.",
+    "Midterms: the gift that keeps on giving.",
+    "Brought my laptop, forgot my charger. Rookie mistake.",
+    "The Ratio, but make it a study group.",
+    "This scooter is faster than my GPA is rising.",
+    "Ramblin' Wreck from Georgia Tech and a heck of an engineer!",
+    "Library at night: silent, but in a stressed way.",
+    "Waiting for the Stinger like it owes me money."
+  ]
+}
