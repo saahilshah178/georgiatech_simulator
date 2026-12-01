@@ -11,6 +11,7 @@ import { createBuildings } from './world/buildings.js';
 import { createRoads } from './world/roads.js';
 import { createVegetation } from './world/vegetation.js';
 import { buildGraphs } from './world/graph.js';
+import { createStreetSigns } from './world/signs.js';
 import { Sky } from './world/sky.js';
 import { Player } from './player/player.js';
 import { ChaseCamera } from './player/camera.js';
@@ -91,6 +92,8 @@ async function boot() {
   scene.add(roads.group);
   world.bridges = roads.bridges;
   world.graph = buildGraphs(data, terrain);
+  const signs = createStreetSigns(world);
+  if (signs) scene.add(signs);
   hud.setLoading(0.72, 'Planting trees');
   await nextFrame();
 
