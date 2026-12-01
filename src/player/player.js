@@ -167,12 +167,7 @@ export class Player {
       }
     }
     // world edge
-    const b = this.world.bounds;
-    const m = 6;
-    if (pos.x < b.minX + m) { pos.x = b.minX + m; if (vel.x < 0) vel.x = 0; }
-    if (pos.x > b.maxX - m) { pos.x = b.maxX - m; if (vel.x > 0) vel.x = 0; }
-    if (pos.z < b.minZ + m) { pos.z = b.minZ + m; if (vel.z < 0) vel.z = 0; }
-    if (pos.z > b.maxZ - m) { pos.z = b.maxZ - m; if (vel.z > 0) vel.z = 0; }
+    this.clampToWorld();
 
     // vertical
     const wasGround = this.onGround;
@@ -199,6 +194,27 @@ export class Player {
       this.onGround = false;
     }
     return res;
+  }
+
+  /** Keep the player inside the mapped area (also usable by modes that integrate on their own). */
+  clampToWorld() {
+    const b = this.world.bounds;
+    const m = 6;
+    const pos = this.pos;
+    const vel = this.vel;
+    let hitEdge = false;
+    if (pos.x < b.minX + m) { pos.x = b.minX + m; if (vel.x < 0) vel.x = 0; hitEdge = true; }
+    if (pos.x > b.maxX - m) { pos.x = b.maxX - m; if (vel.x > 0) vel.x = 0; hitEdge = true; }
+    if (pos.z < b.minZ + m) { pos.z = b.minZ + m; if (vel.z < 0) vel.z = 0; hitEdge = true; }
+    if (pos.z > b.maxZ - m) { pos.z = b.maxZ - m; if (vel.z > 0) vel.z = 0; hitEdge = true; }
+    if (hitEdge) {
+      const now = this.world.time.elapsed;
+      if (now - (this._edgeToastAt || -99) > 12) {
+        this._edgeToastAt = now;
+        bus.emit('toast', { text: 'Edge of the map — the rest of Atlanta is stuck in traffic on the Connector.', icon: '🚧', time: 4 });
+      }
+    }
+    return hitEdge;
   }
 
   /** Knock the player off whatever they are doing: fly, tumble, lie there, get up. */
