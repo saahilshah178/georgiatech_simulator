@@ -9,7 +9,7 @@ export const GENERAL_CONTROLS = [
   ['W A S D', 'Move / steer'],
   ['Mouse', 'Look around (click to capture)'],
   ['Shift', 'Sprint / boost'],
-  ['Space', 'Jump / brake / web'],
+  ['Space', 'Jump · hop · handbrake · web'],
   ['1 – 5', 'Walk · Scooter · Bike · Wreck · Swing'],
   ['Tab', 'Next ride'],
   ['E', 'Interact / start mission'],
