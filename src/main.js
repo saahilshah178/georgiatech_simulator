@@ -13,6 +13,7 @@ import { createVegetation } from './world/vegetation.js';
 import { buildGraphs } from './world/graph.js';
 import { createStreetSigns } from './world/signs.js';
 import { Sky } from './world/sky.js';
+import { createPost } from './world/post.js';
 import { Player } from './player/player.js';
 import { ChaseCamera } from './player/camera.js';
 import { registerModes } from './player/modes/index.js';
@@ -75,7 +76,7 @@ async function boot() {
     freeze: false, // debug: stop simulating + rendering (used by automated screenshots)
   };
 
-  const ground = createGroundMaterial(data, terrain, renderer, isMobile);
+  const ground = createGroundMaterial(data, terrain, renderer, isMobile || params.has('lowres'));
   scene.add(terrain.buildMesh(ground.material));
   scene.add(terrain.buildApron(new THREE.MeshLambertMaterial({ color: '#8f9c7d', side: THREE.DoubleSide })));
   world.groundCanvas = ground.canvas;
@@ -140,11 +141,19 @@ async function boot() {
     quality.setRatio(parseFloat(params.get('ratio')));
   }
 
+  // optional post-processing chain ({ render(), setSize(w, h) }); null = plain forward rendering
+  world.post = createPost(world);
+  const draw = () => {
+    if (world.post) world.post.render();
+    else renderer.render(scene, camera);
+  };
+
   attachInput(canvas);
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    world.post?.setSize?.(window.innerWidth, window.innerHeight);
   });
 
   hud.setLoading(1, 'Ready');
@@ -184,7 +193,7 @@ async function boot() {
       for (let i = 0; i < n; i++) simulate(dt);
     },
     render() {
-      renderer.render(scene, camera);
+      draw();
     },
   };
 
@@ -200,12 +209,14 @@ async function boot() {
     last = now;
     quality.update(dt);
     if (world.paused) {
+      // the world is frozen; whoever paused it (photo mode, a menu) may still move the camera
+      world.pausedTick?.(dt);
       input.endFrame();
-      renderer.render(scene, camera);
+      draw();
       return;
     }
     simulate(dt * world.time.scale);
-    renderer.render(scene, camera);
+    draw();
   }
   frame();
 }

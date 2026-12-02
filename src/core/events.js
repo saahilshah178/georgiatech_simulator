@@ -10,6 +10,11 @@
 //  traffic:redlight      {x, z, speed, mode}                  player ran a red light
 //  traffic:crash         {x, z, impact, with}                 player vehicle hit traffic
 //  police:chase          {active, level}                      GTPD pursuit started / ended
+//  police:busted         {stars, charges:[{text, fine}], total}   GTPD caught the player (sequence starts)
+//  player:carjack        {x, z, type, parked}                 player took an NPC / parked car
+//  bus:board             {route, stop}                        player got on a Stinger bus
+//  bus:alight            {route, stop}                        player got off
+//  bus:stop              {route, stop, next}                  the bus the player rides reached a stop
 //  npc:hit               {x, z, kind, impact}                 player ran into an NPC
 //  npc:scare             {x, z, r}                            make nearby NPCs jump out of the way
 //  poi:show              {name, nick, cat, year, blurb, fact, isNew, time}   show the info card
