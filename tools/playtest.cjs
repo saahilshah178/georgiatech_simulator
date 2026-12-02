@@ -2,7 +2,7 @@
 /*
  * Headless play-test harness (Playwright + software WebGL).
  *
- *   node tools/playtest.cjs --port 5173 --out /tmp/shots/run1 [--script steps.cjs] [--query "x=10&z=20"] [--ratio 0.6]
+ *   node tools/playtest.cjs --port 5173 --out /tmp/shots/run1 [--script steps.cjs] [--query "x=10&z=20"] [--ratio 0.6] [--boot 120]
  *
  * Needs a running dev server (`npx vite --port 5173 --strictPort`). Without --script it saves one
  * screenshot (<out>.png). A script exports `async (ctx) => {}` where ctx has:
@@ -21,6 +21,8 @@
  * Software rendering is slow: keep --ratio low (default 0.6) and take few screenshots.
  * At most GT_PLAYTEST_SLOTS (default 3) runs hold a browser at once; others queue (see acquireSlot).
  * The ground texture is loaded at half size (?lowres) to save memory unless --hires 1 is passed.
+ * --boot is how many seconds to wait for the game to start (raise it on a busy machine). Against a
+ * production build the test hook only exists with `--query debug`.
  */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -91,7 +93,7 @@ function arg(name, def) {
   page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}\n${e.stack || ''}`));
   await page.goto(`http://localhost:${port}/?autostart&fps&shadows=${arg('shadows', '0')}&ratio=${ratio}${arg('hires') ? '' : '&lowres'}${query ? '&' + query : ''}`, { waitUntil: 'load' });
   try {
-    await page.waitForFunction(() => window.__gt && window.__gt.world.started, null, { timeout: 120000 });
+    await page.waitForFunction(() => window.__gt && window.__gt.world.started, null, { timeout: parseFloat(arg('boot', '120')) * 1000 });
   } catch (e) {
     errors.push('game did not start: ' + e.message);
   }
