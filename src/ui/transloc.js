@@ -7,6 +7,7 @@
 import { bus } from '../core/events.js';
 import { fmtEta } from '../traffic/buses.js';
 import { drawMapLayers } from '../world/ground.js';
+import { esc } from './html.js';
 import './transloc.css';
 
 const STORE = 'gtsim.transloc';
@@ -263,8 +264,8 @@ export class Transloc {
       .map((r) => {
         const n = B.buses.filter((b) => b.route === r).length;
         const on = this._visible(r);
-        return `<button class="tl-route${on ? ' on' : ''}" data-route="${r.id}" style="--rc:${r.color}">
-          <i></i><span class="tl-rn">${r.name}</span><small>${n} bus${n === 1 ? '' : 'es'} · ${r.stopList.length} stops</small><em>${on ? 'ON' : 'OFF'}</em></button>`;
+        return `<button class="tl-route${on ? ' on' : ''}" data-route="${esc(r.id)}" style="--rc:${esc(r.color)}">
+          <i></i><span class="tl-rn">${esc(r.name)}</span><small>${n} bus${n === 1 ? '' : 'es'} · ${r.stopList.length} stops</small><em>${on ? 'ON' : 'OFF'}</em></button>`;
       })
       .join('');
   }
@@ -281,12 +282,12 @@ export class Transloc {
     }
     el.classList.remove('hidden');
     if (stop) {
-      const chips = stop.routes.map((r) => `<span class="tl-chip" style="--rc:${r.color}">${r.name}</span>`).join('');
-      el.innerHTML = `<div class="tl-sname">🚏 ${stop.name}</div><div class="tl-chips">${chips}</div><h4>Next arrivals</h4><div class="tl-rows"></div>`;
+      const chips = stop.routes.map((r) => `<span class="tl-chip" style="--rc:${esc(r.color)}">${esc(r.name)}</span>`).join('');
+      el.innerHTML = `<div class="tl-sname">🚏 ${esc(stop.name)}</div><div class="tl-chips">${chips}</div><h4>Next arrivals</h4><div class="tl-rows"></div>`;
     } else {
       const b = theBus;
       const riding = B.riding === b ? ' · <b>you are on it</b>' : '';
-      el.innerHTML = `<div class="tl-sname">🚌 ${b.label}${riding}</div><div class="tl-chips"><span class="tl-chip" style="--rc:${b.route.color}">${b.route.name}</span></div>
+      el.innerHTML = `<div class="tl-sname">🚌 ${esc(b.label)}${riding}</div><div class="tl-chips"><span class="tl-chip" style="--rc:${esc(b.route.color)}">${esc(b.route.name)}</span></div>
         <h4>Upcoming stops</h4><div class="tl-rows"></div>`;
     }
     this._rowsEl = el.querySelector('.tl-rows');

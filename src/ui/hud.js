@@ -7,6 +7,7 @@ import { AvatarEditor, loadAvatar } from './avatar.js';
 import { buildMapLayers, drawPlayerArrow, drawWaypoint, MAP_BG, paintMap } from './bigmap.js';
 import { ControlsPanel } from './controls.js';
 import { BRAND_MARK, emojiIcon, icon, MODE_ICONS, modeIcon, splitEmoji } from './icons.js';
+import { esc, safeHtml } from './html.js';
 import { Reticle } from './reticle.js';
 
 const h = (tag, cls, html) => {
@@ -48,7 +49,7 @@ const iconFor = (e) => (e ? emojiIcon(e) || `<span class="emoji">${e}</span>` : 
 /** Swap a leading emoji in some HUD text for its icon. */
 const withIcon = (text) => {
   const [e, rest] = splitEmoji(text);
-  return e ? `<span class="lead">${iconFor(e)}</span>${rest}` : text;
+  return e ? `<span class="lead">${iconFor(e)}</span>${safeHtml(rest)}` : safeHtml(text);
 };
 
 const _v = new THREE.Vector3();
@@ -332,7 +333,7 @@ export class Hud {
   }
 
   toast({ text, icon: ic = '', time = 3.2, big = false, bad = false, kind = '' }) {
-    const t = h('div', `toast panel${big ? ' big' : ''}${bad ? ' bad' : ''}${kind ? ` ${kind}` : ''}`, `${ic ? `<span class="ti">${iconFor(ic)}</span>` : ''}<span class="tx">${text}</span>`);
+    const t = h('div', `toast panel${big ? ' big' : ''}${bad ? ' bad' : ''}${kind ? ` ${kind}` : ''}`, `${ic ? `<span class="ti">${iconFor(ic)}</span>` : ''}<span class="tx">${safeHtml(text)}</span>`);
     this.toasts.appendChild(t);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
     setTimeout(() => {
@@ -353,13 +354,13 @@ export class Hud {
 
   showCard(p) {
     const yr = p.year ? ` · ${p.year}` : '';
-    const time = p.time || 9;
+    const time = Number(p.time) || 9;
     this.card.innerHTML = `
-      <div class="cat">${icon(p.isNew ? 'sparkle' : 'pin')}<span>${(p.cat || 'campus').replace('-', ' ')}${yr}</span>${p.isNew ? '<span class="new">New</span>' : ''}</div>
-      <h3>${p.name}</h3>
-      ${p.nick ? `<div class="nick">a.k.a. ${p.nick}</div>` : ''}
-      ${p.blurb ? `<p>${p.blurb}</p>` : ''}
-      ${p.fact ? `<p class="fact"><b>Did you know?</b> ${p.fact}</p>` : ''}
+      <div class="cat">${icon(p.isNew ? 'sparkle' : 'pin')}<span>${esc((p.cat || 'campus').replace('-', ' '))}${esc(yr)}</span>${p.isNew ? '<span class="new">New</span>' : ''}</div>
+      <h3>${esc(p.name)}</h3>
+      ${p.nick ? `<div class="nick">a.k.a. ${esc(p.nick)}</div>` : ''}
+      ${p.blurb ? `<p>${esc(p.blurb)}</p>` : ''}
+      ${p.fact ? `<p class="fact"><b>Did you know?</b> ${esc(p.fact)}</p>` : ''}
       <i class="life" style="animation-duration:${time}s"></i>`;
     this.card.classList.remove('on');
     void this.card.offsetWidth; // restart the entrance + timer animations
