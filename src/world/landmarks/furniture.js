@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hash2, makeRng } from '../../core/math.js';
 import { MeshBuilder } from './kit.js';
+import stinger from '../../data/stinger.json';
 
 // Street furniture: road + campus lamps (heads glow at night),
 // benches, bike racks with parked bikes/scooters, trash cans, bus stops, flagpoles with waving
@@ -177,8 +178,10 @@ export function buildFurniture(ctx) {
     }
   }
 
-  // ── bus stops ──
+  // ── bus stops ── (mapped stops that are not Stinger stops; those get their own shelters from traffic/buses.js)
+  const stingerStops = stinger.routes.flatMap((r) => r.stops);
   for (const st of data.busStops) {
+    if (stingerStops.some((o) => Math.hypot(o.x - st.x, o.z - st.z) < 30)) continue;
     const s = segs.nearest(st.x, st.z, 25, (w) => w.isRoad);
     if (!s) continue;
     // stand back from the kerb, facing the road

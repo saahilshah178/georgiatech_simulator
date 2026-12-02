@@ -29,8 +29,10 @@ const START_CONTROLS = [
   ['Shift', 'Boost'],
   ['Space', 'Jump / web'],
   ['E', 'Interact · get in'],
+  ['V', 'First person'],
   ['M', 'Map'],
   ['B', 'Bus tracker'],
+  ['P', 'Photo mode'],
   ['Esc', 'Pause'],
 ];
 
