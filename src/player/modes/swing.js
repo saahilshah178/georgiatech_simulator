@@ -25,19 +25,15 @@ const _camF = { x: 0, z: 0 };
 const _hand = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _n = new THREE.Vector3();
-const _camDir = new THREE.Vector3();
+const _o = { x: 0, y: 0, z: 0 };
+const _d = { x: 0, y: 0, z: 1 };
+const _pc = { x: 0, y: 0, z: 0 };
 
-const HINTS = {
-  ground: '<b>Hold Space</b> super jump · <b>Click</b> web · <b>Q</b> web-zip · run into a wall to climb',
-  air: '<b>Hold Space</b> swing · <b>F</b> glide · <b>S</b> dive · <b>Q</b> web-zip',
-  swing: '<b>W</b> pump · <b>Shift</b> reel in · <b>A/D</b> steer · let go on the way up for a boost',
-  glide: '<b>W/S</b> dive / flare · <b>A/D</b> bank · let go of <b>F</b> to drop',
-  wall: '<b>W/S</b> climb · <b>A/D</b> sidestep · <b>Space</b> kick off',
-};
-const HINT_SECONDS = 7;
+const AIM_HZ = 20; // reticle / marker refresh; a click always re-aims on the spot
+const CAM_HEIGHT = { ground: 2.2, wall: 2.1, air: 2.3 }; // third-person look point, above the head so the crosshair clears it
 
-const anchorObj = () => ({ x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, length: 0, dist: 0, side: 1, kind: '', building: null });
-const zipObj = () => ({ kind: '', x: 0, y: 0, z: 0, wx: 0, wy: 0, wz: 0, apx: 0, apy: 0, apz: 0, nx: 0, nz: 0, building: null });
+const anchorObj = () => ({ x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, length: 0, dist: 0, side: 1, kind: '', building: null, reason: '' });
+const zipObj = () => ({ kind: '', x: 0, y: 0, z: 0, wx: 0, wy: 0, wz: 0, apx: 0, apy: 0, apz: 0, nx: 0, nz: 0, building: null, dist: 0, reason: '' });
 const copyInto = (dst, src) => Object.assign(dst, src);
 
 export class SwingMode extends Mode {
@@ -50,7 +46,7 @@ export class SwingMode extends Mode {
     this.radius = K.radius;
     this.topSpeed = 60;
     this.tuning = K; // exposed for live tweaking from the console
-    this.camera = { dist: 7.5, height: 1.5, fov: 66, pitch: 0.22, fovSpeed: 0.5, maxFov: 98 };
+    this.camera = { dist: 7.5, height: CAM_HEIGHT.ground, fov: 66, pitch: 0.22, fovSpeed: 0.5, maxFov: 98 };
 
     this.finder = new AnchorFinder(world);
     this.webs = new WebLines(world.scene);
@@ -66,7 +62,8 @@ export class SwingMode extends Mode {
     this.zipNext = zipObj();
     this.hasZip = false;
     this.poseParams = { arm: 'R', tuck: 0, pump: 0, lean: 0, charge: 0, climb: 0 };
-    this.hintShown = {};
+    // what the crosshair would get right now (read by the HUD reticle, see reticle())
+    this.aim = { web: '', zip: '', reason: '', zipReason: '', dist: 0, zipDist: 0 };
     this.recover = false;
     this.reset();
 
@@ -109,6 +106,8 @@ export class SwingMode extends Mode {
     this.zipT = 0;
     this.zipSpeed = 0;
     this.searchT = 0;
+    this.faceT = 0;
+    this.faceYaw = 0;
     this.failT = 0;
     this.windT = 0;
     this.alt = 0;
@@ -148,6 +147,8 @@ export class SwingMode extends Mode {
     bus.emit('sfx:stop', { id: 'swing-wind' });
     if (this.world.cameraRig) this.world.cameraRig.targetRoll = 0;
     this.player.cameraLift = 0;
+    this.player.character.look.yaw = this.player.character.look.pitch = 0;
+    this.aim.web = this.aim.zip = '';
     this.state = 'ground';
     this.recover = next?.name === 'tumble';
   }
@@ -168,10 +169,11 @@ export class SwingMode extends Mode {
     this.wallIgnoreT = Math.max(0, this.wallIgnoreT - dt);
     this.skimT = Math.max(0, this.skimT - dt);
     this.failT = Math.max(0, this.failT - dt);
+    this.faceT = Math.max(0, this.faceT - dt);
 
     this.searchT -= dt;
     if (this.searchT <= 0) {
-      this.searchT = 0.1;
+      this.searchT = 1 / AIM_HZ;
       this.refresh();
     }
 
@@ -199,19 +201,25 @@ export class SwingMode extends Mode {
         } else if (!this.webDown) this.webHeld = false;
         break;
       case 'swing':
-        if (zipPressed) {
-          this.release(false);
-          this.tryZip();
-        } else if (!this.webDown) this.release(true);
+        if (zipPressed) this.tryZip(); // keeps the web if there is nothing to zip to
+        else if (!this.webDown) this.release(true);
         break;
       case 'wall':
         if (zipPressed) this.tryZip();
         else if (webPressed) this.kickOff();
         break;
+      case 'zip':
+        // change your mind mid-zip: a new zip, or swing off a web from here
+        if (zipPressed) this.tryZip();
+        else if (webPressed) {
+          this.webHeld = true;
+          this.tryAttach(false);
+        }
+        break;
     }
-    this.glide = this.state === 'air' && input.down('KeyF');
+    this.glide = this.state === 'air' && input.down('KeyG');
     this.dive = this.state === 'air' && !this.glide && (input.down('KeyS') || input.down('KeyC'));
-    this.bank = damp(this.bank, this.glide ? this.ax * K.glideBank : 0, 4, dt);
+    this.bank = damp(this.bank, this.glide ? this.glideBank() : 0, 4, dt);
 
     // fixed sub-steps
     const n = Math.max(1, Math.ceil(dt * K.substepHz - 1e-6));
@@ -230,29 +238,19 @@ export class SwingMode extends Mode {
     this.present(dt);
   }
 
-  /** ~10 Hz: aim markers, held-web retries, altitude, keeping the arc off the ground. */
+  /** ~20 Hz: aim (reticle + markers), held-web retries, altitude, keeping the arc off the ground. */
   refresh() {
     const p = this.player;
     const col = this.world.collision;
     this.alt = p.pos.y - col.terrain.heightAt(p.pos.x, p.pos.z); // height above street level
     const st = this.state;
 
-    if (st === 'air' || st === 'swing') {
-      this.hasNext = this.search(this.next);
-      if (this.hasNext) this.swingMarker.show(this.next.x, this.next.y, this.next.z);
-      else this.swingMarker.hide();
-      // still holding the web button after a miss: fire as soon as something comes into range
-      if (st === 'air' && this.webHeld && this.webDown && this.hasNext) {
-        copyInto(this.anchor, this.next);
-        this.attach(false);
-      }
-    } else this.swingMarker.hide();
-
-    if (st === 'ground' || st === 'wall') {
-      this.hasZip = this.aimZip(this.zipNext);
-      if (this.hasZip) this.zipMarker.show(this.zipNext.wx, this.zipNext.wy, this.zipNext.wz);
-      else this.zipMarker.hide();
-    } else this.zipMarker.hide();
+    this.updateAim();
+    // still holding the web button after a miss: fire as soon as something comes into range
+    if (st === 'air' && this.webHeld && this.webDown && this.hasNext) {
+      copyInto(this.anchor, this.next);
+      this.attach(false);
+    }
 
     if (this.state === 'swing') {
       const a = this.anchor;
@@ -266,46 +264,104 @@ export class SwingMode extends Mode {
   }
 
   // ─────────────────────────────────────────────────────────── actions ──
-  /** Swing anchor search from the current state (travel + camera direction, alternating sides). */
-  search(out) {
+  /**
+   * The aim is the camera's view: a ray from the camera through the crosshair (the screen centre),
+   * started just short of the hero so nothing between the camera and the hero counts. Identical in
+   * first and third person. Writes the ray into _o / _d and the hero's body centre into _pc.
+   */
+  aimRay() {
     const p = this.player;
-    const v = p.vel;
     const rig = this.world.cameraRig;
-    if (rig) rig.forward(_camF);
-    else {
-      _camF.x = p.forwardX;
-      _camF.z = p.forwardZ;
+    _pc.x = p.pos.x;
+    _pc.y = p.pos.y + K.center;
+    _pc.z = p.pos.z;
+    if (rig) {
+      const cp = Math.cos(rig.pitch);
+      _d.x = Math.sin(rig.yaw) * cp;
+      _d.y = -Math.sin(rig.pitch);
+      _d.z = Math.cos(rig.yaw) * cp;
+      const c = this.world.camera.position;
+      _o.x = c.x; _o.y = c.y; _o.z = c.z;
+    } else {
+      const l = Math.hypot(p.forwardX, 0.3, p.forwardZ);
+      _d.x = p.forwardX / l; _d.y = 0.3 / l; _d.z = p.forwardZ / l;
+      _o.x = _pc.x; _o.y = p.pos.y + 1.6; _o.z = _pc.z;
     }
-    const vh = Math.hypot(v.x, v.z);
-    const wv = vh > 0.5 ? clamp(vh / 15, 0, 0.75) : 0;
-    let dx = _camF.x * (1 - wv) + (wv ? (v.x / vh) * wv : 0);
-    let dz = _camF.z * (1 - wv) + (wv ? (v.z / vh) * wv : 0);
-    const dl = Math.hypot(dx, dz) || 1;
-    dx /= dl;
-    dz /= dl;
-    return this.finder.findSwing(p.pos.x, p.pos.y + K.center, p.pos.z, dx, dz, v.length(), -this.lastSide, out);
+    const t = (_pc.x - _o.x) * _d.x + (_pc.y + 0.7 - _o.y) * _d.y + (_pc.z - _o.z) * _d.z - 1.5;
+    if (t > 0) {
+      _o.x += _d.x * t;
+      _o.y += _d.y * t;
+      _o.z += _d.z * t;
+    }
+  }
+
+  /** Resolve what a web and a web-zip would latch onto from the current view (see swing/anchors.js). */
+  updateAim() {
+    this.aimRay();
+    const f = this.finder;
+    const sp = this.player.vel.length();
+    f.cast(_o, _d, Math.max(K.maxRange, K.zipRange) + 12, _pc);
+    const wk = f.swingFrom(_pc, sp, this.next);
+    const zk = f.zipFrom(_pc, sp, this.zipNext);
+    this.hasNext = !!wk;
+    this.hasZip = !!zk;
+    const A = this.aim;
+    A.web = !wk ? 'none' : wk === 'drone' ? 'drone' : 'solid';
+    A.webKind = wk;
+    A.reason = this.next.reason;
+    A.dist = wk ? this.next.dist : f.look.type ? f.look.dist : 0;
+    A.zip = !zk ? 'none' : zk === 'drone' ? 'drone' : 'solid';
+    A.zipReason = this.zipNext.reason;
+    A.zipDist = zk ? this.zipNext.dist : 0;
+    // in-world markers: where the web sticks, and the zip's landing when it is somewhere else
+    const nx = this.next, zn = this.zipNext;
+    if (wk) this.swingMarker.show(nx.x, nx.y, nx.z);
+    else this.swingMarker.hide();
+    if (zk && zk !== 'drone' && Math.hypot(zn.wx - nx.x, zn.wy - nx.y, zn.wz - nx.z) > 2.5) this.zipMarker.show(zn.wx, zn.wy, zn.wz);
+    else this.zipMarker.hide();
   }
 
   tryAttach(fromGround) {
-    if (!this.search(this.anchor)) {
-      this.noTarget('Too high for a web: dive (S) or glide (F) back toward the rooftops');
+    this.updateAim();
+    if (!this.hasNext) {
+      this.noTarget(this.next.reason === 'high'
+        ? 'Too high for a web: dive (S) or glide (G) back toward the rooftops'
+        : 'No room for a web that way: look somewhere more open');
       return false;
     }
+    copyInto(this.anchor, this.next);
     this.attach(fromGround);
     return true;
+  }
+
+  /** Turn the body to face a point (the hero looks where the web goes). */
+  faceToward(x, z, time = 0.45) {
+    const p = this.player;
+    const dx = x - p.pos.x, dz = z - p.pos.z;
+    if (dx * dx + dz * dz < 0.25) return;
+    this.faceYaw = Math.atan2(dx, dz);
+    this.faceT = time;
   }
 
   attach(fromGround) {
     const p = this.player;
     const a = this.anchor;
+    const v = p.vel;
+    if (this.state === 'zip') this.webs.release();
     this.state = 'swing';
     this.taut = false;
     this.ropeL = a.dist;
     this.ropeMax = a.length;
     this.attachReel = a.dist > a.length + 0.5;
-    this.yankSpeed = p.vel.length() + 5;
+    this.yankSpeed = v.length() + 5;
+    // which hand: the anchor's side of the way we are going (alternate when it is dead ahead)
+    const vh = Math.hypot(v.x, v.z);
+    const fx = vh > 2 ? v.x / vh : p.forwardX, fz = vh > 2 ? v.z / vh : p.forwardZ;
+    const lat = (a.x - p.pos.x) * -fz + (a.z - p.pos.z) * fx;
+    a.side = Math.abs(lat) < 2 ? -this.lastSide : lat > 0 ? 1 : -1;
     this.lastSide = a.side;
     this.handSide = a.side > 0 ? 'R' : 'L';
+    this.faceToward(a.x, a.z);
     this.glide = false;
     this.flipT = 0;
     this.rollT = 0;
@@ -368,38 +424,35 @@ export class SwingMode extends Mode {
     }
   }
 
-  /** Aim ray for the web-zip: the camera's view direction, nudged up so it aims past the hero. */
-  aimZip(out) {
-    const p = this.player;
-    const cam = this.world.camera;
-    cam.getWorldDirection(_camDir);
-    _camDir.y += 0.18;
-    _camDir.normalize();
-    return this.finder.findZip(p.pos.x, p.pos.y + 1.6, p.pos.z, _camDir.x, _camDir.y, _camDir.z, out);
-  }
-
   tryZip() {
     const p = this.player;
-    if (!this.aimZip(this.zip)) {
-      this.noTarget('Nothing to web-zip to: aim the camera at a roof edge or wall');
+    this.updateAim();
+    if (!this.hasZip) {
+      this.noTarget(this.zipNext.reason === 'high'
+        ? 'Too high for a web-zip: aim at a roof edge or wall below you'
+        : 'Nothing to web-zip to that way: aim at a roof edge or wall');
       return false;
     }
+    copyInto(this.zip, this.zipNext);
     const z = this.zip;
-    if (this.state === 'swing') this.webs.release();
+    if (this.state === 'swing' || this.state === 'zip') this.webs.release();
     this.state = 'zip';
     this.zipT = 0;
     const dx = z.apx - p.pos.x, dy = z.apy - p.pos.y, dz = z.apz - p.pos.z;
     const d = Math.hypot(dx, dy, dz) || 1;
     this.zipSpeed = Math.max(8, (p.vel.x * dx + p.vel.y * dy + p.vel.z * dz) / d);
     this.handSide = 'R';
+    this.faceToward(z.wx, z.wz);
     this.glide = false;
     this.charging = false;
     this.flipT = 0;
     p.onGround = false;
     _a.set(z.wx, z.wy, z.wz);
-    if (z.kind === 'perch' && !z.nx && !z.nz) _n.set(0, 1, 0);
+    if (z.kind === 'drone' || (z.kind === 'perch' && !z.nx && !z.nz)) _n.set(0, 1, 0);
     else _n.set(z.nx, 0, z.nz);
     this.webs.shoot(_a, _n);
+    if (z.kind === 'drone') this.drone.hold(z.wx, z.wy, z.wz);
+    else this.drone.free();
     bus.emit('sfx', { name: 'zip', volume: 0.8 });
     return true;
   }
@@ -834,8 +887,10 @@ export class SwingMode extends Mode {
     const d = Math.hypot(dx, dy, dz);
     this.zipSpeed = Math.min(K.zipSpeed, this.zipSpeed + K.zipAccel * h);
     this.zipT += h;
-    const s = Math.min(this.zipSpeed, 8 + d * 5);
-    if (d < Math.max(0.5, s * h * 1.5) || this.zipT > 5) {
+    // a zip to the drone keeps its speed and lets go just short of it, flinging you on
+    const toDrone = z.kind === 'drone';
+    const s = toDrone ? this.zipSpeed : Math.min(this.zipSpeed, 8 + d * 5);
+    if (d < (toDrone ? 2.5 : Math.max(0.5, s * h * 1.5)) || this.zipT > 5) {
       this.arriveZip();
       return;
     }
@@ -862,6 +917,17 @@ export class SwingMode extends Mode {
     const p = this.player;
     const z = this.zip;
     this.webs.release();
+    if (z.kind === 'drone') {
+      const v = p.vel;
+      const sp = v.length();
+      if (sp > 1e-3) v.multiplyScalar(Math.min(sp, 26) / sp);
+      v.y += 3;
+      this.drone.free();
+      this.state = 'air';
+      this.wallIgnoreT = 0.2;
+      bus.emit('sfx', { name: 'whoosh', volume: 0.6 });
+      return;
+    }
     if (z.kind === 'wall') {
       p.pos.set(z.x, z.y, z.z);
       this.enterWall(z.nx, z.nz, z.building);
@@ -946,17 +1012,33 @@ export class SwingMode extends Mode {
     const st = this.state;
     const P = this.poseParams;
 
-    // heading
+    // heading: right after a web / zip the body turns to face where it went
+    const rig = this.world.cameraRig;
+    const camYaw = rig ? rig.yaw : p.heading;
     let th = p.heading;
+    let turn = st === 'wall' ? 14 : 9;
     if (st === 'wall') {
       const n = this.wallN;
       th = this.wallRun ? Math.atan2(-n.z * Math.sign(this.wallVt), n.x * Math.sign(this.wallVt)) : Math.atan2(-n.x, -n.z);
+    } else if (this.faceT > 0) {
+      th = this.faceYaw;
+      turn = 16;
     } else if (st === 'ground') {
       if (this.moveMag > 0.1 && this.rollT <= 0 && !this.charging) th = Math.atan2(_dir.x, _dir.z);
       else if (vh > 1) th = Math.atan2(v.x, v.z);
+      else if (Math.abs(wrapAngle(camYaw - p.heading)) > 1.1) {
+        // standing still and looking well off to the side: turn to face the view
+        th = camYaw;
+        turn = 6;
+      }
     } else if (st === 'zip') th = Math.atan2(this.zip.apx - p.pos.x, this.zip.apz - p.pos.z);
     else if (vh > 1.5) th = Math.atan2(v.x, v.z);
-    p.heading = dampAngle(p.heading, th, st === 'wall' ? 14 : 9, dt);
+    else if (st === 'air') {
+      th = camYaw; // hanging in the air (top of a jump): face the view
+      turn = 5;
+    }
+    p.heading = dampAngle(p.heading, th, turn, dt);
+    this.lookAt(dt, camYaw, rig ? rig.pitch : 0);
 
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
     const lx = Math.cos(p.heading), lz = -Math.sin(p.heading); // model-local +X (the hero's left)
@@ -1067,8 +1149,8 @@ export class SwingMode extends Mode {
     this.swingMarker.update(dt);
     this.zipMarker.update(dt);
     this.lines.update(dt, cam, v);
-    if (st !== 'swing') this.drone.free();
-    this.drone.update(dt, p.pos.x, p.pos.y, p.pos.z, p.forwardX, p.forwardZ);
+    if (st !== 'swing' && st !== 'zip') this.drone.free();
+    this.drone.update(dt, p.pos.x, p.pos.y, p.pos.z, Math.sin(camYaw), Math.cos(camYaw));
 
     this.windT -= dt;
     if (this.windT <= 0) {
@@ -1076,9 +1158,35 @@ export class SwingMode extends Mode {
       const w = clamp((sp - 6) / 40, 0, 1);
       bus.emit('sfx:loop', { id: 'swing-wind', name: 'wind', volume: w * 0.8, rate: 0.8 + w * 0.6 });
     }
+  }
 
-    const hk = this.hintKey();
-    if (hk) this.hintShown[hk] = (this.hintShown[hk] || 0) + dt;
+  /** Head (and a little of the torso) turn toward where the camera looks. */
+  lookAt(dt, camYaw, camPitch) {
+    const c = this.player.character;
+    const st = this.state;
+    // a body lying along the line (zip, glide, flips) only glances
+    const w = this.flipT > 0 || this.rollT > 0 ? 0 : st === 'zip' || this.glide || this.dive ? 0.35 : 1;
+    const rel = wrapAngle(camYaw - this.player.heading);
+    // camera well behind the view direction (looking back at the hero's face): don't twist round
+    const yaw = Math.abs(rel) > 2.4 ? 0 : clamp(rel, -1.2, 1.2) * w;
+    const pitch = clamp(camPitch * 0.7, -0.6, 0.6) * w;
+    c.look.yaw = damp(c.look.yaw, yaw, 10, dt);
+    c.look.pitch = damp(c.look.pitch, pitch, 10, dt);
+  }
+
+  /**
+   * Turn for the glide bank: A/D bank as before, and the glide also curves toward where the camera
+   * looks (unless you are looking back over your shoulder).
+   */
+  glideBank() {
+    const v = this.player.vel;
+    const rig = this.world.cameraRig;
+    let look = 0;
+    if (rig && Math.hypot(v.x, v.z) > 2) {
+      const diff = wrapAngle(rig.yaw - Math.atan2(v.x, v.z));
+      if (Math.abs(diff) < 1.75) look = clamp(-diff * 1.6, -1, 1);
+    }
+    return clamp(this.ax + (this.ax ? 0 : look), -1, 1) * K.glideBank;
   }
 
   updateCamera(dt, sp, bodyRoll) {
@@ -1087,13 +1195,13 @@ export class SwingMode extends Mode {
     // only the distance breathes with speed; where the camera looks is the player's call
     if (st === 'ground') {
       cam.dist = 6.2;
-      cam.height = 1.6;
+      cam.height = CAM_HEIGHT.ground;
     } else if (st === 'wall') {
       cam.dist = 6.5;
-      cam.height = 1.4;
+      cam.height = CAM_HEIGHT.wall;
     } else {
       cam.dist = 5.8 + clamp(sp / 40, 0, 1) * 3 + (this.glide && this.alt > 35 ? 1 : 0);
-      cam.height = 1.4;
+      cam.height = CAM_HEIGHT.air;
     }
     const rig = this.world.cameraRig;
     if (rig) {
@@ -1102,15 +1210,13 @@ export class SwingMode extends Mode {
     }
   }
 
-  hintKey() {
-    if (this.state === 'air' && this.glide) return 'glide';
-    return HINTS[this.state] ? this.state : null;
-  }
-
   hud() {
     const alt = Math.max(0, this.alt);
-    const hk = this.hintKey();
-    const hint = hk && (this.hintShown[hk] || 0) < HINT_SECONDS ? HINTS[hk] : '';
-    return { gauge: clamp(alt / 150, 0, 1), gaugeLabel: `ALT ${Math.round(alt)} m`, hint };
+    return { gauge: clamp(alt / 150, 0, 1), gaugeLabel: `ALT ${Math.round(alt)} m` };
+  }
+
+  /** For the HUD crosshair: what a web / web-zip would get right now (see updateAim). */
+  reticle() {
+    return this.aim;
   }
 }

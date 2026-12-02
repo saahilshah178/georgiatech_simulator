@@ -115,11 +115,12 @@ export class WebDrone {
     this.holding = false;
   }
 
-  /** (px,py,pz): hero position, (fx,fz): heading. */
+  /** (px,py,pz): hero position, (fx,fz): the view's forward (it tags along up and to the right of it). */
   update(dt, px, py, pz, fx, fz) {
     if (!this.mesh.visible) return;
     this.t += dt;
-    if (!this.holding) this.target.set(px - fx * 2.6, py + 4.6 + Math.sin(this.t * 2.1) * 0.15, pz - fz * 2.6);
+    // off to the side, so it never sits between the camera and the crosshair
+    if (!this.holding) this.target.set(px - fx * 1.2 - fz * 2.6, py + 3.8 + Math.sin(this.t * 2.1) * 0.15, pz - fz * 1.2 + fx * 2.6);
     const k = 1 - Math.exp(-(this.holding ? 26 : 5) * dt);
     const dx = this.target.x - this.pos.x;
     const dz = this.target.z - this.pos.z;

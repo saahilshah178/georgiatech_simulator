@@ -240,6 +240,8 @@ export class Character {
     this.speed = 0; // m/s, drives the gait
     this.params = {}; // free-form extras for poses (lean, steer, cadence, ...)
     this.blend = 14; // joint smoothing rate
+    // head turn toward where the player looks (radians, relative to the body); added on top of any pose
+    this.look = { yaw: 0, pitch: 0 };
     this._t = {};
     for (const j of JOINTS) this._t[j] = { x: 0, y: 0, z: 0 };
     this._hipY = 0.94;
@@ -370,6 +372,12 @@ export class Character {
     this._hipTarget = 0.94;
     this._bodyPitch = 0;
     pose(this, T, dt);
+    const lk = this.look;
+    if (lk.yaw || lk.pitch) {
+      T.head.y += lk.yaw * 0.65;
+      T.torso.y += lk.yaw * 0.35;
+      T.head.x += lk.pitch;
+    }
     const k = 1 - Math.exp(-this.blend * dt);
     const J = this.joints;
     for (const j of JOINTS) {

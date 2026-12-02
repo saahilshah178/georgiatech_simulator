@@ -140,7 +140,8 @@ class Strand {
       if (sl > 1e-6) _side.multiplyScalar(1 / sl);
       else _side.set(1, 0, 0);
       if (wave) _p.addScaledVector(_side, Math.sin(u * 9 + this.t * 60) * wave * bow);
-      const w = clamp(dc * 0.005, 0.04, 0.9) * 0.5;
+      // thinner right in front of the lens, so in first person the line from your hand stays a line
+      const w = clamp(dc * 0.005, Math.min(0.04, dc * 0.012), 0.9) * 0.5;
       const o = i * 6;
       arr[o] = _p.x + _side.x * w;
       arr[o + 1] = _p.y + _side.y * w;
