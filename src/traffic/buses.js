@@ -18,7 +18,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bus as events } from '../core/events.js';
 import stinger from '../data/stinger.json';
-import { T_BUS } from './models.js';
 
 const START_RATE = 3; // m/s: first guess at a route's average progress (lights, turns and dwells included)
 const RATE_TAU = 240; // s over which the measured progress rate is averaged
@@ -35,7 +34,6 @@ class Buses {
   constructor(world, sim) {
     this.world = world;
     this.sim = sim;
-    this._grown = ensureBusSlots(sim, stinger.routes.reduce((n, r) => n + r.buses, 0));
     this.routes = sim.addBusRoutes(stinger.routes);
     for (const r of this.routes) r.rate = START_RATE;
     this.stops = mergeStops(this.routes);
@@ -167,7 +165,6 @@ class Buses {
 
   // ── per frame ────────────────────────────────────────────────────────────────────────────
   update(dt, world) {
-    if (this._grown) this._grown.instanceMatrix.addUpdateRange(0, this._grown.count * 16);
     for (const b of this.buses) {
       const v = b.veh;
       b.x = v.x;
@@ -286,28 +283,6 @@ class Buses {
 export function fmtEta(t) {
   if (t < 25) return 'now';
   return `${Math.max(1, Math.round(t / 60))} min`;
-}
-
-/** The traffic sim reserves a few bus instances; make room for the real fleet. */
-function ensureBusSlots(sim, n) {
-  const m = sim.meshes?.[T_BUS];
-  const free = sim.free?.[T_BUS];
-  if (!m || !free || m.count >= n) return null;
-  const old = m.count;
-  const g = new THREE.InstancedMesh(m.geometry, m.material, n);
-  g.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  g.instanceMatrix.array.set(m.instanceMatrix.array);
-  for (let i = old; i < n; i++) g.instanceMatrix.array.fill(0, i * 16, i * 16 + 16);
-  const white = new THREE.Color(1, 1, 1);
-  for (let i = 0; i < n; i++) g.setColorAt(i, white);
-  g.frustumCulled = false;
-  g.castShadow = m.castShadow;
-  g.receiveShadow = m.receiveShadow;
-  m.parent?.add(g);
-  m.parent?.remove(m);
-  sim.meshes[T_BUS] = g;
-  for (let i = n - 1; i >= old; i--) free.unshift(i);
-  return g;
 }
 
 /** Route stops that share a kerb become one physical stop (one shelter, several routes). */

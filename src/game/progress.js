@@ -75,8 +75,9 @@ export class Progress {
       if (e.active) this._chased = true;
       else if (this._chased) {
         this._chased = false;
-        // `caught` / `escaped` may be supplied by the traffic system; default to an escape
-        if (e.caught || e.result === 'caught' || e.busted) this.unlock('busted');
+        // a ticket at one star is neither an arrest nor a getaway
+        if (e.ticket) return;
+        if (e.busted || e.result === 'caught' || e.caught) this.unlock('busted');
         else this.unlock('fugitive');
       }
     });
