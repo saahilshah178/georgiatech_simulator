@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { injectNightLight } from './nightlights.js';
 
 // Streets, footpaths, crosswalks, bridges and rails as ribbons draped on the terrain.
 // Lane markings / zebra stripes / steps are drawn in the fragment shader from per-vertex info.
@@ -173,10 +174,20 @@ function createRoadMaterial() {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aInfo;\nvarying vec4 vInfo;\nvarying vec2 vRuv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo = aInfo;\nvRuv = uv;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aInfo;\nvarying vec4 vInfo;\nvarying vec2 vRuv;\nvarying vec3 vRW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo = aInfo;\nvRuv = uv;\nvRW = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vInfo;\nvarying vec2 vRuv;\nfloat rLine(float d, float w, float aa){ return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec4 vInfo;
+        varying vec2 vRuv;
+        varying vec3 vRW;
+        float rLine(float d, float w, float aa){ return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
+        float rHash(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
+        float rNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(rHash(i), rHash(i+vec2(1,0)), f.x), mix(rHash(i+vec2(0,1)), rHash(i+vec2(1,1)), f.x), f.y); }`
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -187,6 +198,17 @@ function createRoadMaterial() {
           float v = vRuv.y;
           float aa = fwidth(u) * 0.8 + 0.002;
           float lod = clamp(1.5 - fwidth(u) * 3.0, 0.0, 1.0);
+          float px = length(fwidth(vRW.xz));
+          float grain = (rNoise(vRW.xz * 3.1) - 0.5) * (1.0 - smoothstep(0.04, 0.3, px));
+          if (type < 1.5) {
+            // asphalt: tonal variation, darker repaired patches, aggregate grain, gutters at the kerb
+            float broad = rNoise(vRW.xz * 0.11);
+            float repair = smoothstep(0.7, 0.74, rNoise(vRW.xz * 0.045 + 7.0));
+            diffuseColor.rgb *= (0.94 + 0.14 * broad + 0.16 * grain) * (1.0 - 0.1 * repair);
+            diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(hw - 0.9, hw - 0.05, abs(u));
+          } else if (type == 2.0) {
+            diffuseColor.rgb *= 0.95 + 0.1 * rNoise(vRW.xz * 0.3) + 0.08 * grain;
+          }
           if (type == 0.0) {
             float fade = vInfo.w * lod;
             float lanes = abs(vInfo.y);
@@ -208,9 +230,9 @@ function createRoadMaterial() {
               float dash = step(fract(v / 9.0), 0.36);
               m = max(m, rLine(du, 0.065, aa) * dash);
             }
-            diffuseColor.rgb = mix(diffuseColor.rgb, mc, m * fade * 0.9);
-            // subtle tyre-wear darkening in lane centres
-            diffuseColor.rgb *= 0.96 + 0.04 * abs(sin(x * 3.14159));
+            // tyre tracks polish the asphalt lighter a little; markings are slightly worn
+            diffuseColor.rgb *= 0.97 + 0.06 * smoothstep(0.55, 0.95, abs(sin(x * 3.14159 * 2.0))) * lod;
+            diffuseColor.rgb = mix(diffuseColor.rgb, mc, m * fade * (0.86 + 0.5 * grain));
           } else if (type == 3.0) {
             diffuseColor.rgb *= 0.82 + 0.18 * step(0.5, fract(v / 0.62));
           } else if (type == 4.0) {
@@ -229,6 +251,7 @@ function createRoadMaterial() {
           }
         }`
       );
+    injectNightLight(shader, 'vRW');
   };
   return material;
 }
