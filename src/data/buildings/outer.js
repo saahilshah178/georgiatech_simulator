@@ -96,15 +96,39 @@ const SIXTY_POD = {
 };
 // Ten Twenty Spring podium: parking wrapped in dark vertical metal fins
 const TTS_POD = {
-  style: 'deck', mat: 'ribbed', wall: '#2a2e33', accent: '#2a2e33', jointTone: 0.25, jointK: 0.8, bay: 1.0, winW: 0.6, winH: 2.4, sill: 0.4, floorH: 3.2,
-  pierEvery: 0, glassType: 2, glass: '#0d0f11', ground: 'storefront', groundH: 5, frame: '#1d2126',
-  roof: { type: 'flat', mat: 'membrane', color: '#4a4d50' },
+  style: 'blank', mat: 'ribbed', wall: '#4a4f54', trim: '#3a3e42', trimMat: 'panel', jointTone: 0.2, jointK: 0.9, bay: 99, winW: 0.01, winH: 0.01,
+  floorH: 3.2, baseH: 0, cornice: 0.3, parapet: 1.2, lit: 0,
+  roof: { type: 'flat', mat: 'membrane', color: '#55585b' },
+  features: [{ type: 'panel', side: 'E', t: 0.5, y: 0.2, w: 30, h: 4.5, color: '#2a3138', mat: 'glass', frame: '#1d2126', mullX: 8 }],
 };
 // 1075 Peachtree parking podium: grey granite piers and spandrels, aluminium louvre screens
 const PEACHTREE_POD = {
   style: 'deck', mat: 'stone', wall: '#8f9091', accent: '#8f9091', frame: '#c9ccce', glassType: 0, glass: '#b9bcbe', reflect: 0.2,
   bay: 4.2, floorH: 3.2, winW: 3.0, winH: 2.2, sill: 0.6, mullX: 1, mullY: 8, pierEvery: 1, pierW: 0.9, ground: 'storefront', groundH: 5,
   roof: { type: 'flat', mat: 'concrete', color: '#8b8c8d', deck: true },
+};
+// Momentum / Kinetic parking podium: dark mesh panels in a grey panel frame, timber slats over the shops
+const MESH_POD = {
+  style: 'deck', mat: 'panel', wall: '#5d6165', accent: '#5d6165', frame: '#5d6165', glassType: 0, glass: '#24272a', reflect: 0.1,
+  bay: 6, floorH: 3.1, winW: 4.6, winH: 2.4, sill: 0.4, mullX: 1, mullY: 1, pierEvery: 1, pierW: 1.2, ground: 'storefront', groundH: 5,
+  base: '#6a6c6e', baseMat: 'brick', baseH: 1,
+  features: [{ type: 'louvres', y: 5.2, h: 4, d: 0.3, every: 0.35, vertical: true, color: '#9a6a44' }],
+  roof: { type: 'flat', mat: 'concrete', color: '#8b8c8d' },
+};
+// 2010s-20s podium apartments: panel / fibre-cement cladding, balconies, storefront base
+const APT_MOD = {
+  style: 'apartments', mat: 'panel', wall: '#d8d6d0', trim: '#ecebe7', trimMat: 'panel', base: '#5d5f61', baseMat: 'brick', baseH: 4.5,
+  frame: '#2e3236', glass: '#2b3640', reflect: 0.55, bay: 3.4, floorH: 3.1, groundH: 4.5, ground: 'storefront', winW: 1.8, winH: 1.9, sill: 0.7,
+  mullX: 2, mullY: 1, band: 0.1, cornice: 0.6, balcony: 1, parapet: 1.0,
+  roof: { type: 'flat', mat: 'membrane', color: '#c9c8c3' },
+};
+// GT office buildings on Hemphill Ave (Grants and Contracts / GTRC): 4-storey red brick with buff bands, stepped gable ends
+const GT_BRICK_OFFICE = {
+  style: 'brick-modern', mat: 'brick', wall: '#9c4e38', trim: '#d6ccb4', trimMat: 'stone', base: '#d0c6af', baseMat: 'stone', baseH: 0.8,
+  frame: '#e8e6e0', glass: '#26313a', bay: 3.2, floorH: 3.4, winW: 1.3, winH: 1.8, mullX: 2, mullY: 2, band: 0, cornice: 0.4, parapet: 0,
+  height: 13.5, roof: { type: 'gable', mat: 'shingle', color: '#4f4f52', pitch: 35, overhang: 0.2 },
+  features: [{ type: 'gablet', side: 'E', t: 0.3, w: 8, h: 4, d: 4, coping: '#d6ccb4' }, { type: 'gablet', side: 'E', t: 0.75, w: 8, h: 4, d: 4, coping: '#d6ccb4' }],
+  note: 'ref: sv_02_e: 4-storey red-brick office row along the street with gable ends and buff string courses; sv_01_n shows the houses behind.',
 };
 
 export default {
@@ -229,7 +253,7 @@ export default {
   },
   // ============================================================ Ten Twenty Spring (2023 office)
   'Ten Twenty Spring': {
-    ...GLASS_TOWER, glass: '#22384c', reflect: 0.85, frame: '#1d2126', wall: '#1f2328', bay: 1.5, floorH: 4.2, balcony: 0, accent: '#1f2a33', band: 0.4,
+    ...GLASS_TOWER, roof: { type: 'flat', mat: 'membrane', color: '#5d6063' }, glass: '#22384c', reflect: 0.85, frame: '#1d2126', wall: '#1f2328', bay: 1.5, floorH: 4.2, balcony: 0, accent: '#1f2a33', band: 0.4,
     note: 'ref: sv_01..04: dark blue-black glass office tower with dark mullion grid and stepped crowns, on a podium wrapped in dark vertical metal fins with a warm timber-soffit amenity level.',
   },
   '#5726070932': TTS_POD, '#5726070940': TTS_POD, '#5827128260': TTS_POD, '#5726070936': TTS_POD, '#5202403444': TTS_POD,
@@ -355,6 +379,166 @@ export default {
   },
   '#5739930292': PEACHTREE_POD, '#5739930296': PEACHTREE_POD,
   '1065-1075 Peachtree St. NE Parking Garage': { ...PEACHTREE_POD, note: 'same podium as 1075 Peachtree (sv of 1075): granite and louvred screens.' },
+  '#5739930200': { ...GLASS_TOWER, glass: '#3e6a92', note: 'Loews lower tower slice: blue glass.' },
+  'Loews Atlanta Hotel': {
+    ...GLASS_TOWER, glass: '#3e6a92', frame: '#a9b2b8', bay: 1.5, floorH: 3.4, balcony: 0,
+    features: [{ type: 'panel', side: 'S', t: 0.3, y: 96, w: 4, h: 20, color: '#c9a86a' }, { type: 'panel', side: 'N', t: 0.7, y: 96, w: 4, h: 20, color: '#c9a86a' }],
+    note: 'ref: sv_01_n: blue reflective glass tower with a gold-tan stripe up the top floors; sv_02_e: podium in bronze-brown stone with louvred panels and storefront.',
+  },
+  '#5739930268': { style: 'retail', mat: 'stone', wall: '#7a6553', trim: '#8a7462', frame: '#2b2e31', glass: '#26313a', bay: 4, winW: 3, winH: 2.6, note: 'Loews podium: bronze-brown stone, storefronts (sv_02_e).' },
+  // ============================================================ Momentum Midtown / Kinetic (2020s, same idiom)
+  // tower: panel cladding with staggered (checkerboard) windows; podium: big dark mesh parking panels in
+  // a grey frame, a band of vertical timber slats over the storefronts, grey brick base.
+  'Momentum Midtown': {
+    style: 'apartments', mat: 'panel', wall: '#5e6368', trim: '#6b7075', trimMat: 'panel', base: '#6a6c6e', baseMat: 'brick', baseH: 4.5,
+    frame: '#2a2d30', glass: '#2b3540', reflect: 0.6, bay: 3.0, floorH: 3.1, winW: 1.8, winH: 2.2, sill: 0.5, group: 1, mullX: 1, mullY: 1,
+    band: 0, cornice: 0.4, balcony: 0, roof: { type: 'flat', mat: 'membrane', color: '#5e6164' },
+    note: 'ref: sv_01..03: charcoal panel tower with staggered punched windows; parking podium of dark mesh panels in a grey panel grid, timber slats over the storefronts. Stagger not expressible: regular grid.',
+  },
+  '#5202396284': { ...MESH_POD, note: 'Momentum podium (sv_02_e / sv_03_s).' },
+  'Kinetic': {
+    style: 'apartments', mat: 'panel', wall: '#d8d9d8', trim: '#e6e6e4', trimMat: 'panel', base: '#6a6c6e', baseMat: 'brick', baseH: 4.5,
+    frame: '#3a3d40', glass: '#2b3540', reflect: 0.6, bay: 3.0, floorH: 3.1, winW: 1.7, winH: 2.2, sill: 0.5, mullX: 1, mullY: 1,
+    band: 0, cornice: 0.4, balcony: 0, roof: { type: 'flat', mat: 'membrane', color: '#cfcfcc' },
+    note: 'ref: sv_01_n / sv_02_e: light grey-white panel tower with staggered windows; podium of light grey perforated panels and dark mesh with timber slats.',
+  },
+  '#5720442640': { ...MESH_POD, wall: '#b8bbbd', accent: '#b8bbbd', note: 'Kinetic podium: light grey perforated panels, dark mesh insets, timber slats (sv_02_e).' },
+  // ============================================================ 10 10th (office) and its garage
+  '10 10th': {
+    style: 'brick-modern', mat: 'brick', wall: '#9b5640', trim: '#cfd1d0', trimMat: 'panel', base: '#b9bab8', baseMat: 'stone', baseH: 5,
+    frame: '#9ea4a8', glass: '#3a4752', reflect: 0.6, bay: 1.6, floorH: 3.9, groundH: 5, ground: 'storefront', winW: 9, winH: 1.9, sill: 0.9,
+    mullX: 1, mullY: 1, spandrel: 1, accent: '#a7acaf', band: 0.2, cornice: 0.8, pierEvery: 6, pierW: 1.2,
+    roof: { type: 'flat', mat: 'membrane', color: '#c8c7c2' },
+    note: 'ref: sv_02_e / sv_03_s: red-brick office with continuous grey ribbon windows over grey metal spandrels, brick piers at the corners, glazed lobby.',
+  },
+  '10 10th Parking Garage': {
+    style: 'deck', wall: '#cbc3b2', accent: '#9b5640', bay: 8, floorH: 3.0, pierEvery: 3, pierW: 2.5,
+    note: 'ref: sv of 10 10th (sv_01_n): beige precast deck with continuous open tiers, red-brick end towers.',
+  },
+  // ============================================================ churches, chapels, small Midtown / West Midtown buildings
+  'H. M. Patterson & Son Spring Hill Chapel': {
+    style: 'house', mat: 'brick', wall: '#efede7', jointTone: 0.75, jointK: 0.3, trim: '#f6f5f1', trimMat: 'plain', base: '#9c968b', baseMat: 'rubble', baseH: 0.6,
+    frame: '#f4f3ef', accent: '#2c3a33', shutters: 1, glass: '#25303a', bay: 3.4, floorH: 3.6, winW: 1.1, winH: 1.9, sill: 0.8, mullX: 3, mullY: 4,
+    height: 4.2, parapet: 0, roof: { type: 'hip', mat: 'slate', color: '#7c786f', pitch: 48, rise: 5.5, overhang: 0.3 },
+    features: [
+      { type: 'gablet', side: 'N', t: 0.2, w: 7, h: 5, d: 6 }, { type: 'gablet', side: 'N', t: 0.75, w: 6, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'E', t: 0.3, w: 7, h: 5, d: 6 },
+      { type: 'bay', side: 'N', t: 0.2, w: 3, d: 1, square: false, cant: 0.5, windows: 3 },
+      { type: 'portal', side: 'W', t: 0.4, w: 7, h: 5, d: 8, open: 4.5, arch: 1, spring: 2.6, mat: 'rubble', color: '#a69c8b', door: false },
+    ],
+    note: 'ref: sv_01_n / sv_02_e: 1920s Cotswold-cottage funeral chapel in white-painted brick, steep grey slate roofs with many steep gables, bow windows with shutters, a fieldstone arched porte-cochere. Map height 8 m includes the roof.',
+  },
+  'Tenth Street Underwood Memorial United Methodist Church': {
+    style: 'church', mat: 'brick', wall: '#c9b07f', jointTone: 0.75, trim: '#ece6d6', base: '#9f9581', baseMat: 'rubble', baseH: 1.4,
+    frame: '#f1efe8', glass: '#3a3440', hidden: true,
+    parts: [
+      { ring: rect(-412.1, -687, -398.2, -659.4), height: 9, style: 'church', mat: 'brick', wall: '#c9b07f', jointTone: 0.75, trim: '#ece6d6', base: '#9f9581', baseMat: 'rubble', baseH: 1.4,
+        frame: '#f1efe8', bay: 4, floorH: 7.6, winW: 1.4, winH: 3.6, sill: 1.8, arch: 1, mullX: 2, mullY: 4,
+        roof: { type: 'gable', mat: 'shingle', color: '#5b5752', pitch: 38, overhang: 0.3 },
+        features: [{ type: 'portico', side: 'S', w: 9, d: 3.5, h: 6.5, columns: 4, pediment: true, color: '#ece6d6' }, { type: 'steps', side: 'S', w: 6, n: 4 }] },
+      { ring: rect(-427.7, -700.7, -390.5, -686.7), height: 7.5, style: 'collegiate', mat: 'brick', wall: '#c9b07f', jointTone: 0.75, trim: '#ece6d6', base: '#9f9581', baseMat: 'rubble', baseH: 1.4,
+        frame: '#f1efe8', bay: 3.2, floorH: 3.6, winW: 1.0, winH: 1.7, mullX: 2, mullY: 3, band: 0, cornice: 0.3,
+        roof: { type: 'gable', mat: 'shingle', color: '#5b5752', pitch: 35, overhang: 0.3 } },
+    ],
+    note: 'ref: sv_02_e: buff-yellow brick sanctuary with tall round-arched windows and a gable roof, granite fieldstone base; two-storey education wing in the same brick with gable ends. S front (free end of the nave) portico assumed (classical Methodist front).',
+  },
+  'Grace Midtown Church Sanctuary': {
+    style: 'retail', mat: 'brick', wall: '#a8806a', jointTone: 0.6, trim: '#cfc9bd', trimMat: 'concrete', base: '#8f8a82', baseH: 0.4,
+    frame: '#2b2e31', glass: '#26313a', bay: 3.2, floorH: 4.5, ground: 'same', groundH: 0, winW: 2.6, winH: 2.6, sill: 0.6, mullX: 2, mullY: 1, cornice: 0.5,
+    height: 5.5, roof: { type: 'flat', mat: 'membrane', color: '#b9b7b0' },
+    features: [{ type: 'canopy', side: 'N', t: 0.2, w: 8, d: 6, y: 3.6, posts: true, color: '#d8d3c8' }],
+    note: 'ref: sv_02_ne: one-storey tan-brown brick building, flat roof, storefront window band, flat entrance canopy on posts. Map height 8 m reduced.',
+  },
+  'Airgas': {
+    style: 'warehouse', mat: 'ribbed', wall: '#d9dad6', trim: '#cfd0cc', base: '#a4a39d', baseH: 0.6, height: 7,
+    features: [{ type: 'panel', side: 'N', t: 0.85, w: 6, h: 2.6, y: 0, mat: 'glass', frame: '#3b3f44', mullX: 3 }, { type: 'panel', side: 'N', t: 0.55, w: 9, h: 0.8, y: 4.5, color: '#c8473a' }],
+    note: 'ref: sv_01_n: white corrugated-metal warehouse, flat roof, glazed office corner, red sign band.',
+  },
+  "The Children's Campus at Alston & Bird": {
+    style: 'retail', mat: 'brick', wall: '#b79a77', trim: '#5d6d80', trimMat: 'panel', ground: 'same', groundH: 0, floorH: 4, bay: 4, winW: 2, winH: 1.6, sill: 0.9,
+    height: 4.5, cornice: 0.8, roof: { type: 'flat', mat: 'membrane', color: '#b7b5ae' },
+    note: 'ref: sv_02_e: one-storey tan brick child-care building with a blue-grey metal fascia, flat roof, blue shade sails over the playground. (The map has it as 8 m / 2 levels.)',
+  },
+  // ============================================================ mid-rise apartment blocks (West Midtown / Midtown)
+  'The Rive Atlanta': {
+    ...APT_MOD, wall: '#c9c7c2', accent: '#3b3f44', base: '#6d6e6f', baseH: 7,
+    walls: [{ at: [-1092, -970], wall: '#8d8b87', mat: 'brick' }],
+    note: 'ref: sv_01_n / sv_02_e: 6-7 storeys, two-storey charcoal brick base with shopfronts, upper floors in white, grey and charcoal panels with grey brick bays, Juliet balconies; parking deck beside it.',
+  },
+  'Tens On West': {
+    ...APT_MOD, wall: '#e8e7e3', accent: '#b9502f',
+    walls: [{ at: [700, -734], wall: '#b9502f' }],
+    features: [{ type: 'colonnade', side: 'S', w: 40, d: 3, h: 5, spacing: 6 }],
+    note: 'ref: sv_03_s: 6-storey white-panel block with orange-red panel sections, balconies, retail base behind tall round columns, grey brick. sv_01_n: large colourful mural on the N wall (not modelled).',
+  },
+  '935M Apartments': {
+    ...APT_MOD, wall: '#4d5257', accent: '#6c7176', trim: '#7b8085', base: '#3f4246', baseH: 4,
+    note: 'ref: sv_01_n / sv_02_e: 7-storey charcoal and mid-grey panel apartments with balconies and a vertical "935M" sign.',
+  },
+  '77 12th Street': { ...GLASS_BALC, glass: '#5d8aa8', wall: '#e2e5e6', note: 'ref: sv_01_n / sv_02_e: white-framed glass tower with continuous projecting balconies.' },
+  '#5859871592': { ...BRICK_POD, wall: '#8d6a55', winW: 2.8, winH: 2.4, mullX: 3, bay: 4.2, note: '77 12th St podium: tan-brown brick, cream trim, big glazing, shopfronts and garage entry (sv_01_n).' },
+  '#5859871596': { ...BRICK_POD, wall: '#8d6a55' },
+  'Stella at Star Metals': {
+    style: 'apartments', mat: 'panel', wall: '#3e4246', trim: '#2f3236', trimMat: 'panel', base: '#9c9a95', baseMat: 'concrete', baseH: 5,
+    frame: '#2a2d30', glass: '#33414b', reflect: 0.6, bay: 3.0, floorH: 3.2, groundH: 5, ground: 'storefront', winW: 2.4, winH: 2.4, sill: 0.3, balcony: 1,
+    band: 0.3, cornice: 0.5, roof: { type: 'flat', mat: 'membrane', color: '#77797a' },
+    features: [{ type: 'fins', side: 'N', spacing: 1.6, d: 0.5, th: 0.12, y: 5, color: '#8a4f33' }],
+    note: 'ref: sv_01_n / sv_02_e: new dark-panel residential block with rust-copper vertical fins and glass balcony rails over a board-formed concrete colonnade; tan brick lower neighbour. Map height kept (sv suggests it may be taller).',
+  },
+  '765 Echo': {
+    style: 'curtain', mat: 'panel', wall: '#3b3a38', frame: '#33302d', glass: '#3a4a52', reflect: 0.6, accent: '#3b3a38',
+    bay: 3.0, floorH: 4.2, winW: 9, winH: 9, sill: 0, spandrel: 1, band: 0.5, pierEvery: 1, pierW: 0.45, cornice: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#9a9893' },
+    features: [{ type: 'ledge', y: 4.2, every: 4.2, d: 1.2, th: 0.5, color: '#3d3a36' }],
+    note: 'ref: sv_01_n: 4-storey office on the curve of Echo St behind an exposed dark steel frame (columns and floor beams stood off the glass), weathered-steel remnants of the old metal works in front.',
+  },
+  '745 Echo': {
+    style: 'curtain', mat: 'panel', wall: '#2f3134', frame: '#2a2c2e', glass: '#3a4a52', reflect: 0.6, accent: '#2f3134', base: '#a9a69f', baseMat: 'concrete', baseH: 4,
+    bay: 3.0, floorH: 3.6, winW: 9, winH: 9, sill: 0, spandrel: 1, band: 0.4, pierEvery: 1, pierW: 0.4, cornice: 0.5,
+    roof: { type: 'flat', mat: 'membrane', color: '#9a9893' },
+    note: 'ref: sv_01_n: dark steel and glass block on a board-formed concrete base with garage entry.',
+  },
+  'Arc / RIOT Color': {
+    style: 'retail', mat: 'block', wall: '#3f4542', trim: '#3f4542', frame: '#232527', bay: 4, ground: 'storefront', groundH: 4.2, height: 5.5, cornice: 0.4,
+    features: [{ type: 'awning', side: 'N', w: 22, d: 1.5, y: 3.2, drop: 0.3, color: '#26282a' }],
+    note: 'ref: sv_01_n: one-storey dark green-grey painted block shop, storefront glazing under a dark awning, white sign letters.',
+  },
+  'QuikTrip': {
+    style: 'retail', mat: 'block', wall: '#c9c3b8', trim: '#c8102e', trimMat: 'plain', base: '#8a1c24', baseMat: 'brick', baseH: 1.0, ground: 'storefront', groundH: 4.5,
+    height: 6, cornice: 1.2, bay: 4,
+    note: 'sv_01_n shows only the forecourt (building hidden by trees): standard QuikTrip store assumed, beige block with red base and red fascia band, glazed front.',
+  },
+  'Saint Mark Baptist Church': {
+    style: 'church', mat: 'brick', wall: '#9a4a37', trim: '#efece4', base: '#8a6f62', baseMat: 'brick', frame: '#efece4', glass: '#2c2a30',
+    bay: 3.6, floorH: 7, winW: 1.2, winH: 3, sill: 1.2, arch: 0.6, mullX: 2, mullY: 4,
+    roof: { type: 'gable', mat: 'shingle', color: '#5a5551', pitch: 30, overhang: 0.3 },
+    features: [
+      { type: 'portico', side: 'N', w: 17, d: 4, h: 7.5, columns: 4, pediment: true, color: '#efece4' },
+      { type: 'spire', at: [-1214.5, 305], y: 2, h: 10, w: 2.6, color: '#f1efe9', mat: 'plain' },
+    ],
+    note: 'ref: sv_01_n: red-brick church with a full-width white portico of four columns under a pediment with a round window, three white-framed doors, white steeple behind the front.',
+  },
+  'Trap Music Museum': {
+    style: 'warehouse', mat: 'brick', wall: '#8a5a44', trim: '#7a5040', base: '#6b625b', bay: 5, winW: 2, winH: 1.4, sill: 2.4, floorH: 4.4,
+    roof: { type: 'vault', mat: 'seam', color: '#2b2c2e', rise: 2 },
+    note: 'ref: sv_01_n: long low brick warehouse under a black barrel-vault roof (map: round roof on the main part).',
+  },
+  'Turner Construction': {
+    style: 'greek', mat: 'brick', wall: '#9c4e3b', trim: '#f1efe8', shutters: 0, height: 4.5, floorH: 4.0,
+    roof: { type: 'hip', mat: 'shingle', color: '#4f4c4a', pitch: 20, overhang: 0.4 },
+    note: 'ref: sv_01_n: one-storey red-brick office with white trim among small houses on Spring St; roof shape assumed.',
+  },
+  'Georgia Tech Grants and Contracts': { ...GT_BRICK_OFFICE },
+  'Georgia Tech Research Corporation': { ...GT_BRICK_OFFICE, note: 'Same building group as Grants and Contracts (sv_02_e of that building): red brick with stepped gable ends.' },
+  'Prime Cigar Bar': {
+    style: 'retail', mat: 'brick', wall: '#1f2022', trim: '#1f2022', frame: '#141516', ground: 'blank', groundH: 4.5, winW: 0.01, winH: 0.01, bay: 99, height: 5, cornice: 0.3,
+    features: [{ type: 'panel', side: 'N', t: 0.6, w: 4.5, h: 1.8, y: 2.2, color: '#5a3d28' }],
+    note: 'ref: sv_01_n: one-storey building painted black all over, no windows to the street, a wood "Prime Cigar" sign; black fence and murals at the side.',
+  },
+  'Prime On Peachtree': {
+    style: 'retail', mat: 'brick', wall: '#2a2b2d', trim: '#2a2b2d', frame: '#141516', ground: 'storefront', groundH: 4.5, height: 5, cornice: 0.4,
+    note: 'assumed to match Prime Cigar Bar next door (same owner, black-painted single storey) with a glazed front to Peachtree.',
+  },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */

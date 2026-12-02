@@ -65,6 +65,164 @@ const SHOP = {
 
 export default {
 
+  // ============================================================ Elevance Health Technology Center (2021)
+  // 21-storey tower in charcoal glass with deep vertical fins and a faceted, raked base over a
+  // glazed lobby; an exposed-concrete parking podium on the W/S.
+  'Elevance Health Technology Center': {
+    ...MIDTOWN_GLASS,
+    wall: '#2d3338', accent: '#262b30', frame: '#3a4046', glass: '#2a3239', reflect: 0.7, bay: 1.8, floorH: 4.2, groundH: 8, ground: 'storefront',
+    sides: { W: { style: 'deck', mat: 'concrete', wall: '#a9a7a1', glassType: 2, glass: '#0d0f11', reflect: 0, winW: 99, winH: 1.7, sill: 1.1, floorH: 3.2, spandrel: 0 } },
+    features: [
+      { type: 'fins', side: 'E', y: 9, spacing: 1.8, d: 0.6, th: 0.2, color: '#3e454b' },
+      { type: 'fins', side: 'N', y: 9, spacing: 1.8, d: 0.6, th: 0.2, color: '#3e454b' },
+      { type: 'fins', side: 'S', y: 9, spacing: 1.8, d: 0.6, th: 0.2, color: '#3e454b' },
+    ],
+    note: 'ref: sv_01 (charcoal finned glass, raked soffit over the lobby), sv_03/sv_04 (concrete parking podium), sat. The faceted base is not modelled.',
+  },
+  // ============================================================ The Connector (2021, apartments)
+  // A 30-storey tower of pale grey-green panels pixelated with darker panels and a glazed central
+  // strip, on a grey-brick ten-storey wing on Spring St; the parking block behind is charcoal metal
+  // with scattered dark slots, like the Norfolk Southern deck next door.
+  'The Connector Apartments': {
+    ...MIDTOWN_RESI,
+    wall: '#b8bdb6', trim: '#cdd1cb', accent: '#6f7670', frame: '#3b4044', glass: '#2c3a42', bay: 2.8, floorH: 3.2, winW: 1.7, winH: 2.0, sill: 0.6,
+    base: '#4b4d50', baseMat: 'brick', baseH: 5,
+    note: 'ref: sv_04 (tower from Spring St: pixel panels, glazed strip, brick wing), sv_03 (charcoal parking block), sat.',
+  },
+  '#5378520216': { ...MIDTOWN_RESI, mat: 'brick', wall: '#8d8a85', trim: '#c9c7c2', frame: '#3b4044', glass: '#2c3a42', bay: 3.2, floorH: 3.2, winW: 2.2, winH: 2.0, sill: 0.6, base: '#4b4d50', baseMat: 'brick', baseH: 5 },
+  'The Connector Apartments Parking': {
+    style: 'metal', mat: 'panel', wall: '#4b4e52', trim: '#43464a', trimMat: 'panel', frame: '#2b2d30', glass: '#121417', reflect: 0.2,
+    bay: 2.4, floorH: 3.2, winW: 1.0, winH: 0.9, sill: 1.3, mullX: 1, mullY: 1, cornice: 0.2, parapet: 1.3, lit: 0.1, blinds: 0, baseH: 0,
+    groundH: 5, ground: 'blank', roof: { type: 'flat', mat: 'concrete', color: '#8a8b8c' }, roofPlant: false,
+    note: 'ref: the-connector-apartments sv_03 (charcoal pixel-slot panels, garage door).',
+  },
+  // ============================================================ NCR Global Headquarters (2018)
+  // Two blue-glass towers (North, 17 storeys; South) with raked faceted corners, joined by a low
+  // block clad in silver and charcoal vertical fin panels round a garden court.
+  'NCR Global Headquarters': {
+    style: 'metal', mat: 'panel', wall: '#7c8389', trim: '#9ca2a7', trimMat: 'panel', accent: '#41474d', frame: '#9aa1a6', glass: '#2d3d4c', reflect: 0.7,
+    bay: 1.4, floorH: 4.2, groundH: 6, ground: 'storefront', winW: 0.8, winH: 9, sill: 0, mullX: 1, mullY: 1, cornice: 0.3, parapet: 1.2,
+    roof: { type: 'flat', mat: 'membrane', color: '#c6c5c0' },
+    note: 'ref: ncr-global-headquarters sv_01 (silver/charcoal fin panels), sv_02/sv_04 (towers and glazed links), sat.',
+  },
+  'North Tower': {
+    ...MIDTOWN_GLASS,
+    wall: '#3b5f86', accent: '#2c4c70', frame: '#8899a8', glass: '#2b507a', reflect: 0.88, bay: 1.6, floorH: 4.1,
+    note: 'NCR North Tower. ref: sv_01..sv_04 (blue glass with raked facets), sat. Facets not modelled.',
+  },
+  'South Tower': {
+    ...MIDTOWN_GLASS,
+    wall: '#3b5f86', accent: '#2c4c70', frame: '#8899a8', glass: '#2b507a', reflect: 0.88, bay: 1.6, floorH: 4.1,
+    note: 'NCR South Tower: same skin as North Tower (ncr-global-headquarters sv_04).',
+  },
+  // ============================================================ Aqua Midtown (condominiums)
+  // White precast tower with a full-height blue-green glass curtain on the N face and stacked glass
+  // balconies, over a brick and glazed base.
+  'Aqua Midtown': {
+    ...MIDTOWN_RESI,
+    mat: 'concrete', wall: '#e4e2dc', trim: '#efeeea', frame: '#8c979e', glass: '#3d6f7a', reflect: 0.75, winW: 2.0, winH: 2.0, sill: 0.7, floorH: 3.2,
+    sides: { N: { winW: 99, winH: 99, sill: 0, mullX: 3, spandrel: 2, accent: '#4e7e88' }, E: { balcony: 1 } },
+    note: 'ref: sv_01 (blue-green glass N face), sv_04 (white precast W face with punched windows), sv_02, sat.',
+  },
+  // ============================================================ Nine15 Midtown (2016, apartments)
+  // Grey and white tower with glass balconies and a glazed corner, on a charcoal brick base; a
+  // white five-storey wing with balconies along the street.
+  'Nine15 Midtown': {
+    ...MIDTOWN_RESI,
+    wall: '#cfd0cd', trim: '#eeeeeb', accent: '#7c8084', frame: '#3b4045', glass: '#2c3a44', balcony: 1, winW: 2.2, winH: 2.2, sill: 0.4,
+    base: '#3e4043', baseMat: 'brick', baseH: 5.5,
+    note: 'ref: sv_01..sv_04 (grey/white tower, glass balconies, charcoal brick base), sat.',
+  },
+  // ============================================================ 725 Spring Street parking deck
+  '725 Spring Street NW Parking': {
+    ...DECK,
+    wall: '#c9b99d', accent: '#c1b195', trim: '#cbbca1', bay: 7.5, winH: 1.7, sill: 1.1, pierW: 0.7,
+    note: 'ref: sv_01/sv_03/sv_04 (buff precast deck with open tiers), sat.',
+  },
+
+  // ============================================================ 712 West Peachtree (2023)
+  // Office tower in smoky charcoal glass with faint panel lines, a double-height glazed lobby, and a
+  // raw-concrete open parking podium on the W (Spring St) side.
+  '712 West Peachtree': {
+    ...MIDTOWN_GLASS,
+    wall: '#33383d', accent: '#2a2e33', frame: '#3d4247', glass: '#262c31', reflect: 0.75, bay: 3.0, floorH: 4.2, groundH: 7.5, ground: 'storefront',
+    sides: { W: { style: 'deck', mat: 'concrete', wall: '#b8b5ad', glassType: 2, glass: '#0d0f11', reflect: 0, winW: 99, winH: 1.6, sill: 1.2, floorH: 3.2, spandrel: 0 } },
+    note: 'ref: sv_02/sv_03 (charcoal glass, glazed lobby), sv_01/sv_04 (concrete parking podium on the W), sat. Podium is really a separate lower volume; drawn as the W face of the tower.',
+  },
+  // ============================================================ Technology Square Research Building (2003)
+  // Five storeys of red-brown brick with grouped windows and a glazed top storey, shops along 5th St;
+  // the Connector (W) side in white precast with ribbon glass; a long glass canopy along the E walk.
+  'Technology Square Research Building (TSRB)': {
+    ...TS_BRICK,
+    wall: '#984d36', floorH: 4.0, groundH: 5, winW: 2.6, winH: 2.0, group: 1, mullX: 3, mullY: 2, frame: '#3c4a50', glass: '#2b4049',
+    sides: { W: { mat: 'concrete', wall: '#dcdad4', winW: 99, winH: 1.9, sill: 0.9, frame: '#7f8a90', ground: 'same' } },
+    features: [
+      { type: 'canopy', side: 'E', t: 0.5, w: 60, d: 5, y: 5.5, th: 0.3, glass: true, posts: 10, color: '#d8dcdc' },
+      { type: 'awning', side: 'S', t: 0.3, w: 8, d: 1.4, y: 3.3, drop: 0.5, color: '#2a2c2e' },
+      { type: 'awning', side: 'S', t: 0.7, w: 8, d: 1.4, y: 3.3, drop: 0.5, color: '#2a2c2e' },
+    ],
+    note: 'ref: sv_03 (5th St shops, brick + glazed top floor), sv_01 (glass canopy along the E walk), sv_04 (white precast and glass from the Connector), sat.',
+  },
+  // ============================================================ Centergy One (2003)
+  // 14-storey office tower: red-brown brick piers with paired bands of green-tinted glass, a
+  // full-height glazed bay up the middle of the long faces, white metal panel and teal glass on the
+  // W end; a glazed lobby under a canopy on the S plaza.
+  'Centergy One': {
+    style: 'brick-modern', mat: 'brick', wall: '#8f4a37', trim: '#c9c3b6', trimMat: 'concrete', base: '#8f4a37', baseH: 0, frame: '#c8cdd0', glass: '#3c6466', reflect: 0.6,
+    bay: 3.4, floorH: 4.0, groundH: 6, ground: 'storefront', winW: 3.0, winH: 2.3, sill: 0.7, mullX: 3, mullY: 1, band: 0, cornice: 0.5, parapet: 1.5,
+    sides: { W: { mat: 'panel', wall: '#e0e1de', frame: '#d4d6d4', winW: 1.2, group: 2, gap: 0.3 } },
+    features: [
+      { type: 'panel', side: 'S', t: 0.5, w: 7, y: 6, h: 58, d: 0.4, mat: 'glass', color: '#3f6a74', frame: '#cfd4d6', mullX: 3, mullY: 14 },
+      { type: 'panel', side: 'N', t: 0.5, w: 7, y: 6, h: 58, d: 0.4, mat: 'glass', color: '#3f6a74', frame: '#cfd4d6', mullX: 3, mullY: 14 },
+      { type: 'canopy', side: 'S', t: 0.5, w: 12, d: 4, y: 5, color: '#c9ccce' },
+    ],
+    note: 'ref: sv_01 (brick tower with glass bands and central glazed bay), sv_02/sv_03 (brick base, glass lobby), sv_04 (white panel W end), sat.',
+  },
+  // ============================================================ Technology Square Parking Deck (2003)
+  // White precast deck with horizontal louvred slots, glazed stair towers, rolling shutters on the S.
+  'Technology Square Parking Deck': {
+    ...DECK,
+    wall: '#dedcd6', accent: '#d6d4ce', bay: 8, floorH: 3.2, winH: 1.5, sill: 1.3, pierW: 0.8, glassType: 0, glass: '#6d7073', reflect: 0.1, mullX: 1, mullY: 4,
+    note: 'ref: sv_02 (S side: white precast, louvred slots), sv_03 (from the Connector), sat (roof parking with ramps). Louvres drawn as slatted glazing.',
+  },
+  // ============================================================ Economic Development Building (2003)
+  // Four storeys of brick on Spring St with white precast trim and a glazed corner bay at 5th St; it
+  // fronts the parking deck behind.
+  'Economic Development Building': {
+    ...TS_BRICK,
+    wall: '#a3583b', ground: 'same', groundH: 4.6, winW: 1.8, winH: 1.8, mullX: 2, mullY: 2,
+    features: [
+      { type: 'bay', at: [686, -12], w: 7, d: 1.2, square: true, style: 'curtain', mat: 'panel', wall: '#e3e3df', winW: 9, winH: 9, sill: 0, glass: '#40575f' },
+      { type: 'ledge', y: 18.9, d: 1.2, th: 0.3, color: '#ececea' },
+    ],
+    note: 'ref: sv_01 (N end: glass corner bay, brick), sv_02 (Spring St front), sv_03 (S end), sat.',
+  },
+  // ============================================================ CODA data centre (High Performance Computing Center, 2019)
+  // The data-centre block behind the Crum & Forster facade: almost windowless white metal panels
+  // (a mural on the Spring St side), louvred plant screen on top, a glazed ground floor to the S.
+  'High Performance Computing Center': {
+    style: 'blank', mat: 'panel', wall: '#e2e1dc', trim: '#e9e8e4', trimMat: 'panel', baseH: 0, jointK: 0.5, parapet: 0.5,
+    groundH: 6, ground: 'storefront', frame: '#c9cccc', glass: '#355057', roofPlant: true,
+    roofScreen: { setback: 1, h: 3.5, color: '#c7c8c6', mat: 'ribbed' },
+    note: 'ref: sv_01 (white panels with the mural), sv_02/sv_03 (glazed ground floor), sat (chillers on the roof).',
+  },
+  // ============================================================ Crum and Forster Building (1926, Ivey & Crook)
+  // Italian Renaissance office building on Spring St: red brick, limestone trim and quoins, a
+  // three-arched limestone loggia on Ionic columns over a flight of steps, red tile hip roof with
+  // a green copper cornice. Since 2019 the frontispiece of CODA.
+  'Crum and Forster Building': {
+    style: 'collegiate', mat: 'brick', wall: '#9c4f39', trim: '#e9e1cf', trimMat: 'stone', base: '#e2d9c6', baseH: 1.2, frame: '#2f3a36',
+    bay: 3.2, floorH: 4.2, winW: 1.3, winH: 2.2, sill: 0.9, mullX: 2, mullY: 3, band: 0.3, cornice: 0.8, corniceProj: 0.8, lintel: 0.35, height: 13,
+    roof: { type: 'hip', mat: 'tile', color: '#9b4a33', pitch: 24, overhang: 0.9 },
+    features: [
+      { type: 'portal', at: [728, -5.5], w: 5, h: 8, d: 2.2, open: 3.4, arch: 1, spring: 5, color: '#ece5d4' },
+      { type: 'portal', at: [728, 0], w: 5, h: 8, d: 2.2, open: 3.4, arch: 1, spring: 5, color: '#ece5d4' },
+      { type: 'portal', at: [728, 5.5], w: 5, h: 8, d: 2.2, open: 3.4, arch: 1, spring: 5, color: '#ece5d4' },
+      { type: 'steps', at: [728, 0], w: 16, n: 5 },
+    ],
+    note: 'ref: sv_04 (W front: triple-arched loggia, steps), sv_01/sv_02 (brick, stone trim, copper cornice), sat (red tile hip roof). The recessed loggia is drawn as three projecting arched porches.',
+  },
+
   // ============================================================ Southern Company Gas HQ (Ten Peachtree Place, 1991)
   // Postmodern tower of rose-red granite: bands of dark windows between granite spandrels, deep
   // recessed glazed slots up the middle of each face, stepped setbacks to the crown, a tall recessed

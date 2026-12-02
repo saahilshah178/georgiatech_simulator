@@ -60,6 +60,11 @@ export default {
     mat: 'brick', wall: '#c8774f', trim: '#d8d3c8', trimMat: 'concrete', base: '#d6d0c3', baseMat: 'concrete', baseH: 1.2,
     floorH: 4.0, groundH: 5.5, bay: 99, winW: 0.01, winH: 0.01, cornice: 0.4, band: 0, parapet: 1.2,
     roof: { type: 'flat', mat: 'membrane', color: '#c9c8c2' },
+    parts: [
+      // the brick core rises a storey above the corner slabs
+      { box: { at: [123.6, 165.5], w: 14, d: 22 }, minHeight: 37.9, height: 42.5, parapet: 0.6, bay: 99, winW: 0.01, winH: 0.01,
+        sides: {}, features: [{ type: 'louvres', side: 'S', w: 6, y: 38.6, h: 3.2, d: 0.3, every: 0.35, color: '#d7dadb' }] },
+    ],
     sides: {
       S: { style: 'curtain', wall: '#3f4a52', glass: '#2d3b45', frame: '#9aa3a8', bay: 1.6, floorH: 4.0, groundH: 5.5,
         ground: 'storefront', spandrel: 2, accent: '#46525a', reflect: 0.5 },

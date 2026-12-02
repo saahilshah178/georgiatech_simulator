@@ -5,6 +5,25 @@
 // Dome centre and radius measured on the satellite view: (345, -556), r 39.5 m.
 const MC = [345, -556];
 
+// O'Keefe school buildings: red-brown brick, big school windows, flat roofs edged with red clay tile
+const OKEEFE = {
+  style: 'collegiate',
+  mat: 'brick', wall: '#8d4a38', trim: '#cfc6b2', base: '#b2a993', baseH: 0.9, frame: '#d8d6cc',
+  bay: 3.6, floorH: 4.2, winW: 2.4, winH: 2.6, sill: 0.9, mullX: 4, mullY: 3, group: 1, band: 0, cornice: 0.3, lintel: 0.3,
+  parapet: 0.3,
+  roof: { type: 'flat', mat: 'membrane', color: '#d3d1cb' },
+  roofPlant: false,
+};
+const tileSkirt = (y) => ({ type: 'ledge', y, d: 1.3, th: 0.7, color: '#b35a42' });
+
+// fraternity / sorority houses: brick, white trim
+const HOUSE = {
+  style: 'greek',
+  mat: 'brick', wall: '#93503e', trim: '#efece4', frame: '#f1efe8', accent: '#23282b',
+  bay: 3.2, floorH: 3.4, winW: 1.15, winH: 1.9, sill: 0.8, mullX: 2, mullY: 3,
+  roof: { type: 'hip', mat: 'shingle', color: '#5b5d60', pitch: 28, overhang: 0.5 },
+};
+
 export default {
   // the outer wrap (2012 concourse ring: dark glass under a broad light-grey oversailing roof band)
   // plus the brick service annex to the south
@@ -165,18 +184,153 @@ export default {
 
   // ---- O'Keefe Main Building (former O'Keefe school, brick with Spanish-tile roof skirts)
   "O'Keefe Main Building": {
-    style: 'collegiate',
+    ...OKEEFE,
     height: 12.6,
-    mat: 'brick', wall: '#8d4a38', trim: '#cfc6b2', base: '#b2a993', baseH: 0.9, frame: '#d8d6cc',
-    bay: 3.6, floorH: 4.2, winW: 2.4, winH: 2.6, sill: 0.9, mullX: 4, mullY: 3, group: 1, band: 0, cornice: 0.3, lintel: 0.3,
-    parapet: 0.3,
-    roof: { type: 'flat', mat: 'membrane', color: '#d3d1cb' },
-    roofPlant: false,
-    features: [{ type: 'ledge', y: 12.3, d: 1.3, th: 0.7, color: '#b35a42' }],
+    features: [tileSkirt(12.3)],
     parts: [
       { box: { at: [401, -352], w: 24, d: 19 }, height: 12.6, roof: { type: 'hip', mat: 'tile', color: '#b65e45', pitch: 28 } },
     ],
     note: 'sat + street views: 3-storey red-brown brick school, flat roofs edged with red clay tile, central block fully hipped in tile.',
+  },
+  "O'Keefe Custodial Services Building": {
+    ...OKEEFE,
+    height: 12.2,
+    features: [tileSkirt(11.9)],
+    note: 'sat only (sv blocked): same tile-edged flat roof and brick as the O\'Keefe Main Building it joins.',
+  },
+  "O'Keefe Storage Facility": {
+    style: 'warehouse', height: 4.2, wall: '#b3b6b4', bay: 99, winW: 0.01, winH: 0.01, baseH: 0.4,
+    roof: { type: 'flat', mat: 'seam', color: '#b8bcbd' }, roofPlant: false,
+    note: 'sat: small grey metal shed in the yard W of O\'Keefe Main.',
+  },
+
+  // ---- Luck Building (between McCamish and Zelnak): brick, 3 storeys, white canopy on round columns at the N entry
+  'Luck Building': {
+    style: 'brick-modern',
+    height: 11,
+    wall: '#9d4c39', base: '#c9c3b6', baseH: 0.6, frame: '#3b4046', glass: '#1d262e',
+    bay: 4, floorH: 3.7, winW: 1.6, winH: 2.0, sill: 0.9, mullX: 2, mullY: 2, band: 0, cornice: 0.5,
+    roof: { type: 'flat', mat: 'membrane', color: '#e0e0dc' },
+    features: [{ type: 'canopy', at: [380, -497], w: 12, d: 6, y: 4.6, th: 0.7, posts: true, color: '#e2e4e5' }],
+    note: 'sat + Zelnak N street view: brick block, curved white canopy on round columns by the drive (approximated as a flat canopy).',
+  },
+
+  // ---- fraternity row north of Bobby Dodd Way
+  'Tau Kappa Epsilon': {
+    ...HOUSE,
+    hidden: true,
+    parts: [
+      // 3-storey brick chapter house; top storey white with deep bracketed eaves
+      { box: { at: [382.5, -175], w: 27, d: 18 }, height: 8.8, wall: '#9a4f3a', bay: 3.4, winW: 1.0, winH: 2.6, group: 2, gap: 0.3, mullY: 4, frame: '#3f3c36',
+        roof: { type: 'flat', mat: 'membrane', color: '#7a7a76' }, parapet: 0, cornice: 0.4 },
+      { box: { at: [382.5, -175], w: 27, d: 18 }, minHeight: 8.8, height: 12.2, mat: 'siding', wall: '#eeece5', baseH: 0, shutters: 0,
+        winW: 1.2, winH: 1.3, sill: 0.9, frame: '#f4f3ee', cornice: 0.2,
+        roof: { type: 'hip', mat: 'shingle', color: '#5c5e60', pitch: 15, overhang: 1.6 } },
+      // the older white-painted one-storey house in front (S), with a pedimented porch
+      { box: { at: [382.5, -156.5], w: 27, d: 19 }, height: 4.4, mat: 'stucco', wall: '#ecebe4', shutters: 0, floorH: 4.4,
+        roof: { type: 'hip', mat: 'shingle', color: '#6b6b67', pitch: 24, overhang: 0.6 },
+        features: [{ type: 'portico', side: 'S', w: 9, d: 3, h: 3.6, columns: 4, pediment: true, color: '#f2f1ec' }] },
+    ],
+    note: 'sat + 4 street views: brick 3-storey block with white top storey under deep eaves (N), white bungalow at the street (S).',
+  },
+  'Phi Gamma Delta': {
+    ...HOUSE,
+    height: 10.5,
+    wall: '#a4553f', trim: '#e7dccb', shutters: 0, band: 0.3, floorH: 3.5, winW: 1.3,
+    roof: { type: 'hip', mat: 'shingle', color: '#6e6a64', pitch: 21, overhang: 0.6 },
+    features: [
+      { type: 'tower', at: [301, -213], from: 'ground', w: 6.5, d: 6.5, h: 14.5, sides: 12, mat: 'stucco', wall: '#efeae0', winW: 1.0, winH: 2.0,
+        roof: { type: 'flat', color: '#efeae0' } },
+      { type: 'colonnade', side: 'S', t: 0.3, w: 14, d: 3, h: 6.6, spacing: 3.2, roof: true },
+    ],
+    note: 'sat + S/W street views: red brick with tan upper storey and white trim, round white rotunda at the inner corner, 2-storey white porch.',
+  },
+  'Kappa Sigma': {
+    ...HOUSE,
+    style: 'collegiate',
+    height: 10.7,
+    wall: '#8b4434', trim: '#d8d0bc', shutters: 0, floorH: 3.5, bay: 3.0, winW: 1.2, winH: 1.9,
+    roof: { type: 'hip', mat: 'slate', color: '#4b4f55', pitch: 30, overhang: 0.3 },
+    features: [
+      { type: 'gablet', side: 'W', t: 0.85, w: 8, h: 4.5, d: 1, coping: true },
+      { type: 'portal', side: 'W', t: 0.4, w: 10, h: 4, d: 1.5, open: 2.6, arch: 1, color: '#8b4434', trim: '#d8d0bc' },
+      { type: 'steps', side: 'W', t: 0.4, w: 9, n: 6 },
+    ],
+    note: 'sat + 4 street views: dark red brick, stone bands, slate roof, front gable on the W end, arched entrance loggia over steps.',
+  },
+  'Zeta Beta Tau': {
+    ...HOUSE,
+    style: 'midcentury',
+    height: 7,
+    wall: '#9b5440', trim: '#f0efe9', trimMat: 'plain', shutters: 0, pierEvery: 0, floorH: 3.4, bay: 3.6, winW: 2.0, winH: 1.2, sill: 1.0, mullX: 2, mullY: 1,
+    frame: '#e9e8e2', cornice: 0.7, corniceProj: 0.5,
+    roof: { type: 'flat', mat: 'membrane', color: '#9c9890' },
+    features: [{ type: 'canopy', side: 'N', t: 0.55, w: 8, d: 2.5, y: 3.0, color: '#f0efe9' }],
+    note: 'sat + 4 street views: long 2-storey 1960s brick block, flat roof with white fascia, ZBT letters by the N door.',
+  },
+  'Theta Chi': {
+    ...HOUSE,
+    height: 10,
+    roof: { type: 'mansard', mat: 'slate', color: '#55585c', pitch: 40, rise: 3.2 },
+    note: 'sat only (no clear street view): 3-storey brick house, slate mansard/hip ring with dormers round a flat top. Walls assumed.',
+  },
+  'Phi Sigma Kappa': {
+    ...HOUSE,
+    height: 9,
+    roof: { type: 'hip', mat: 'shingle', color: '#6e6c68', pitch: 26, overhang: 0.5 },
+    note: 'sat only: two hipped roofs (brown-grey) on a brick house. Walls assumed like its neighbours.',
+  },
+  'Alpha Xi Delta': {
+    ...HOUSE,
+    height: 9,
+    roof: { type: 'hip', mat: 'shingle', color: '#5e5a54', pitch: 24, overhang: 0.5 },
+    note: 'sat only: hipped brown-grey roof with wings. Walls assumed.',
+  },
+  'Alpha Gamma Delta': {
+    ...HOUSE,
+    height: 9.7,
+    roof: { type: 'hip', mat: 'shingle', color: '#6f7377', pitch: 30, overhang: 0.5 },
+    note: 'sat only: long hipped grey roof with cross gables. Walls assumed brick.',
+  },
+  'Kappa Alpha Theta': {
+    ...HOUSE,
+    style: 'brick-modern',
+    height: 10.1,
+    wall: '#8e4b3a', trim: '#cbbfa6', base: '#cbbfa6', baseH: 1.0, frame: '#3c3a36', shutters: 0, floorH: 3.4, bay: 3.2, winW: 1.3, winH: 2.0, mullY: 3,
+    roof: { type: 'hip', mat: 'shingle', color: '#5d6064', pitch: 28, overhang: 0.6 },
+    features: [
+      { type: 'portal', side: 'S', t: 0.55, w: 9, h: 4.2, d: 2, open: 2.8, arch: 1, color: '#8e4b3a', trim: '#cbbfa6', gable: false },
+      { type: 'bay', side: 'S', t: 0.2, w: 5, d: 0.6, square: true, mat: 'stone', wall: '#b9ae97' },
+    ],
+    note: 'sat + S/W street views: brick with tan cast-stone bay and base, arched entry porch with a balcony over it, grey hip roof.',
+  },
+  'Zeta Tau Alpha': {
+    ...HOUSE,
+    height: 9,
+    wall: '#93513f', accent: '#1f2326',
+    roof: { type: 'gable', mat: 'shingle', color: '#4c5157', pitch: 38, overhang: 0.4 },
+    features: [{ type: 'portico', side: 'W', w: 9, d: 3, h: 7.5, columns: 4, color: '#f3f2ee' }],
+    note: 'sat + 4 street views: red brick colonial with black shutters, gable roof (white-sided gable ends), 2-storey white portico on the W.',
+  },
+  'Psi Upsilon': {
+    ...HOUSE,
+    style: 'brick-modern',
+    height: 9.5,
+    wall: '#9b4f3a', shutters: 0, frame: '#3b4046', bay: 3.6, winW: 1.4, winH: 1.8, floorH: 3.2,
+    roof: { type: 'flat', mat: 'membrane', color: '#8f8c86' },
+    note: 'sat + W street view: modern brick block with a flat roof, recessed white-framed entry.',
+  },
+  'Alpha Sigma Phi': {
+    ...HOUSE,
+    style: 'house',
+    height: 6.2,
+    mat: 'stucco', wall: '#efede6', trim: '#ffffff', accent: '#2a2d30', shutters: 0, floorH: 3.1, winW: 1.2, winH: 1.5,
+    roof: { type: 'hip', mat: 'shingle', color: '#6a6b6c', pitch: 30, overhang: 0.4 },
+    features: [
+      { type: 'portico', side: 'S', w: 3, d: 1.6, h: 2.8, columns: 2, pediment: true, color: '#f6f5f0' },
+      { type: 'chimney', at: [339, -156], w: 1.2, d: 1.0, h: 2 },
+    ],
+    note: 'sat + 4 street views: small white-painted 2-storey house, red door under a pedimented porch, grey roof.',
   },
 };
 

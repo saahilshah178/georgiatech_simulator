@@ -52,7 +52,88 @@ const CLOUGH_GLASS = {
   frame: '#aeb4b8', glass: '#55666f', reflect: 0.75, blinds: 0.05, cornice: 0.4, parapet: 0.6,
 };
 
+// ---- Price Gilbert Library (1953, rebuilt 2020): red-brick piers with tall two-storey glazing,
+// white slab edges and a thin projecting flat roof; the north front is glass between white bands.
+const PRICE_GILBERT = {
+  style: 'brick-modern',
+  mat: 'brick', wall: '#a85b43', trim: '#ecebe6', trimMat: 'concrete', base: '#d4d0c7', baseMat: 'concrete', baseH: 0.4,
+  bay: 4.6, floorH: 9.6, groundH: 4.8, winW: 2.2, winH: 8.2, sill: 0.7, mullX: 2, mullY: 5,
+  frame: '#4a4f53', glass: '#26323a', reflect: 0.5, band: 0.5, cornice: 0.4, lintel: 0, sillH: 0.1, parapet: 0.4,
+  roof: { type: 'flat', mat: 'membrane', color: '#e3e2dd' },
+};
+
+// ---- Weber SST I and III (1960s): blank orange-brown brick boxes; the street fronts are a colonnade
+// of tall white precast piers in front of dark recessed glazing, under a thin white roof edge.
+const WEBER = {
+  style: 'civic',
+  mat: 'brick', wall: '#9d6049', trim: '#ece8de', trimMat: 'concrete', base: '#bdb6a8', baseMat: 'concrete', baseH: 1.0,
+  bay: 6, floorH: 4.5, winW: 0.01, winH: 0.01, cornice: 0.7, band: 0, lintel: 0, sillH: 0, parapet: 0.3,
+  roof: { type: 'flat', mat: 'membrane', color: '#e3e2dd' },
+};
+const WEBER_FRONT = {
+  mat: 'stone', wall: '#e6e1d5', bay: 3.0, floorH: 4.4, groundH: 0, winW: 2.0, winH: 4.3, sill: 0, mullX: 1, mullY: 2,
+  frame: '#2f3438', glass: '#1d262d', reflect: 0.35,
+};
+const weberPiers = (side, h) => ({ type: 'fins', side, spacing: 3.0, w: 0.9, d: 1.6, y: 0, h, color: '#efebe2' });
+
 export default {
+  'Weber Space Science and Technology Building I': {
+    ...WEBER, height: 15,
+    sides: { W: WEBER_FRONT, S: WEBER_FRONT },
+    features: [weberPiers('W', 15), weberPiers('S', 15), { type: 'ledge', y: 15, d: 2.0, th: 0.7, color: '#efebe2' }, { type: 'entrance', side: 'W', t: 0.5, w: 4, h: 3.4 }],
+    note: 'ref: street views W/S (tall white precast piers over dark glazing, the W wall stepped in plan as on the sat), N/E (blank orange-brown brick over a concrete base). The serrated W wall comes from the mapped outline.',
+  },
+  'Weber Space Science & Technology Building III': {
+    ...WEBER, height: 17.5,
+    sides: { W: WEBER_FRONT },
+    features: [weberPiers('W', 17.5), { type: 'ledge', y: 17.5, d: 2.0, th: 0.7, color: '#efebe2' }, { type: 'box', at: [10, 345], w: 8, d: 6, h: 3.5, color: '#a8623f', mat: 'brick' }],
+    note: 'ref: street views N (blank brick wall with a raised brick plant box), S (brick wall framed by white piers), W (white pier colonnade). Same family as Weber I.',
+  },
+  'John Saylor Coon Building': {
+    style: 'collegiate',
+    height: 13,
+    mat: 'brick', wall: '#8e4a39', trim: '#d8d0bd', base: '#b9b1a1', baseH: 0.9,
+    bay: 3.4, floorH: 4.2, winW: 1.9, winH: 2.6, sill: 0.9, mullX: 4, mullY: 4, band: 0, cornice: 0.5, lintel: 0.3,
+    frame: '#f0eee6', glass: '#24303a',
+    roof: { type: 'hip', mat: 'slate', color: '#5f6164', pitch: 18, rise: 3.5, overhang: 0.3 },
+    features: [{ type: 'entrance', side: 'E', t: 0.5, w: 3, h: 3.2, surround: '#d8d0bd' }],
+    note: 'ref: street views N/E/S (1920 red brick, three storeys of large multi-pane steel/wood windows, stone sill line, low slate roofs), sat (long N-S ranges under pitched grey roofs). Hip roofs on the complex mapped outline approximate the real gabled ranges.',
+  },
+  'Architecture West': {
+    style: 'brutalist',
+    height: 13.5,
+    mat: 'concrete', wall: '#cdc8bb', trim: '#d6d1c5', accent: '#c4bfb2', base: '#b9b4a8', baseH: 0,
+    bay: 7.2, floorH: 4.3, winW: 9, winH: 2.9, sill: 0.75, mullX: 4, mullY: 2, pierEvery: 1, pierW: 0.7,
+    frame: '#3a3f43', glass: '#26323a', reflect: 0.5, cornice: 0.9, parapet: 0.4,
+    roof: { type: 'flat', mat: 'membrane', color: '#e2e1dc' },
+    features: [
+      { type: 'ledge', y: 4.3, every: 4.3, top: 9, d: 1.4, th: 0.4, color: '#d6d1c5', mat: 'concrete' },
+      { type: 'ledge', y: 13.5, d: 1.4, th: 0.9, color: '#d6d1c5', mat: 'concrete' },
+      { type: 'entrance', side: 'S', t: 0.55, w: 5, h: 3.2 },
+      { type: 'entrance', side: 'N', t: 0.75, w: 5, h: 3.2 },
+    ],
+    note: 'ref: street views S/E/N (1952 concrete frame: three storeys of recessed glass bands between projecting slab edges and concrete piers, white tile end walls), sat. The raised roof light visible on the sat is not modelled.',
+  },
+  'Price Gilbert Memorial Library': {
+    hidden: true,
+    parts: [
+      { box: { at: [65.8, 145.3], w: 55.2, d: 35.4 }, height: 14.4, ...PRICE_GILBERT,
+        sides: { N: { bay: 1.8, floorH: 4.8, winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 2, frame: '#3f4449', glass: '#2c3a43', reflect: 0.65 } },
+        features: [
+          { type: 'ledge', y: 14.4, d: 1.3, th: 0.45, color: '#efeeea' },
+          { type: 'ledge', side: 'N', y: 4.8, every: 4.8, top: 10, d: 0.7, th: 0.5, color: '#efeeea' },
+          { type: 'ledge', side: 'S', y: 4.9, d: 1.0, th: 0.35, color: '#efeeea' },
+          { type: 'entrance', side: 'N', t: 0.3, w: 7, h: 3.6 },
+          { type: 'entrance', side: 'S', t: 0.55, w: 5, h: 3.4 },
+        ] },
+      { box: { at: [64.5, 144.3], w: 37.8, d: 15 }, minHeight: 14.4, height: 18.5, style: 'metal', mat: 'panel', wall: '#cfccc5',
+        bay: 99, winW: 0.01, winH: 0.01, cornice: 0.2, parapet: 0.3, roofPlant: false, roof: { type: 'flat', mat: 'membrane', color: '#e3e2dd' } },
+      // low glazed link to Crosland Tower
+      { box: { at: [99.5, 155], w: 13, d: 17 }, height: 9.5, ...PRICE_GILBERT, floorH: 4.7, groundH: 0, bay: 1.8, winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 2, roofPlant: false },
+    ],
+    note: 'Footprint split from sat: main block 55x35 + roof penthouse + link to Crosland. ref: street views of N front (glass between white slab bands, brick end piers, glass bridge), S front (brick piers, tall windows, thin white roof edge). Storey heights estimated.',
+  },
+
   'G. Wayne Clough Undergraduate Learning Commons': {
     hidden: true,
     ...CLOUGH,
@@ -70,30 +151,30 @@ export default {
       // glass lantern + stair towers at the north end, on a stone base
       { box: { at: [15.5, 67], w: 33, d: 20 }, height: 25, ...CLOUGH_GLASS,
         features: [{ type: 'entrance', side: 'N', t: 0.6, w: 6, h: 3.6 }, { type: 'box', at: [20, 66], w: 16, d: 10, h: 3, color: '#b4b9bc', mat: 'panel' }] },
-      // south block: brick and silver metal fins, glazed top floor under a deep white roof slab, café arcade
-      { box: { at: [9, 147.5], w: 44, d: 36 }, height: 21, ...CLOUGH, ground: 'storefront', baseH: 0.4,
-        sides: { S: { bay: 3.2, winW: 2.6, winH: 2.4, sill: 0.8, mat: 'ribbed', wall: '#b9bdc0', mullX: 2 } },
+      // south block: brick and silver metal screens, glazed top floor, upswept white roof, café arcade
+      { box: { at: [9, 147.5], w: 44, d: 36 }, height: 20, ...CLOUGH, ground: 'storefront', baseH: 0.4,
+        roof: { type: 'shed', high: 'S', pitch: 6, mat: 'seam', color: '#e6e6e3', overhang: 1.5 },
         features: [
-          { type: 'ledge', y: 21, d: 2.6, th: 0.5, color: '#efeeea' },
+          { type: 'louvres', side: 'S', w: 24, y: 5.2, h: 11, d: 1.0, vertical: true, every: 0.45, color: '#c3c8cb', frame: '#aeb3b7' },
           { type: 'colonnade', side: 'S', d: 2.4, h: 4.8, spacing: 6, colR: 0.4, color: '#cfccc5', roofColor: '#e9e8e4' },
           { type: 'entrance', side: 'S', t: 0.3, w: 6, h: 3.4 },
           { type: 'entrance', side: 'W', t: 0.5, w: 6, h: 3.4, canopy: true },
-          { type: 'box', at: [4, 146], w: 22, d: 14, h: 4.5, color: '#9da2a6', mat: 'panel' },
         ] },
-      // garden podium on the Tech Green side, planted roof
-      { box: { at: [-3, 101], w: 19, d: 56 }, height: 4.5, ...CLOUGH, baseH: 0.6, groundH: 0, floorH: 4.5,
-        winW: 2.8, winH: 2.6, sill: 0.6, bay: 3.4, roofPlant: false, parapet: 1.0,
+      // west wing on the Tech Green walk: two brick strip-window floors over a recessed, columned ground
+      // floor, with a roof garden of trees; white-roofed light monitors stand behind it
+      { box: { at: [-4.2, 101], w: 24.4, d: 56 }, height: 12.5, ...CLOUGH, baseH: 0, groundH: 4.5, ground: 'storefront', glass: '#1f2a31', floorH: 4.0,
+        roofPlant: false, parapet: 1.1,
         roof: { type: 'flat', mat: 'sedum', color: '#5e7f3e' },
         features: [
-          { type: 'dome', at: [-6, 82], r: 2.6, h: 2.4, color: '#4a6e32', mat: 'plain', y: 1.5 },
-          { type: 'dome', at: [1, 96], r: 2.8, h: 2.6, color: '#557a38', mat: 'plain', y: 1.5 },
-          { type: 'dome', at: [-5, 108], r: 2.5, h: 2.3, color: '#4a6e32', mat: 'plain', y: 1.5 },
-          { type: 'dome', at: [2, 121], r: 2.7, h: 2.5, color: '#557a38', mat: 'plain', y: 1.5 },
-          { type: 'box', at: [2, 86], w: 11, d: 12, h: 3.2, color: '#cfd3d5', mat: 'glass' },
-          { type: 'box', at: [2, 112.5], w: 11, d: 12, h: 3.2, color: '#cfd3d5', mat: 'glass' },
+          { type: 'ledge', side: 'W', y: 7.2, every: 4.0, top: 12, d: 0.9, th: 0.08, color: '#eeede9' },
+          { type: 'colonnade', side: 'W', d: 1.2, h: 4.5, spacing: 7, colR: 0.35, color: '#d9d7d1', roof: false, beam: 0.05 },
+          ...[[-12, 78], [-6, 80], [-12, 92], [-5, 97], [-12, 106], [-5, 110], [-12, 120], [-5, 124], [-9, 86], [-9, 115]].map(([x, z], i) =>
+            ({ type: 'dome', at: [x, z], free: true, r: 2.6 + (i % 3) * 0.4, h: 2.8, y: 2.2, color: i % 2 ? '#4a6e32' : '#557a38', mat: 'plain' })),
+          { type: 'box', at: [4, 86], w: 9, d: 11, h: 4.5, color: '#e4e4e1', mat: 'seam' },
+          { type: 'box', at: [4, 112.5], w: 9, d: 11, h: 4.5, color: '#e4e4e1', mat: 'seam' },
         ] },
     ],
-    note: 'Footprint rebuilt from sat into bar (solar roof), N glass lantern, S block, W garden podium. ref: street views of the E face (brick strip windows with white blades on a stone base, metal top), N face (glass curtain wall over stone base), S face (brick + silver panels, café arcade), a terrace under the white roof slab. The W (Tech Green) side was NOT visible in any ref: the garden podium is a guess from the sat (trees, two small glass roofs). Replaces the old campus.js add-on (canopy + roof planters).',
+    note: 'Footprint rebuilt from sat into bar (solar roof), N glass lantern, S block, W garden podium. ref: street views of the E face (brick strip windows with white blades on a stone base, metal top), N face (glass curtain wall over stone base), S face (brick + silver panels, café arcade), a terrace under the white roof slab. Photogrammetry obliques (W, S): W wing = 2 brick strip floors over a columned recessed ground floor with a tree-planted roof garden; light monitors; S block with silver vertical screens and upswept white roof. Replaces the old campus.js add-on (canopy + roof planters).',
   },
 
   'Van Leer Building': {

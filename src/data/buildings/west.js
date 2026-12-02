@@ -259,6 +259,17 @@ function PALOMA(height, ground, note) {
   };
 }
 
+// low brick service/office buildings (1970s-90s): brown or red brick, small windows, flat light roof
+function serviceBrick(height, wall, note, extra = {}) {
+  return {
+    style: 'brick-modern', height, mat: 'brick', wall, trim: '#c2baa8', trimMat: 'concrete', base: wall, baseMat: 'brick', baseH: 0.3,
+    bay: 4.0, floorH: 4.0, winW: 1.0, winH: 2.0, sill: 0.9, mullX: 1, mullY: 2, frame: '#2e3236', glass: '#20272d',
+    band: 0, cornice: 0.35, lintel: 0, sillH: 0.06, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#d6d5cf' },
+    note, ...extra,
+  };
+}
+
 export default {
   'Caldwell Residence Hall': finHall(14.3, 'EW', { note: 'housing photo: fins on the long E/W sides, blank N/S ends with the name' }),
   'Folk Residence Hall': finHall(14.3, 'EW', { note: 'housing photo; same 1960s fin-wall type as Caldwell' }),
@@ -274,24 +285,26 @@ export default {
     ...NEO, wall: '#9a4934', floorH: 3.1, bay: 3.3, winW: 1.2, winH: 1.55, band: 0.28, baseH: 1.0,
     roof: { type: 'hip', mat: 'slate', color: '#5b5d60', pitch: 26, overhang: 0.3 },
     features: [
+      { type: 'gablet', at: [-544, -520], w: 9, h: 4, coping: true }, { type: 'gablet', at: [-544, -502], w: 9, h: 4, coping: true },
+      { type: 'gablet', at: [-484, -463], w: 9, h: 4, coping: true }, { type: 'gablet', at: [-484, -445], w: 9, h: 4, coping: true },
       // half-round bay stacks in buff brick with a parapet above the eaves (housing photos)
-      ...[[-562, -504], [-534, -504], [-516, -447], [-481, -447], [-451, -447]].map((at) => ({
-        type: 'tower', at, from: 'ground', w: 6, d: 6, h: 17.5, sides: 10, style: 'dorm', mat: 'brick', wall: '#b9a58a',
+      ...[[-578, -520], [-556, -520], [-532, -520], [-510, -520], [-578, -502], [-510, -502], [-532, -463], [-516, -463], [-500, -463], [-484, -463], [-468, -463], [-452, -463], [-436, -463], [-532, -445], [-436, -445]].map((at) => ({
+        type: 'tower', at, from: 'ground', w: 5, d: 5, h: 17.2, sides: 10, style: 'dorm', mat: 'brick', wall: '#b9a58a',
         trim: '#ddd6c4', band: 0.3, bay: 2, winW: 1.0, winH: 1.5, roof: { type: 'flat', h: 0.4, color: '#9d9a92' },
       })),
     ],
     note: 'housing photos (N and S buildings): orange brick with cast-stone bands, buff-brick half-round bay stacks, '
-      + 'hipped grey roofs; bay positions approximate (S fronts)',
+      + 'hipped grey roofs with a cross gable mid-bar; turret positions read off the satellite view',
   },
   'John Patrick Crecine Apartments': {
-    ...NEO, wall: '#a24d33', floorH: 3.1, roof: { type: 'flat', mat: 'membrane', color: '#a9a8a3' }, cornice: 0.6, trim: '#d9d2c0',
-    parapet: 0.9,
+    ...NEO, wall: '#a24d33', floorH: 3.1, cornice: 0.6, trim: '#d9d2c0',
+    roof: { type: 'hip', mat: 'slate', color: '#5f6164', pitch: 24, overhang: 0.3 },
     features: [
       // round corner tower with a copper (verdigris) drum cap over the entrance
-      { type: 'tower', at: [-640, -505], from: 'ground', w: 9, d: 9, h: 18, sides: 16, style: 'dorm', mat: 'brick', wall: '#a24d33',
+      { type: 'tower', at: [-617, -461], from: 'ground', w: 10, d: 10, h: 18, sides: 16, style: 'dorm', mat: 'brick', wall: '#a24d33',
         trim: '#d9d2c0', bay: 2.2, winW: 1.6, winH: 2.2, band: 0.3, roof: { type: 'dome', h: 1.6, color: '#6f9c94' } },
     ],
-    note: 'housing photo: brick + cast-stone, round glazed corner tower with a green copper cap; tower position approximate',
+    note: 'housing photo + satellite: brick + cast-stone, grey pitched roofs with light cross gables, round glazed tower with a green copper cap at the elbow of the two wings',
   },
   'Nelson-Shell Residence Hall': {
     ...NEO,
@@ -338,6 +351,89 @@ export default {
     note: 'housing photo: central gable with oculus over a white cast-stone bay window stack',
   },
   'Campus Recreation Center': CRC,
+  'West Village Dining Commons': {
+    style: 'curtain', height: 13.5, mat: 'panel', wall: '#c9cbc8', trim: '#f1f1ee', trimMat: 'panel', accent: '#8f5a3c',
+    frame: '#3a3f44', glass: '#41555f', reflect: 0.45, bay: 3.2, floorH: 4.4, groundH: 4.6, ground: 'storefront',
+    winW: 2.6, winH: 3.0, sill: 0.5, mullX: 2, mullY: 2, pierEvery: 4, pierW: 1.2, cornice: 0.2, parapet: 0.3,
+    roof: { type: 'flat', mat: 'membrane', color: '#e4e4e0' },
+    features: [
+      // the thin white roof plane that oversails the whole building, and the wrap-round floor slabs
+      { type: 'ledge', y: 13.6, top: 13.7, d: 3.6, th: 0.45, color: '#f2f2ef', mat: 'concrete' },
+      { type: 'ledge', y: 4.6, top: 9.2, every: 4.5, d: 2.4, th: 0.3, color: '#ecece8', mat: 'concrete' },
+      { type: 'colonnade', side: 'N', w: 26, d: 3.3, h: 13.5, spacing: 6.5, color: '#f2f2ef' },
+      { type: 'colonnade', side: 'E', w: 30, d: 3.3, h: 13.5, spacing: 6.5, color: '#f2f2ef' },
+      { type: 'entrance', side: 'N', t: 0.5, w: 5, h: 3.4 },
+    ],
+    note: 'street views N/E/W (2025): 3-storey glass and grey-panel hall, wrap-round floor slabs and a thin white roof '
+      + 'plane on slender white posts; satellite: two white flat-roofed blocks. Both footprints share this look; the '
+      + 'brick service side (W) is not modelled separately',
+  },
+  'Structural Engineering and Materials Research Lab': {
+    style: 'warehouse', height: 13, mat: 'ribbed', wall: '#d8cfaa', accent: '#ecebe4', trim: '#d0c79f', trimMat: 'ribbed',
+    frame: '#4a4a48', glass: '#3a4248', bay: 6, floorH: 13, groundH: 0, ground: 'blank', winW: 0.01, winH: 0.01,
+    base: '#9a968b', baseMat: 'concrete', baseH: 0.4, parapet: 0,
+    roof: { type: 'gable', mat: 'ribbed', color: '#b9bcbc', pitch: 6 },
+    features: [
+      // two-tone checker of beige and white panels, a big high-bay door on the W yard
+      { type: 'panel', side: 'W', t: 0.5, w: 7, y: 0, h: 7.5, color: '#2d2c2a' },
+      { type: 'panel', side: 'W', t: 0.2, w: 9, y: 3.5, h: 4.5, color: '#eceae2', mat: 'ribbed' },
+      { type: 'panel', side: 'W', t: 0.8, w: 9, y: 7.5, h: 4.5, color: '#eceae2', mat: 'ribbed' },
+      { type: 'panel', side: 'S', t: 0.3, w: 12, y: 3.5, h: 5, color: '#eceae2', mat: 'ribbed' },
+      { type: 'panel', side: 'S', t: 0.75, w: 12, y: 8, h: 4.5, color: '#eceae2', mat: 'ribbed' },
+    ],
+    note: 'street views S/SW/W 2025: tall beige-and-white corrugated high-bay shed with a large truck door and a lower '
+      + 'side shed; satellite: grey ribbed low-pitch roof',
+  },
+  'Advanced Wood Products Lab': {
+    style: 'warehouse', height: 8, mat: 'block', wall: '#e3ddcc', trim: '#d6cfbd', frame: '#5a5a58', glass: '#3c4548',
+    bay: 4, floorH: 8, ground: 'same', winW: 3.2, winH: 1.2, sill: 4.6, mullX: 3, parapet: 0.5,
+    roof: { type: 'flat', mat: 'membrane', color: '#e2ddd0' },
+    features: [{ type: 'panel', side: 'N', t: 0.3, w: 4.5, y: 0, h: 4.5, color: '#bdb8ac', mat: 'ribbed' }],
+    note: 'street views N/E 2025 + satellite: low cream block-and-metal industrial shed along the rail line, high strip '
+      + 'windows; map height 14.6 cut to 8 m',
+  },
+  'Instructional Center': {
+    style: 'midcentury', height: 10, mat: 'brick', wall: '#9d5039', trim: '#c9c1b0', frame: '#30343a', glass: '#33434c',
+    bay: 3.4, floorH: 4.6, winW: 2.8, winH: 2.2, sill: 0.9, mullX: 2, band: 0.3, cornice: 0.5, parapet: 0.8,
+    roof: { type: 'flat', mat: 'gravel', color: '#7d7f80' },
+    features: [{ type: 'box', at: [-439, 20], w: 9, d: 9, h: 2.5, color: '#8a8c8c' }],
+    note: 'satellite only (no street view captured): red-brick two-storey lecture block with a canted plan, grey roof '
+      + 'and a central roof plant box; wall detail assumed from neighbouring GT brick',
+  },
+  'Joseph B. Whitehead Student Health Center': {
+    style: 'curtain', height: 10, mat: 'brick', wall: '#9a4c37', trim: '#eeeeea', trimMat: 'panel', frame: '#9fa5aa',
+    glass: '#45616b', reflect: 0.55, bay: 2.2, floorH: 4.8, groundH: 5, ground: 'same', winW: 2.2, winH: 4.8, sill: 0,
+    mullX: 1, mullY: 2, cornice: 0.35, parapet: 0.2,
+    sides: {
+      E: { mat: 'panel', wall: '#c8ccce' },
+      N: { mat: 'panel', wall: '#c8ccce' },
+    },
+    roof: { type: 'flat', mat: 'membrane', color: '#a29a8e' },
+    features: [
+      { type: 'ledge', y: 10.1, top: 10.2, d: 1.6, th: 0.5, color: '#f0f0ed', mat: 'concrete' },
+      { type: 'fins', side: 'E', spacing: 1.4, d: 0.5, th: 0.12, color: '#dadcdd' },
+      { type: 'fins', side: 'N', spacing: 1.4, d: 0.5, th: 0.12, color: '#dadcdd' },
+      { type: 'entrance', side: 'E', t: 0.4, w: 4, h: 3.2, canopy: true },
+    ],
+    note: 'street views E/NE/S 2025: two-storey curtain wall with slim vertical fins wrapping a rounded NE end under a '
+      + 'thin white roof edge; brick and punched glass on the S/W; map height 15 cut to 10',
+  },
+  'Exhibition Hall': {
+    style: 'metal', height: 10, mat: 'panel', wall: '#c4c8cb', trim: '#c9cdd0', trimMat: 'panel', frame: '#2a2e32', glass: '#2d3c47',
+    bay: 3.0, floorH: 5.0, groundH: 4.6, ground: 'storefront', winW: 9, winH: 2.2, sill: 1.4, mullX: 3, mullY: 1, reflect: 0.6,
+    base: '#9c4936', baseMat: 'brick', baseH: 0.6, cornice: 0.3, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#dcdcd7' },
+    features: [
+      // the upper storey is wrapped in a screen of vertical aluminium fins
+      ...['N', 'S', 'E', 'W'].map((side) => ({ type: 'louvres', side, y: 4.8, h: 5.4, d: 0.7, every: 0.55, vertical: true, color: '#d0d3d6', frame: '#c2c6c9' })),
+      // three steel grain silos beside the S service yard
+      ...[-490.8, -483.9, -477.9].map((x) => ({ type: 'cylinder', on: 'ground', at: [x, 151], r: 2.8, h: 9, color: '#c9ccce', mat: 'ribbed' })),
+    ],
+    note: 'street views (S, W) 2025 + satellite: recessed glazed ground floor on slim columns under an upper storey '
+      + 'screened by vertical silver fins, red-brick service parts, three steel silos at the S yard',
+  },
+  'Walter H. Hopkins Building': serviceBrick(8, '#b28763', 'street views (N, E, S, W) 2025: plain buff-tan brick shed, almost windowless, flat dark roof; a lower brown hip-roofed annex at the SW is not modelled; map height 15.5 m cut to 8', { winW: 0.9, winH: 1.2, sill: 1.5, bay: 9, roof: { type: 'flat', mat: 'membrane', color: '#6b6966' } }),
+  'Business Services Building': serviceBrick(8, '#7d4a3a', 'street views (N, E) 2025: low brown-brick block with narrow vertical windows, loading yard on the E, white roof; map height 16 m cut to 8'),
   'Printing and Copying Services': {
     style: 'loft', height: 9.5, mat: 'brick', wall: '#8e4636', trim: '#b2a690', trimMat: 'concrete', base: '#8e4636', baseMat: 'brick', baseH: 0.3,
     bay: 4.2, floorH: 4.5, winW: 1.6, winH: 1.5, sill: 1.2, arch: 0, mullX: 2, mullY: 2, frame: '#2f3134', cornice: 0.3, parapet: 0.7,
@@ -363,8 +459,8 @@ export default {
     note: 'street views (N, W, NW) 2025: low tan block/stucco warehouse-like building with a red-painted brick '
       + 'wall topped with razor wire on the W, black roofs; map height 12 m cut to 8',
   },
-  'Paloma West Midtown (Building 1)': PALOMA(19.5, 'storefront', 'street view (E front) 2025: red brick with grey ribbed-metal bays, buff brick base, shops under a dark canopy, black balconies; ground + 5 storeys (map height 14 m too low)'),
-  'Paloma West Midtown (building 2)': PALOMA(17, 'same', 'no own street view: assumed same materials as building 1 (same 2010s complex), 5 storeys'),
+  'Paloma West Midtown (Building 1)': PALOMA(23, 'storefront', 'street views (E front, and from building 2) 2025: red brick with grey ribbed-metal bays, buff brick base, shops under a dark canopy, black balconies; ~7 storeys (map height 14 m too low)'),
+  'Paloma West Midtown (building 2)': { ...PALOMA(24, 'storefront', 'street views (N, S, W) 2025: 7-storey block, red brick wings and cream panel sections with stacked balconies over a buff brick base; pool courtyard'), accent: '#e2ddd2', pierEvery: 2, pierW: 3.6 },
   'Fuller E. Callaway Jr. Manufacturing Research Center': {
     style: 'midcentury', mat: 'brick', wall: '#7f4034', accent: '#7f4034', trim: '#d8d6cf', trimMat: 'concrete',
     base: '#7f4034', baseMat: 'brick', baseH: 0.4, bay: 3.6, floorH: 4.4, winW: 9, winH: 1.25, sill: 1.3, mullX: 3, mullY: 1,

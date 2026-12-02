@@ -36,12 +36,20 @@ export default {
       { at: KLAUS_ARC, style: 'curtain', mat: 'brick', wall: '#9a4a36', ground: 'blank', groundH: 5.0,
         floorH: 4.3, bay: 1.7, frame: '#e6e8e8', glass: '#56686c', reflect: 0.5, spandrel: 0, mullY: 2, parapet: 0.3 },
     ],
+    parts: [
+      // the inner wedge of labs rises a storey above the curved office bar (photogrammetry)
+      { ring: [6, -204, 28, -214, 44, -196, 50, -152, 20, -151, 6, -170], minHeight: 21.5, height: 25.5, style: 'curtain',
+        mat: 'panel', wall: '#d9dcdc', glass: '#56686c', frame: '#e6e8e8', spandrel: 1, accent: '#d9dcdc', roof: { type: 'flat', color: '#d6d6d4' } },
+      // glazed bridge west to the College of Computing
+      { box: { at: [-26, -164], w: 25, d: 4.5, yaw: 0 }, minHeight: 5.5, height: 10, style: 'curtain', glass: '#56686c', frame: '#d9dcdc',
+        spandrel: 0, parapet: 0.4, roofPlant: false, roof: { type: 'flat', color: '#c9cac8' } },
+    ],
     features: [
       { type: 'ledge', at: KLAUS_ARC, y: 5.6, d: 0.5, th: 1.0, color: '#e4ded2', mat: 'stone' },
       { type: 'ledge', at: KLAUS_ARC, y: 10.4, every: 1.4, top: 20.5, d: 1.0, th: 0.08, color: '#dde1e2' },
       { type: 'ledge', at: KLAUS_ARC, d: 4.5, th: 0.45, color: '#f1f1ee' },
     ],
-    note: 'refs: sat, street view of the curved E front (2020s). E front: brick ground storey, pale band, glass + louvres, white oversailing canopy.',
+    note: 'refs: sat, street views of the curved E front, photogrammetry (4 obliques + top). E front: brick ground storey, pale band, glass + louvres, white oversailing canopy; inner lab wedge a storey higher; glass bridge to CoC. Inner-wedge outline approximate.',
   },
 
   'Dalney Street Parking Deck': {
