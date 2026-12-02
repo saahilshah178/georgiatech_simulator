@@ -1,4 +1,5 @@
-// Traffic: signals, NPC cars, Stinger buses, Connector flow, parked cars, red-light enforcement, GTPD.
+// Traffic: signals, NPC cars, Connector flow, parked cars, red-light enforcement, GTPD.
+// (Stinger buses are added on top by traffic/buses.js through sim.addBusRoutes.)
 //
 // ── Public API (world.traffic) ──────────────────────────────────────────────────────────────
 //  signalState(edge, towardNodeIndex)  'green' | 'yellow' | 'red' | null for a road-graph edge
@@ -22,20 +23,12 @@ import { VehicleSim } from './vehicles.js';
 import { placeParkedCars } from './parked.js';
 import { Enforcement } from './police.js';
 
-// Stinger-style loops (world x,z waypoints; routed along the road graph)
-const BUS_ROUTES = [
-  { name: 'Red Route', buses: 2, waypoints: [[265, -136], [-119, -282], [-555, -46], [-254, 255], [37, 369], [256, 198]] },
-  { name: 'Tech Square', buses: 1, waypoints: [[713, -126], [565, -129], [547, -644], [678, -642]] }, // 5th St bridge, Williams, 10th, Spring
-  { name: 'North Ave / Techwood', buses: 1, waypoints: [[411, 487], [91, 483], [147, 197], [418, 198]] },
-];
-
 export function createTraffic(world) {
   if (!world.graph?.road?.edges?.length) return null;
   const net = new RoadNet(world.graph.road);
   const signals = new Signals(world, net);
   const sim = new VehicleSim(world, net, signals);
   const parked = placeParkedCars(world, sim);
-  sim.addBusRoutes(BUS_ROUTES);
   const police = new Enforcement(world, sim, signals);
   world.scene.add(signals.group, sim.group);
 
