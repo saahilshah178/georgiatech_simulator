@@ -19,6 +19,20 @@ const PALETTE = {
   stone: ['#d8d0c0', '#cfc7b6'],
   roofFlat: ['#8d8c88', '#99978f', '#84837f', '#a19f97', '#7e7d7a'],
   roofHouse: ['#5a5350', '#6a5b52', '#4f4c4b', '#6e625a', '#58514a'],
+  tan: ['#c4a983', '#bba07a', '#cdb491', '#b89c78'],
+  metal: ['#c9cdd1', '#bcc2c8', '#d4d7da'],
+  wood: ['#a9845d', '#9d7a54', '#b38d63'],
+};
+
+// baked facade material class (tools/build_campus.py) -> facade style + palette
+const WALL_CLASS = {
+  brick: [STYLE.BRICK, PALETTE.brick],
+  tan: [STYLE.BRICK, PALETTE.tan],
+  concrete: [STYLE.BRICK, PALETTE.concrete],
+  glass: [STYLE.GLASS, PALETTE.glass],
+  metal: [STYLE.GLASS, PALETTE.metal],
+  stone: [STYLE.BRICK, PALETTE.stone],
+  siding: [STYLE.BRICK, PALETTE.wood],
 };
 
 const CAMPUS_MODERN = /Klaus|Clough|Kendeda|Krone|Engineered Biosystems|Marcus Nanotechnology|CODA|Scheller|George Tower|Technology Square Research|Centergy|Student Center|Crosland|Price Gilbert|Ford Motor|Petit|Whitaker|Molecular|Carbon Neutral|Campus Recreation|McCamish|Zelnak|Dalney|High Performance Computing|Global Learning|Hotel/i;
@@ -57,6 +71,11 @@ export function classifyBuilding(b) {
   } else if (['garage', 'garages', 'shed', 'hut', 'kiosk', 'guardhouse', 'service', 'industrial'].includes(k)) {
     style = STYLE.BLANK;
     wall = wall || pick(PALETTE.concrete, seed);
+  } else if (WALL_CLASS[b.wallMaterial]) {
+    const [st, pal] = WALL_CLASS[b.wallMaterial];
+    const residential = k === 'dormitory' || k === 'apartments' || k === 'residential';
+    style = st === STYLE.BRICK && residential ? STYLE.DORM : st;
+    wall = wall || pick(pal, seed);
   } else if (b.height > 42 || ['office', 'hotel'].includes(k) && b.height > 22) {
     style = STYLE.GLASS;
     wall = wall || pick(PALETTE.glass, seed);
