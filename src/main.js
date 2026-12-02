@@ -14,6 +14,7 @@ import { buildGraphs } from './world/graph.js';
 import { createStreetSigns } from './world/signs.js';
 import { Sky } from './world/sky.js';
 import { createPost } from './world/post.js';
+import { loadResume } from './game/resume.js';
 import { Player } from './player/player.js';
 import { ChaseCamera } from './player/camera.js';
 import { registerModes } from './player/modes/index.js';
@@ -76,6 +77,10 @@ async function boot() {
     freeze: false, // debug: stop simulating + rendering (used by automated screenshots)
   };
 
+  // returning player: same spot, same time of day
+  world.resumed = loadResume(params, world.bounds);
+  if (world.resumed) world.time.hour = world.resumed.hour;
+
   const ground = createGroundMaterial(data, terrain, renderer, isMobile || params.has('lowres'));
   scene.add(terrain.buildMesh(ground.material));
   scene.add(terrain.buildApron(new THREE.MeshLambertMaterial({ color: '#8f9c7d', side: THREE.DoubleSide })));
@@ -114,7 +119,7 @@ async function boot() {
 
   // spawn on Tech Green facing the Campanile / Student Center
   const spawn = pickSpawn(world);
-  player.teleport(spawn.x, spawn.z, spawn.heading);
+  player.teleport(spawn.x, spawn.z, spawn.heading, spawn.y ?? null);
   player.setMode('walk');
 
   hud.setLoading(0.82, 'Releasing students');
@@ -224,6 +229,8 @@ async function boot() {
 function pickSpawn(world) {
   const p = world.params;
   if (p.has('x') && p.has('z')) return { x: parseFloat(p.get('x')), z: parseFloat(p.get('z')), heading: parseFloat(p.get('h') || '0') };
+  const r = world.resumed;
+  if (r) return { x: r.x, z: r.z, heading: r.h, y: world.collision.groundAt(r.x, r.z, r.y + 0.6) };
   const green = world.data.areas.find((a) => a.name === 'Tech Green');
   if (green) {
     let x = 0, z = 0;

@@ -17,6 +17,7 @@ import { EasterEggs } from './easter.js';
 import { Missions } from './missions.js';
 import { PhotoMode } from './photo.js';
 import { Progress } from './progress.js';
+import { SavedSpot } from './resume.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { TimeOfDay } from './timeofday.js';
 
@@ -42,6 +43,7 @@ class Game {
     this.transloc = new Transloc(world, this, this.hud);
     this.help = new HelpOverlay(world, this.hud);
     this.photoMode = new PhotoMode(world, this.hud, () => this._relock());
+    this.savedSpot = new SavedSpot(world, world.resumed);
     if (world.isMobile || world.params.has('touch')) this.touch = new TouchControls(world, this, this.hud);
 
     this.collectibles.onChange = (n, t) => this.hud.setCounts(n, t);
@@ -132,6 +134,7 @@ class Game {
   resetProgress() {
     this.progress.reset();
     this.collectibles.reset();
+    this.savedSpot.clear();
     bus.emit('toast', { text: 'Progress reset — fresh start, freshman', icon: '🔄' });
   }
 
@@ -361,5 +364,6 @@ class Game {
     this.missions.update(dt, world);
     this.easter.update(dt, world);
     this.help.update(dt);
+    this.savedSpot.update(dt);
   }
 }
