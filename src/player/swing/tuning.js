@@ -8,7 +8,7 @@ export const SWING = {
   center: 1.0, // body centre above the feet: the rope pulls on this point
   radius: 0.38,
   height: 1.7,
-  maxSpeed: 75,
+  maxSpeed: 80,
 
   // quadratic air drag: a = k v² (+ a stiffer term above `soft` so terminal velocity is ~60 m/s)
   drag: 0.0015,
@@ -32,7 +32,7 @@ export const SWING = {
 
   // swing control
   pump: 6, // tangential push while holding W (strongest at the bottom of the arc)
-  pumpCap: 38, // no pumping above this speed
+  pumpCap: 48, // no pumping above this speed
   brake: 6,
   steer: 7, // A/D side force while on a web
   releaseBoost: 4.2, // extra kick along velocity for a well-timed release
@@ -41,18 +41,25 @@ export const SWING = {
   // free fall control
   airSteer: 6,
   airPush: 3.5,
-  airPushCap: 14,
+  airPushCap: 18,
 
-  // glide (wingsuit-style): lift ∝ v², drag ∝ v²; equilibrium ≈ 24 m/s at ~16° down
-  glideLift: 0.032,
-  glideDrag: 0.009,
+  // glide (wingsuit-style, slow and floaty): cruise speed and sink rate, W dives, S flares
+  glideSpeed: 19,
+  glideSink: 2.4, // glide ratio ≈ 8
+  glideDiveSpeed: 30,
+  glideDiveSink: 8,
+  glideFlareSpeed: 10,
+  glideFlareSink: 0.9,
+  glideSettle: 2.6, // 1/s: how fast the sink rate settles (a fast fall swoops out in ~0.5 s)
+  glideAccel: 4,
+  glideDecel: 2.5,
+  glideTurn: 1.6, // rad/s of turn at full bank
   glideBank: 0.75,
 
   // ground
-  runSpeed: 7,
-  sprintSpeed: 11,
-  groundAccel: 32,
-  groundCoast: 9, // deceleration while carrying more speed than you are asking for
+  runSpeed: 10.5,
+  sprintSpeed: 18.5,
+  groundAccel: 42,
   tapJump: 1.6, // metres
   superJump: 14, // metres, fully charged
   chargeTime: 0.65,
@@ -65,6 +72,6 @@ export const SWING = {
 
   // web-zip
   zipRange: 110,
-  zipSpeed: 44,
-  zipAccel: 75,
+  zipSpeed: 60,
+  zipAccel: 100,
 };

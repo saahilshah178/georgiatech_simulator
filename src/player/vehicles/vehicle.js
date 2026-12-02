@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bus } from '../../core/events.js';
 import { input } from '../../core/input.js';
 import { clamp } from '../../core/math.js';
-import { Mode } from '../player.js';
+import { Mode, isSoftTarget } from '../player.js';
 
 export const G = 9.81;
 const _box = new THREE.Box3();
@@ -32,23 +32,50 @@ export class VehicleMode extends Mode {
     this._loop = { id: '', name: '', volume: 0, rate: 1 };
     this._stop = { id: '' };
     this._hud = { gauge: null, gaugeLabel: '', hint: '' };
+    this.ploughSpeed = 3; // m/s: faster than this, pedestrians are run over instead of blocking
+    this.runOverKeep = 0.94; // fraction of speed kept per pedestrian hit
+    this.jolt = 0; // 0..1, decays: a knock from running something over
+  }
+
+  ploughs(obj) {
+    return isSoftTarget(obj) && this.player.speed > this.ploughSpeed;
+  }
+
+  onRunOver(hit, impact) {
+    if (impact < 1) return;
+    const p = this.player;
+    const keep = 1 - (1 - this.runOverKeep) * Math.min(1, impact / 10);
+    p.vel.x *= keep;
+    p.vel.z *= keep;
+    this.v *= keep;
+    this.jolt = Math.min(1, this.jolt + 0.6);
+    this.world.cameraRig?.addShake(Math.min(0.35, impact * 0.02));
   }
 
   buildModel() {
     return null;
   }
 
-  enter() {
+  enter(prev, opts = {}) {
     const p = this.player;
     if (!this.model) this.model = this.buildModel();
     const root = this.model.root;
+    const resume = opts.resume && this.isParked();
+    if (resume) {
+      // climb back on where it was left (upright again if it was lying on its side)
+      p.pos.set(root.position.x, this.world.collision.groundAt(root.position.x, root.position.z, root.position.y + 0.5), root.position.z);
+      p.heading = root.rotation.y;
+      p.vel.set(0, 0, 0);
+      p.onGround = true;
+    }
     root.removeFromParent();
     p.tilt.add(root);
     root.position.set(0, 0, 0);
     root.rotation.set(0, 0, 0);
-    root.scale.setScalar(0.05);
-    this.pop = 0;
+    root.scale.setScalar(resume ? 1 : 0.05);
+    this.pop = resume ? 1 : 0;
     this.crashed = false;
+    this.jolt = 0;
     this.steer = 0;
     this.slope = 0;
     // keep whatever momentum the player had along the heading
@@ -64,6 +91,11 @@ export class VehicleMode extends Mode {
     this._loop.name = this.loopName;
     this._stop.id = this._loop.id;
     bus.emit('sfx', { name: 'click', volume: 0.6 });
+  }
+
+  /** True while the vehicle stands (or lies) in the world without its rider. */
+  isParked() {
+    return !!this.model && this.model.root.parent === this.world.scene;
   }
 
   exit() {

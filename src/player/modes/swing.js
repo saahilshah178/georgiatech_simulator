@@ -48,9 +48,9 @@ export class SwingMode extends Mode {
     this.icon = '🕸️';
     this.key = 'Digit5';
     this.radius = K.radius;
-    this.topSpeed = 45;
+    this.topSpeed = 60;
     this.tuning = K; // exposed for live tweaking from the console
-    this.camera = { dist: 7.5, height: 1.5, fov: 66, follow: 0.7, followVelocity: true, pitch: 0.22, fovSpeed: 0.5, maxFov: 98 };
+    this.camera = { dist: 7.5, height: 1.5, fov: 66, pitch: 0.22, fovSpeed: 0.5, maxFov: 98 };
 
     this.finder = new AnchorFinder(world);
     this.webs = new WebLines(world.scene);
@@ -94,6 +94,7 @@ export class SwingMode extends Mode {
     this.rollT = 0;
     this.rollDur = 1;
     this.landT = 0;
+    this.stopT = 0;
     this.charging = false;
     this.charge = 0;
     this.wallN = { x: 0, z: 1 };
@@ -473,6 +474,10 @@ export class SwingMode extends Mode {
     bus.emit('sfx', { name: 'jump', volume: 0.5 });
   }
 
+  /**
+   * Touch down: no slide. With no direction held the horizontal speed is gone within ~0.2 s
+   * (stepGround brakes hard while stopT runs); holding a direction you just start running.
+   */
   land() {
     const p = this.player;
     const v = p.vel;
@@ -484,12 +489,17 @@ export class SwingMode extends Mode {
     this.glide = false;
     this.dive = false;
     this.flipT = 0;
-    if (vy > 15 || vh > 16) {
-      // shoulder roll: no fall damage, keep most of the momentum
-      this.rollT = this.rollDur = 0.55;
-      v.x *= 0.85;
-      v.z *= 0.85;
-    } else if (vy > 6) this.landT = 0.28;
+    this.stopT = 0.3;
+    if (this.moveMag > 0.1) {
+      // keep running, at no more than running speed
+      const run = input.sprint ? K.sprintSpeed : K.runSpeed;
+      const along = Math.max(0, v.x * _dir.x + v.z * _dir.z);
+      const s = Math.min(run, Math.max(along, K.runSpeed * 0.6));
+      v.x = _dir.x * s;
+      v.z = _dir.z * s;
+    }
+    if (vy > 15 || vh > 16) this.rollT = this.rollDur = 0.4; // quick shoulder roll on the spot, no fall damage
+    else if (vy > 6) this.landT = 0.2;
     bus.emit('sfx', { name: 'land', volume: clamp(vy / 18, 0.25, 1) });
     if (vy > 20) this.world.cameraRig?.addShake(0.3);
   }
@@ -503,21 +513,26 @@ export class SwingMode extends Mode {
   stepGround(h) {
     const p = this.player;
     const v = p.vel;
-    const busy = this.rollT > 0 || this.charging || this.landT > 0.12;
-    const want = busy ? 0 : input.sprint ? K.sprintSpeed : K.runSpeed;
-    const tvx = _dir.x * want;
-    const tvz = _dir.z * want;
-    const vh = Math.hypot(v.x, v.z);
-    const dvx = tvx - v.x;
-    const dvz = tvz - v.z;
-    const dv = Math.hypot(dvx, dvz);
-    if (dv > 1e-4) {
-      // carry landing momentum: coast down gently when going faster than asked
-      let accel = vh > K.runSpeed + 0.5 && Math.hypot(tvx, tvz) < vh ? K.groundCoast : K.groundAccel;
-      if (this.rollT > 0) accel = 3;
-      const s = Math.min(dv, accel * h);
-      v.x += (dvx / dv) * s;
-      v.z += (dvz / dv) * s;
+    this.stopT = Math.max(0, this.stopT - h);
+    if (this.stopT > 0 && this.moveMag < 0.1) {
+      // just landed with nothing held: plant the feet
+      const f = Math.exp(-28 * h);
+      v.x *= f;
+      v.z *= f;
+      if (v.x * v.x + v.z * v.z < 0.09) v.x = v.z = 0;
+    } else {
+      const busy = this.rollT > 0 || this.charging || this.landT > 0.12;
+      const want = busy ? 0 : input.sprint ? K.sprintSpeed : K.runSpeed;
+      const tvx = _dir.x * want;
+      const tvz = _dir.z * want;
+      const dvx = tvx - v.x;
+      const dvz = tvz - v.z;
+      const dv = Math.hypot(dvx, dvz);
+      if (dv > 1e-4) {
+        const s = Math.min(dv, K.groundAccel * h);
+        v.x += (dvx / dv) * s;
+        v.z += (dvz / dv) * s;
+      }
     }
     const res = p.integrate(h, { gravity: K.gravity, stepUp: 0.5, snapDown: 0.45, radius: K.radius, height: K.height });
     if (res.hit && res.building) {
@@ -545,7 +560,7 @@ export class SwingMode extends Mode {
     v.y -= K.gravity * h;
     const s2 = v.lengthSq();
     let sp = Math.sqrt(s2);
-    if (this.glide) this.glideForces(h, sp);
+    if (this.glide) this.glideForces(h);
     else if (sp > 1e-4) {
       const k = this.dive ? K.drag * K.diveDrag : K.drag;
       const soft = this.dive ? K.diveSoft : K.dragSoft;
@@ -692,30 +707,44 @@ export class SwingMode extends Mode {
     }
   }
 
-  /** Wingsuit glide: lift ⟂ velocity (banked by A/D), drag along it, both ∝ v². W dives, S flares. */
-  glideForces(h, sp) {
-    if (sp < 0.5) return;
-    const v = this.player.vel;
-    const ux = v.x / sp, uy = v.y / sp, uz = v.z / sp;
-    // lift direction: world up with the velocity component removed
-    let lx = -uy * ux, ly = 1 - uy * uy, lz = -uy * uz;
-    const ll = Math.hypot(lx, ly, lz);
-    if (ll < 1e-3) return;
-    lx /= ll; ly /= ll; lz /= ll;
-    const vh = Math.hypot(ux, uz) || 1;
-    const sx = -uz / vh, sz = ux / vh; // right of travel
-    const cb = Math.cos(this.bank), sb = Math.sin(this.bank);
-    const pitch = this.ay; // W = nose down, S = flare
-    const cl = K.glideLift * (1 - 0.5 * pitch);
-    const cd = K.glideDrag * (1 + 0.3 * Math.abs(pitch)) + (pitch < 0 ? K.glideDrag * 0.8 * -pitch : 0);
-    const L = cl * sp * sp * h;
-    const D = Math.min(sp, cd * sp * sp * h);
-    v.x += (lx * cb + sx * sb) * L - ux * D;
-    v.y += ly * cb * L - uy * D;
-    v.z += (lz * cb + sz * sb) * L - uz * D;
-    // damp the phugoid (the slow up/down porpoising a v²-lift glider does) so the glide is steady
-    const vyEq = -sp * 0.28;
-    v.y += (vyEq - v.y) * Math.min(1, 0.6 * h);
+  /**
+   * Wingsuit glide, tuned for a slow, floaty descent: the suit carries you at ~K.glideSpeed while
+   * sinking ~K.glideSink (glide ratio about 8). A fast fall when F goes down is swooped out into
+   * forward speed. W dives (faster, steeper), S flares (slower, almost level; with speed to spare it
+   * climbs a little). A/D bank into a turn.
+   */
+  glideForces(h) {
+    const p = this.player;
+    const v = p.vel;
+    const dive = Math.max(0, this.ay);
+    const flare = Math.max(0, -this.ay);
+    let vt = K.glideSpeed + (K.glideDiveSpeed - K.glideSpeed) * dive - (K.glideSpeed - K.glideFlareSpeed) * flare;
+    let sink = K.glideSink + (K.glideDiveSink - K.glideSink) * dive - (K.glideSink - K.glideFlareSink) * flare;
+    let vh = Math.hypot(v.x, v.z);
+    if (flare > 0 && vh > K.glideFlareSpeed + 4) sink = -2.5 * flare; // trade spare speed for height
+    // the suit carries the weight (gravity was applied this step) and settles the sink rate
+    v.y += K.gravity * h;
+    const vy0 = v.y;
+    v.y += (-sink - v.y) * Math.min(1, K.glideSettle * h);
+    // falling faster than the glide sink: that vertical speed swoops into forward speed
+    const gained = v.y > vy0 ? (v.y - vy0) * 0.45 : 0;
+    let ux = p.forwardX;
+    let uz = p.forwardZ;
+    if (vh > 0.5) {
+      ux = v.x / vh;
+      uz = v.z / vh;
+    }
+    vh += gained;
+    if (!flare) vt = Math.max(vt, Math.min(vh, K.glideDiveSpeed + 6)); // a swoop's extra speed bleeds off slowly
+    const rate = vh < vt ? K.glideAccel : K.glideDecel * (1 + 2 * flare);
+    vh += clamp(vt - vh, -rate * h, rate * h);
+    if (v.y > 0 && vh > 1) vh = Math.max(1, vh - (K.gravity * v.y * h) / vh); // climbing costs speed
+    // bank: turn the track
+    const turn = this.bank * K.glideTurn * h;
+    const c = Math.cos(turn);
+    const sn = Math.sin(turn);
+    v.x = (ux * c - uz * sn) * vh;
+    v.z = (ux * sn + uz * c) * vh;
   }
 
   collideFlight(prevY) {
@@ -1055,27 +1084,16 @@ export class SwingMode extends Mode {
   updateCamera(dt, sp, bodyRoll) {
     const cam = this.camera;
     const st = this.state;
-    const high = this.alt > 35;
+    // only the distance breathes with speed; where the camera looks is the player's call
     if (st === 'ground') {
       cam.dist = 6.2;
       cam.height = 1.6;
-      cam.pitch = 0.25;
-      cam.follow = 0.45;
-      cam.followVelocity = false;
     } else if (st === 'wall') {
       cam.dist = 6.5;
       cam.height = 1.4;
-      cam.pitch = 0.12;
-      cam.follow = 0.25;
-      cam.followVelocity = false;
     } else {
-      const apex = st === 'air' && Math.abs(this.player.vel.y) < 4;
-      cam.dist = 5.8 + clamp(sp / 40, 0, 1) * 3 + (this.glide && high ? 1 : 0);
+      cam.dist = 5.8 + clamp(sp / 40, 0, 1) * 3 + (this.glide && this.alt > 35 ? 1 : 0);
       cam.height = 1.4;
-      // high up and gliding / hanging at the top of an arc: tip the view down over campus
-      cam.pitch = high && (this.glide || apex) ? 0.55 : 0.22;
-      cam.follow = 0.7;
-      cam.followVelocity = true;
     }
     const rig = this.world.cameraRig;
     if (rig) {

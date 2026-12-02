@@ -3,6 +3,8 @@ import { bus } from '../core/events.js';
 import { input } from '../core/input.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { Character } from './character.js';
+import { Rides } from './rides.js';
+import { resolveThin } from './vehicles/street.js';
 
 /**
  * Base class for a way of getting around (walk, scooter, bike, Wreck, web swing ...).
@@ -25,7 +27,18 @@ export class Mode {
     this.bodyHalfWidth = 0.35;
     this.bodyHalfLength = 0.35;
     this.topSpeed = 5; // m/s, for the HUD gauge
+    /** Offsets (m, along the heading) of the circles that touch moving obstacles; long vehicles use several. */
+    this.dynOffsets = DYN_CENTRE;
   }
+  /**
+   * True if this mode drives straight through `obj` (a pedestrian / NPC rider) instead of being
+   * stopped by it: the NPC is knocked flying and onRunOver() is called.
+   */
+  ploughs(obj) {
+    return false;
+  }
+  /** Ran through a pedestrian / NPC rider at `impact` m/s (closing speed). */
+  onRunOver(hit, impact) {}
   enter(prevMode, opts) {}
   exit(nextMode) {}
   update(dt) {}
@@ -44,7 +57,11 @@ export class Mode {
   }
 }
 
-const _res = { hit: false, nx: 0, nz: 0, impact: 0, landed: false, landSpeed: 0, building: null, circle: null };
+const DYN_CENTRE = [0];
+const _res = { hit: false, nx: 0, nz: 0, impact: 0, landed: false, landSpeed: 0, building: null, circle: null, smashed: null };
+const _thin = { hit: false, nx: 0, nz: 0, circle: null, smashed: null };
+/** Moving obstacles a vehicle runs through instead of stopping (crowd pedestrians / riders mark themselves `soft`). */
+export const isSoftTarget = (obj) => obj.soft === true;
 
 export class Player {
   constructor(world) {
@@ -76,6 +93,7 @@ export class Player {
     this.body = world.dynamics.add({ kind: 'player', x: 0, z: 0, y: 0, yaw: 0, hx: 0.35, hz: 0.35, height: 1.75, vx: 0, vz: 0, solid: false, ref: this });
 
     this.stats = { distance: 0, byMode: {}, topSpeed: 0, crashes: 0, redLights: 0, airTime: 0 };
+    this.rides = new Rides(this, world);
   }
 
   get forwardX() {
@@ -130,7 +148,10 @@ export class Player {
   /**
    * Move by vel*dt, collide with walls / thin obstacles, follow or fall to the ground.
    * opts: { gravity, stepUp, snapDown, radius, height, circles }
-   * Returns a shared result {hit, nx, nz, impact, landed, landSpeed, building, circle}.
+   *   circles: true (default) = thin obstacles are solid, false = ignored, or a function(circle) that
+   *   returns false for obstacles to smash through (reported once in res.smashed).
+   * Fast movement is split into sub-steps no longer than ~0.8 radius so nothing tunnels through walls.
+   * Returns a shared result {hit, nx, nz, impact, landed, landSpeed, building, circle, smashed}.
    */
   integrate(dt, opts = {}) {
     const col = this.world.collision;
@@ -139,6 +160,8 @@ export class Player {
     const snapDown = opts.snapDown ?? 0.4;
     const radius = opts.radius ?? this.mode?.radius ?? this.radius;
     const height = opts.height ?? this.height;
+    const filter = typeof opts.circles === 'function' ? opts.circles : null;
+    const circles = filter ? false : opts.circles !== false;
     const pos = this.pos;
     const vel = this.vel;
     const res = _res;
@@ -148,25 +171,18 @@ export class Player {
     res.landSpeed = 0;
     res.building = null;
     res.circle = null;
+    res.smashed = null;
 
-    pos.x += vel.x * dt;
-    pos.z += vel.z * dt;
-
-    const hit = col.resolveCircle(pos, radius, height, this.onGround ? stepUp : 0.15, opts.circles !== false);
-    if (hit.hit) {
-      const vn = vel.x * hit.nx + vel.z * hit.nz;
-      res.hit = true;
-      res.nx = hit.nx;
-      res.nz = hit.nz;
-      res.building = hit.building;
-      res.circle = hit.circle;
-      if (vn < 0) {
-        res.impact = -vn;
-        vel.x -= vn * hit.nx;
-        vel.z -= vn * hit.nz;
-      }
+    const travel = Math.hypot(vel.x, vel.z) * dt;
+    const n = Math.min(10, Math.max(1, Math.ceil(travel / (radius * 0.8))));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      pos.x += vel.x * h;
+      pos.z += vel.z * h;
+      const hit = col.resolveCircle(pos, radius, height, this.onGround ? stepUp : 0.15, circles);
+      if (hit.hit) this._contact(hit.nx, hit.nz, hit.building, hit.circle);
+      if (filter) this._filteredCircles(pos, radius, filter);
     }
-    // world edge
     this.clampToWorld();
 
     // vertical
@@ -194,6 +210,30 @@ export class Player {
       this.onGround = false;
     }
     return res;
+  }
+
+  /** Record a wall / obstacle contact in the integrate() result and remove the velocity into it. */
+  _contact(nx, nz, building, circle) {
+    const vel = this.vel;
+    const res = _res;
+    const vn = vel.x * nx + vel.z * nz;
+    res.hit = true;
+    res.nx = nx;
+    res.nz = nz;
+    res.building = building;
+    res.circle = circle;
+    if (vn < 0) {
+      if (-vn > res.impact) res.impact = -vn;
+      vel.x -= vn * nx;
+      vel.z -= vn * nz;
+    }
+  }
+
+  /** Thin obstacles with a filter: solid ones push out, the rest are smashed through (reported once). */
+  _filteredCircles(pos, radius, solid) {
+    const t = resolveThin(this.world.collision, pos, radius, solid, this.world.time.elapsed, _thin);
+    if (t.hit) this._contact(t.nx, t.nz, null, t.circle);
+    if (t.smashed) _res.smashed = t.smashed;
   }
 
   /** Keep the player inside the mapped area (also usable by modes that integrate on their own). */
@@ -243,25 +283,8 @@ export class Player {
     const px = this.pos.x, pz = this.pos.z;
     this.mode.update(dt);
 
-    // moving obstacles
-    const mode = this.mode;
-    const hits = this.world.dynamics.overlapCircle(this.pos.x, this.pos.z, mode.radius, this.pos.y, this.height, this.body);
-    for (let i = 0; i < hits.length; i++) {
-      const h = hits[i];
-      this.pos.x += h.nx * h.depth;
-      this.pos.z += h.nz * h.depth;
-      const rvx = this.vel.x - h.obj.vx;
-      const rvz = this.vel.z - h.obj.vz;
-      const vn = rvx * h.nx + rvz * h.nz;
-      const impact = vn < 0 ? -vn : 0;
-      if (vn < 0) {
-        this.vel.x -= vn * h.nx;
-        this.vel.z -= vn * h.nz;
-      }
-      bus.emit('player:bump', { hit: h, impact });
-      this.mode.onDynamicHit(h, impact);
-      if (this.mode !== mode) break;
-    }
+    this.collideDynamics();
+    this.rides.update(dt);
 
     this.speed = Math.hypot(this.vel.x, this.vel.z);
     this.airTime = this.onGround ? 0 : this.airTime + dt;
@@ -274,6 +297,41 @@ export class Player {
 
     this.character.update(dt);
     this.syncVisual();
+  }
+
+  /** Moving obstacles (traffic, NPCs): push out of solid ones, or plough through pedestrians in a vehicle. */
+  collideDynamics() {
+    const mode = this.mode;
+    const offs = mode.dynOffsets;
+    const dyn = this.world.dynamics;
+    for (let k = 0; k < offs.length; k++) {
+      const ox = Math.sin(this.heading) * offs[k];
+      const oz = Math.cos(this.heading) * offs[k];
+      const hits = dyn.overlapCircle(this.pos.x + ox, this.pos.z + oz, mode.radius, this.pos.y, this.height, this.body);
+      for (let i = 0; i < hits.length; i++) {
+        const h = hits[i];
+        const rvx = this.vel.x - h.obj.vx;
+        const rvz = this.vel.z - h.obj.vz;
+        const vn = rvx * h.nx + rvz * h.nz;
+        const impact = vn < 0 ? -vn : 0;
+        if (mode.ploughs(h.obj)) {
+          // straight through: the NPC goes flying (crowd reacts to player:bump), the vehicle barely slows
+          bus.emit('player:bump', { hit: h, impact });
+          mode.onRunOver(h, impact);
+          if (this.mode !== mode) return;
+          continue;
+        }
+        this.pos.x += h.nx * h.depth;
+        this.pos.z += h.nz * h.depth;
+        if (vn < 0) {
+          this.vel.x -= vn * h.nx;
+          this.vel.z -= vn * h.nz;
+        }
+        bus.emit('player:bump', { hit: h, impact });
+        mode.onDynamicHit(h, impact);
+        if (this.mode !== mode) return;
+      }
+    }
   }
 
   syncVisual() {
