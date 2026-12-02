@@ -266,8 +266,8 @@ export class Player {
   }
 
   update(dt) {
-    // mode hotkeys
-    if (!this.locked && input.enabled) {
+    // mode hotkeys (a mode may lock them, e.g. while riding a moving bus)
+    if (!this.locked && !this.mode?.lockModes && input.enabled) {
       for (const m of this.modeList) {
         if (m.selectable && m.key && input.pressed(m.key)) {
           this.setMode(m.name);
