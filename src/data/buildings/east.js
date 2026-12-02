@@ -1,7 +1,302 @@
 // Authored building looks: the "east" zone. Format: docs/BUILDINGS.md.
 // Key = the building's exact name in the map data, or '#<id>' for one footprint.
+//
+// East Campus: the 1920s-40s collegiate-gothic residence halls round Bobby Dodd Stadium (Harris,
+// Cloudman, Howell, Harrison, Brown, Smith; Glenn and Towers rebuilt 2017-19 in the same idiom),
+// the 1960s brick slabs (Field, Hanson, Hopkins, Perry, Matheson), Brittain Dining Hall, and the
+// fraternity / sorority houses along Techwood Drive, Fowler Street and Fifth Street.
+
+
+/** an axis-aligned rectangle as a part ring (world metres, +x east, +z south) */
+const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
+
+// ---------------------------------------------------------------- shared looks
+
+// 1920s-40s collegiate gothic dorms: orange-red brick, cast-stone window surrounds and quoins,
+// steep slate gables, 6-over-6 / casement windows in stone frames, stone plinth.
+const GOTHIC_DORM = {
+  style: 'collegiate', mat: 'brick', wall: '#93523c', trim: '#d4cbb5', trimMat: 'stone', base: '#b8b0a0', baseMat: 'stone', baseH: 0.9,
+  frame: '#ebe8de', glass: '#1f2a33', bay: 3.0, floorH: 3.2, winW: 1.15, winH: 1.65, sill: 0.9, arch: 0, mullX: 2, mullY: 3,
+  band: 0, cornice: 0.3, lintel: 0.28, sillH: 0.14, lit: 0.5, blinds: 0.5, parapet: 0,
+  roof: { type: 'gable', mat: 'slate', color: '#55575c', pitch: 45, overhang: 0.25 },
+};
+
+// 1960s brick slab dorms: flat roof, plain orange-red brick, small paired windows
+const SLAB_DORM = {
+  style: 'dorm', mat: 'brick', wall: '#9a5038', trim: '#c9c2b4', trimMat: 'concrete', base: '#b1aca2', baseMat: 'concrete', baseH: 0.8,
+  frame: '#3a3c3f', glass: '#1d262e', bay: 3.4, floorH: 3.0, winW: 1.5, winH: 1.3, sill: 1.0, mullX: 2, mullY: 1,
+  cornice: 0.35, lintel: 0, sillH: 0.06, lit: 0.5, blinds: 0.5, parapet: 0.4,
+  roof: { type: 'flat', mat: 'membrane', color: '#a9a7a1' },
+};
+
+// 1980s-90s Techwood houses (Hayes/Gray, Stein/Goldin): red brick, white trim, gabled shingle roof
+const HOUSE_DORM = {
+  style: 'greek', mat: 'brick', wall: '#8f4a39', trim: '#ece9e1', trimMat: 'plain', base: '#7e5a4d', baseMat: 'brick', baseH: 0.5,
+  frame: '#f0eee8', bay: 3.3, floorH: 3.0, winW: 1.0, winH: 1.55, sill: 0.85, mullX: 2, mullY: 3, shutters: 0, cornice: 0.3, lintel: 0.14,
+  lit: 0.5, roof: { type: 'gable', mat: 'shingle', color: '#55504c', pitch: 30, overhang: 0.4 },
+};
+
+// fraternity / sorority houses: start from the greek archetype
+const GREEK_BRICK = {
+  style: 'greek', mat: 'brick', wall: '#8b4d3d', trim: '#efece4', frame: '#f1efe8', accent: '#22302a', shutters: 1,
+  roof: { type: 'hip', mat: 'shingle', color: '#4f4c4a', pitch: 28, overhang: 0.5 },
+};
 
 export default {
+  // ============================================================ Brittain Dining Hall (1928, collegiate gothic)
+  // Long hall running N-S, its show front facing W onto the Brittain lawn: a ground-storey loggia of
+  // paired pointed arches, then five tall stone-mullioned windows each side of a square brick
+  // entrance tower (oriel over the door, paired lancets, open stone parapet). Slate gable roof with
+  // gable ends N and S; kitchen and service wing behind (E), lower and flat.
+  'Marion L. Brittain Dining Hall': {
+    ...GOTHIC_DORM,
+    hidden: true,
+    wall: '#7f3f30', trim: '#d9cfb8',
+    parts: [
+      // loggia storey under the W half of the hall
+      { ring: rect(469, 337, 489, 383), height: 4.6, ...GOTHIC_DORM, wall: '#7f3f30', trim: '#d9cfb8', bay: 2.9, floorH: 4.6,
+        ground: 'arcade', groundH: 4.6, winW: 1.6, winH: 3.2, sill: 0.6, arch: 1, mullX: 1, mullY: 1, baseH: 0.4, cornice: 0.35,
+        roof: { type: 'flat', mat: 'membrane', color: '#77736d' }, parapet: 0, roofPlant: false,
+        features: [
+          { type: 'tower', from: 'ground', at: [466.5, 360], w: 7.2, d: 5.8, yaw: 0, h: 26, mat: 'brick', wall: '#7f3f30', trim: '#d9cfb8',
+            bay: 3.0, floorH: 9.5, winW: 0.95, winH: 6.5, sill: 1.2, arch: 1, mullX: 2, mullY: 6, cornice: 0.6, band: 0.35, parapet: 1.3,
+            roof: { type: 'flat', color: '#6d6a66' } },
+          { type: 'entrance', at: [463, 360], w: 2.6, h: 3.2, surround: '#d9cfb8', surroundW: 0.6, frame: '#3a2c22', glass: '#1c1a18' },
+          { type: 'steps', at: [463, 360], w: 9, n: 4 },
+        ] },
+      // the hall proper
+      { ring: rect(469, 337, 489, 383), minHeight: 4.6, height: 12.5, ...GOTHIC_DORM, wall: '#7f3f30', trim: '#d9cfb8',
+        bay: 5.4, floorH: 7.9, winW: 2.6, winH: 5.6, sill: 0.9, arch: 0.12, mullX: 4, mullY: 4, baseH: 0, band: 0.3, cornice: 0.5, lintel: 0.3,
+        glass: '#2c3238', reflect: 0.35, roof: { type: 'hip', mat: 'slate', color: '#7d776f', pitch: 36 }, roofPlant: false },
+      // kitchen / service wing behind
+      { ring: [489, 338, 499, 338, 499, 353, 496, 353, 496, 374, 488, 374, 488, 381, 489, 381], height: 9, ...SLAB_DORM,
+        wall: '#7f3f30', trim: '#cfc6b2', frame: '#e8e4da', bay: 3.4, floorH: 4.4, winW: 1.4, winH: 2.2, roofPlant: true },
+    ],
+    note: 'ref: news.gatech.edu photo of the W front after the 2026 renovation. Loggia + hall split into two parts so the arcade and the tall windows can have different bays. Tower lancets and oriel approximated by tall arched windows. E side not in refs: service wing assumed.',
+  },
+  // ============================================================ Peters Parking Deck (1989)
+  // Long low deck dug into the slope between Fowler St and Techwood Dr. From the streets it shows
+  // two or three open tiers between plain buff precast spandrels; its roof carries the East Campus
+  // tennis courts (N) and basketball courts (S), green-blue acrylic, with a strip of rooftop parking
+  // between them and along the E edge.
+  'Peters Parking Deck': {
+    style: 'deck',
+    wall: '#b2ab9c', accent: '#a8a191', trim: '#bdb6a6', floorH: 3.0, bay: 9, winH: 1.7, sill: 1.15, pierW: 0.5, parapet: 1.2,
+    roof: { type: 'flat', mat: 'concrete', color: '#4a6a69', deck: false },
+    roofPlant: false,
+    features: [
+      // the parking strip between the two court blocks, and the light-pole fence round the courts
+      { type: 'box', at: [272, 90], w: 34, d: 20, h: 0.05, yaw: 17, color: '#8e8d89', mat: 'concrete' },
+    ],
+    note: 'ref: sat.jpg (courts on the roof, parking strip in the middle) and sv_04 from Fowler St (buff precast spandrels, open tiers). Low parapet fences round the courts only hinted.',
+  },
+
+  // ============================================================ Rich Computer Center (1955, additions 1970s-90s)
+  // The campus data centre: low, almost windowless orange-red brick boxes with big rounded brick
+  // corners (NW corner on Ferst/Atlantic, the curved walls of the entrance court), stepped down the
+  // slope, flat gravel roofs crowded with chillers. A few small windows and service doors only.
+  'Rich Computer Center Building': {
+    style: 'brick-modern',
+    mat: 'brick', wall: '#a0553d', trim: '#c9c0ae', base: '#a19a8c', baseH: 0.6, frame: '#3a3f44',
+    bay: 7.5, floorH: 4.4, winW: 1.6, winH: 1.0, sill: 2.2, mullX: 2, mullY: 1, cornice: 0.6, band: 0, lintel: 0, parapet: 0.9,
+    glass: '#1c242b', lit: 0.15, blinds: 0.1,
+    roof: { type: 'flat', mat: 'gravel', color: '#7d7a74' },
+    roofScreen: { setback: 6, h: 2.6, color: '#b7b4ad', mat: 'ribbed' },
+    note: 'ref: sv_01 (curved windowless brick corner from the N), sv_04 (long blank brick walls from the W), sat (gravel roofs, rooftop chillers). Footprint corners are faceted, not truly rounded.',
+  },
+
+  // ============================================================ Glenn and Towers (1947, rebuilt 2017-19)
+  // Twin five-storey halls either side of the green N of Brittain, each a long N-S spine with
+  // cross wings, in the East Campus idiom: orange-red brick, cast-stone window surrounds, string
+  // course over the ground floor, steep slate gables with stone copings on every wing end.
+  'William H. Glenn Residence Hall': {
+    ...GOTHIC_DORM,
+    hidden: true,
+    wall: '#9a5039', floorH: 3.2, winW: 1.25, winH: 1.75, mullX: 2, mullY: 3, band: 0, lintel: 0.3,
+    roof: { type: 'gable', mat: 'slate', color: '#5d5a58', pitch: 45, overhang: 0.2 },
+    parts: [
+      { ring: rect(452, 211, 464, 278), height: 16 },
+      { ring: rect(436, 223, 468, 235), height: 16 },
+      { ring: rect(438, 266, 450, 294), height: 16 },
+      { ring: rect(450, 266, 466, 273), height: 16, roof: { type: 'gable', mat: 'slate', color: '#5d5a58', pitch: 45, ridge: 'short' } },
+    ],
+    features: [],
+    note: 'ref: housing.gatech.edu photo (W gable end with name plate). Five storeys + slate gables checked against photo; wing roofs built as one gabled part per wing. Footprint from the map.',
+  },
+  'Donigan Dean Towers Residence Hall': {
+    ...GOTHIC_DORM,
+    hidden: true,
+    wall: '#9a5039', floorH: 3.2, winW: 1.25, winH: 1.75, mullX: 2, mullY: 3, band: 0, lintel: 0.3,
+    roof: { type: 'gable', mat: 'slate', color: '#5d5a58', pitch: 45, overhang: 0.2 },
+    parts: [
+      { ring: rect(498, 212, 510, 278), height: 16 },
+      { ring: rect(494, 224, 525, 236), height: 16 },
+      { ring: rect(511, 266, 523, 290), height: 16 },
+      { ring: rect(496, 266, 511, 273), height: 16, roof: { type: 'gable', mat: 'slate', color: '#5d5a58', pitch: 45, ridge: 'short' } },
+    ],
+    note: 'ref: housing.gatech.edu photo of the W entrance (stone door surround, five storeys). Mirror image of Glenn.',
+  },
+
+  // ============================================================ Wardlaw Center (south end zone, 1980s; 2016 refit)
+  // Office block forming the S end of Bobby Dodd Stadium, its N face the end-zone wall and its S face
+  // a long shallow curve on North Ave: red brick with white precast bands at every floor, wide
+  // punched windows in long rows, flat roof with the end-zone terrace and scoreboard behind.
+  'Wardlaw Center': {
+    style: 'brick-modern',
+    wall: '#a65a44', trim: '#e2ddd2', trimMat: 'concrete', base: '#cfc9bc', baseH: 1.2, frame: '#5a6066',
+    bay: 3.6, floorH: 4.0, winW: 2.5, winH: 1.8, sill: 0.95, mullX: 3, mullY: 1, band: 0.45, cornice: 0.8, sillH: 0.12, lintel: 0,
+    glass: '#24323c', reflect: 0.55,
+    roof: { type: 'flat', mat: 'membrane', color: '#c4c1ba' },
+    sides: { N: { mat: 'concrete', wall: '#c9c6bf', bay: 7, winW: 4.5, winH: 2.4, band: 0.3, frame: '#c8c8c4' } },
+    note: 'ref: sv_02 / sv_04 from North Ave (curved brick front, white bands, rows of wide windows), sv_03 (grey precast frame on the stadium side), sat (flat roof, curved S edge). The stadium itself is a separate landmark.',
+  },
+  'Glenn-Towers Connector': {
+    style: 'curtain',
+    height: 8, wall: '#9aa3a8', frame: '#e6e6e2', glass: '#334650', reflect: 0.55, bay: 1.6, floorH: 4.0, spandrel: 0, baseH: 0.4, base: '#8d8a84',
+    parapet: 0.3, roof: { type: 'flat', mat: 'sedum', color: '#6d6b55' }, roofPlant: false,
+    features: [{ type: 'ledge', y: 8.1, d: 1.2, th: 0.35, color: '#efefea' }],
+    note: 'ref: sv_01 from the N (two-storey glass box under a thin white roof edge), sat (planted roof, white frame). Brick wings either side belong to Glenn and Towers.',
+  },
+
+  // ============================================================ the 1920s-40s collegiate gothic halls
+  'Harris Residence Hall': {
+    ...GOTHIC_DORM,
+    wall: '#8c4a36', floorH: 3.25, roof: { type: 'hip', mat: 'slate', color: '#57585c', pitch: 52, rise: 5.5 },
+    features: [
+      { type: 'tower', from: 'ground', at: [442, 401], w: 5.2, d: 5.2, yaw: 0, h: 18.5, winW: 1.0, winH: 1.5, bay: 2.6, parapet: 1.0, cornice: 0.5 },
+      { type: 'gablet', side: 'S', t: 0.3, w: 7, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'S', t: 0.75, w: 7, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'N', t: 0.5, w: 7, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'W', t: 0.5, w: 7, h: 4.5, d: 5 },
+      { type: 'entrance', at: [443, 409], w: 2.0, h: 2.8, surround: true, surroundW: 0.5, frame: '#3a2c22' },
+    ],
+    note: 'ref: housing.gatech.edu photo: four storeys, cast-stone surrounds, steep gables and a square entrance tower in the re-entrant corner (position estimated). Gables approximated with gablets on a steep hipped roof.',
+  },
+  'Josiah Cloudman Residence Hall': {
+    ...GOTHIC_DORM,
+    wall: '#965039', floorH: 3.25, roof: { type: 'hip', mat: 'slate', color: '#57585c', pitch: 52, rise: 5.5 },
+    features: [
+      { type: 'tower', from: 'ground', at: [449, 319], w: 5, d: 5, yaw: 0, h: 17, winW: 1.3, winH: 2.0, bay: 2.5, parapet: 0.6, cornice: 0.4 },
+      { type: 'gablet', side: 'S', t: 0.35, w: 7, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'S', t: 0.8, w: 7, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'E', t: 0.3, w: 7, h: 4.5, d: 5 },
+      { type: 'gablet', side: 'W', t: 0.5, w: 7, h: 4.5, d: 5 },
+    ],
+    note: 'ref: housing.gatech.edu photo: four storeys, a gabled entrance bay rising above the eaves with oriel windows (approximated with a tower in the re-entrant corner), slate gables.',
+  },
+  'Clark Howell Residence Hall': {
+    ...GOTHIC_DORM,
+    wall: '#9a5139', floorH: 3.3, roof: { type: 'hip', mat: 'slate', color: '#5a5a5d', pitch: 50, rise: 5 },
+    features: [
+      { type: 'gablet', side: 'W', t: 0.35, w: 6, h: 4.2, d: 5 },
+      { type: 'gablet', side: 'W', t: 0.6, w: 6, h: 4.2, d: 5 },
+      { type: 'gablet', side: 'N', t: 0.5, w: 6, h: 4.2, d: 5 },
+      { type: 'gablet', side: 'S', t: 0.5, w: 6, h: 4.2, d: 5 },
+      { type: 'entrance', side: 'W', t: 0.47, w: 2.0, h: 2.8, surround: true, surroundW: 0.55, frame: '#3a2c22' },
+    ],
+    note: 'ref: housing.gatech.edu photo: three storeys, twin stone-coped gables flanking a pointed-arch stone doorway, bay window. Which wall the photo shows is estimated (W, onto the Brittain lawn).',
+  },
+  'Harrison Residence Hall': {
+    ...GOTHIC_DORM,
+    wall: '#9a5139', floorH: 3.3, roof: { type: 'hip', mat: 'slate', color: '#5a5a5d', pitch: 50, rise: 5 },
+    features: [
+      { type: 'gablet', side: 'W', t: 0.5, w: 7, h: 4.6, d: 5 },
+      { type: 'gablet', side: 'S', t: 0.5, w: 6, h: 4.2, d: 5 },
+      { type: 'gablet', side: 'E', t: 0.5, w: 6, h: 4.2, d: 5 },
+      { type: 'entrance', side: 'W', t: 0.5, w: 2.0, h: 2.8, surround: true, surroundW: 0.55, frame: '#3a2c22' },
+    ],
+    note: 'ref: housing.gatech.edu photo: three storeys + attic gable over a stone oriel / entrance bay. Wall the photo shows estimated.',
+  },
+  'Julis L. Brown Residence Hall': {
+    ...GOTHIC_DORM,
+    wall: '#8e4a37', floorH: 3.3, roof: { type: 'gable', mat: 'slate', color: '#56575b', pitch: 50 },
+    features: [
+      { type: 'gablet', side: 'E', t: 0.2, w: 6, h: 4.3, d: 5 },
+      { type: 'gablet', side: 'E', t: 0.6, w: 6, h: 4.3, d: 5 },
+      { type: 'gablet', side: 'W', t: 0.4, w: 6, h: 4.3, d: 5 },
+      { type: 'entrance', side: 'E', t: 0.42, w: 2.0, h: 2.8, surround: true, surroundW: 0.5, frame: '#3a2c22' },
+    ],
+    note: 'ref: housing.gatech.edu photo: three storeys, gabled bays rising through the eaves, stone surrounds, dark slate.',
+  },
+  'John M. Smith Residence Hall': {
+    ...GOTHIC_DORM,
+    wall: '#a0583f', floorH: 3.2, winW: 1.2, roof: { type: 'hip', mat: 'slate', color: '#4e5055', pitch: 55, rise: 4.5 },
+    features: [
+      { type: 'gablet', side: 'N', t: 0.5, w: 9, h: 6, d: 6 },
+      { type: 'gablet', side: 'S', t: 0.25, w: 4, h: 2.8, d: 4 },
+      { type: 'gablet', side: 'S', t: 0.5, w: 4, h: 2.8, d: 4 },
+      { type: 'gablet', side: 'S', t: 0.75, w: 4, h: 2.8, d: 4 },
+      { type: 'gablet', side: 'N', t: 0.2, w: 4, h: 2.8, d: 4 },
+      { type: 'gablet', side: 'N', t: 0.8, w: 4, h: 2.8, d: 4 },
+    ],
+    note: 'ref: gt renderings of the Smith/Howell pavilion show Smith behind: four brick storeys under a steep dark slate roof with a row of gabled dormers and a big central gable with an arched window (dormers approximated by small gablets).',
+  },
+
+  // ============================================================ 1960s brick slabs N of Glenn/Towers
+  'Floyd Field Residence Hall': {
+    ...SLAB_DORM,
+    sides: { N: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' }, S: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' } },
+    features: [{ type: 'canopy', side: 'S', t: 0.5, w: 6, d: 5, y: 3.2, posts: 2, color: '#e4e1da' }],
+    note: 'ref: housing.gatech.edu photo: plain orange-red brick slab, flat roof, blank end wall with a single vertical strip of stair windows, flat white entrance canopy.',
+  },
+  'Arthur Hanson Residence Hall': {
+    ...SLAB_DORM,
+    sides: { N: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' }, S: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' } },
+    features: [{ type: 'canopy', side: 'S', t: 0.3, w: 6, d: 5, y: 3.2, posts: 2, color: '#e4e1da' }],
+    note: 'ref: housing.gatech.edu photo: twin of Field.',
+  },
+  'Isaac Stiles Hopkins Residence Hall': {
+    ...SLAB_DORM,
+    bay: 4.3, floorH: 3.0, winW: 3.4, winH: 0.95, sill: 1.15, mullX: 4, mullY: 1, glass: '#15191d', frame: '#2a2a2a', reflect: 0.3,
+    features: [{ type: 'ledge', y: 2.3, every: 3.0, top: 14, d: 0.7, th: 0.2, color: '#8f4b35', mat: 'brick' }],
+    note: 'ref: housing.gatech.edu photo: five storeys of short dark window strips, each under a projecting brick hood; plain brick between. Hoods approximated by continuous ledges at each floor.',
+  },
+  'Perry Residence Hall': {
+    ...SLAB_DORM,
+    bay: 4.3, floorH: 3.0, winW: 3.4, winH: 0.95, sill: 1.15, mullX: 4, mullY: 1, glass: '#15191d', frame: '#2a2a2a', reflect: 0.3,
+    features: [{ type: 'ledge', y: 2.3, every: 3.0, top: 14, d: 0.7, th: 0.2, color: '#8f4b35', mat: 'brick' }],
+    note: 'ref: housing.gatech.edu photo: the same hooded window strips as Hopkins, with a vertical glazed stair slot.',
+  },
+  'Kenneth Gordon Matheson Residence Hall': {
+    ...SLAB_DORM,
+    bay: 4.3, floorH: 3.0, winW: 3.4, winH: 0.95, sill: 1.15, mullX: 4, mullY: 1, glass: '#15191d', frame: '#2a2a2a', reflect: 0.3,
+    features: [{ type: 'ledge', y: 2.3, every: 3.0, top: 14, d: 0.7, th: 0.2, color: '#8f4b35', mat: 'brick' }],
+    note: 'ref: housing.gatech.edu photo (from Techwood Dr): brick with recessed hooded window strips, broad entrance stair. Continues Perry to the W.',
+  },
+  'Hayes and Gray Houses': {
+    ...HOUSE_DORM,
+    roof: { type: 'hip', mat: 'shingle', color: '#55504c', pitch: 30, overhang: 0.4 },
+    features: [
+      { type: 'gablet', side: 'S', t: 0.25, w: 8, h: 3.5, d: 5, color: '#8f4a39' },
+      { type: 'gablet', side: 'S', t: 0.75, w: 8, h: 3.5, d: 5, color: '#8f4a39' },
+      { type: 'entrance', side: 'S', t: 0.25, w: 1.8, h: 2.4, frame: '#f0eee8', glass: '#2a3238' },
+      { type: 'entrance', side: 'S', t: 0.75, w: 1.8, h: 2.4, frame: '#f0eee8', glass: '#2a3238' },
+    ],
+    note: 'ref: housing.gatech.edu photos: three-storey red-brick houses, white trim, front gables with louvred vents over the doors, shingle roofs.',
+  },
+  'Jack C. Stein and Goldin Houses': {
+    ...HOUSE_DORM,
+    roof: { type: 'hip', mat: 'shingle', color: '#55504c', pitch: 30, overhang: 0.4 },
+    features: [
+      { type: 'gablet', side: 'N', t: 0.25, w: 8, h: 3.5, d: 5, color: '#8f4a39' },
+      { type: 'gablet', side: 'N', t: 0.75, w: 8, h: 3.5, d: 5, color: '#8f4a39' },
+    ],
+    note: 'ref: housing.gatech.edu photos: twin of Hayes/Gray.',
+  },
+  // ============================================================ Greek and religious houses
+  'Alpha Delta Chi': {
+    style: 'house', height: 6.6, mat: 'siding', wall: '#4b5a70', trim: '#f2f0ea', frame: '#f2f0ea', base: '#6d6259', accent: '#2a2f38', shutters: 0,
+    floorH: 3.0, bay: 3.2, winW: 1.0, winH: 1.5,
+    roof: { type: 'gable', mat: 'shingle', color: '#3d3e42', pitch: 38, overhang: 0.4 },
+    features: [{ type: 'colonnade', side: 'E', w: 9, d: 2.2, h: 2.7, spacing: 2.2, colR: 0.12, square: true, color: '#f2f0ea', roofColor: '#3d3e42' }],
+    note: 'ref: sv_03/sv_04: slate-blue clapboard house, white trim and porch rail, dark shingle gable roof. Footprint rotated 45 deg; porch side estimated.',
+  },
+  'Paul H. Heffernan Architecture Archive House': {
+    style: 'greek', height: 6.2, wall: '#8a4636', shutters: 0, floorH: 3.0, winW: 1.5, winH: 1.4, mullX: 3, mullY: 2,
+    roof: { type: 'hip', mat: 'shingle', color: '#6a6966', pitch: 24, overhang: 0.7 },
+    sides: { N: { winW: 2.6, winH: 2.2, sill: 0.4, mullX: 4, mullY: 2, bay: 2.8, frame: '#f2f0ea' } },
+    note: 'ref: sv_01 (glazed porch under a hipped roof on 5th St), sv_03 (brick split-level behind, wooden deck). Glass porch approximated by big N windows.',
+  },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */
