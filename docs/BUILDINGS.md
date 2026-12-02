@@ -152,7 +152,11 @@ you do not need to author basements.
 | `bands` | straight horizontal blades | `w`, `d`, `th`, `every`, `y`, `top` |
 | `awning` | sloped fabric awning | `w`, `d`, `y`, `drop`, `color` |
 | `steps` | flight of steps down from the floor line | `w`, `n` |
-| `gablet` | wall gable rising above the eaves | `w`, `h`, `d` |
+| `gablet` | wall gable rising above the eaves | `w`, `h`, `d`, `coping` (true or a colour: stone coping along the rakes), `copingW`, `finial` |
+| `bay` | bay window with the building's own windows: from the ground, or an oriel on a corbel when `y` > 0 | `w`, `d` (projection), `y`, `h` (default: to the eaves), `cant` (how far the corners are cut back) or `square: true`, `windows` (lights in the front face), `roof: { h, color, mat }` for a little hipped top, any facade field |
+| `portal` | projecting porch with an arched opening | `w`, `h`, `d`, `open` (opening width), `arch` (1 round .. 0 square), `spring` (height the arch starts at), `gable` (true or its rise), `color`, `mat`, `trim`, `door: false` |
+| `louvres` | framed screen of blades standing off a wall: sunscreens, plant screens | `w`, `y`, `h`, `d` (stand-off), `every`, `blade`, `vertical: true`, `mullion`, `color`, `frame` |
+| `panel` | flat rectangle on a wall: a dark recessed slot, a coloured panel, a big glazed opening, a loading door | `w`, `y`, `h`, `d`, `color`, `mat` (`'glass'` for glazing), `frame` (true or a colour), `mullX`, `mullY` |
 | `tower` | a block with its own windows and roof. Stands on the roof at `at`, or `from: 'ground'` | `at`, `w`, `d`, `h`, `yaw`, `sides` (>4 = polygonal), `style`, any facade field, `roof: { type: 'flat'|'pyramid'|'dome', h, color, mat }` |
 | `box`, `cylinder`, `dome`, `spire` | plain solids on the roof (`on: 'ground'` for the floor line) | `at`, `w`/`d`/`h` or `r`/`h`, `y`, `yaw`, `color`, `mat` (`'glass'` for a glass box) |
 | `chimney` | chimney through a pitched roof | `at`, `w`, `d`, `h` |

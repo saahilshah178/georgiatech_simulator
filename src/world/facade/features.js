@@ -103,7 +103,7 @@ export function buildFeatures(cb, b, f, ctx) {
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
 }
 
-const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge };
+const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel };
 
 // ---- classical portico: steps, a row of columns, entablature, optional pediment
 function portico(cb, b, f, ft, { yFloor }) {
@@ -408,7 +408,189 @@ function gablet(cb, b, f, ft, { yEave }) {
   const wallC = col(ft.color || f.wall);
   // sits flush with the wall and runs back into the roof
   const cx = a.x - a.nx * (d / 2 - 0.05), cz = a.z - a.nz * (d / 2 - 0.05);
-  prismGable(cb, cx, yEave + (ft.y ?? 0), cz, w, d, rise, a, wallC, col(ft.roofColor || f.roof.color || '#555'), materialIndex(f.mat));
+  const y = yEave + (ft.y ?? 0);
+  prismGable(cb, cx, y, cz, w, d, rise, a, wallC, col(ft.roofColor || f.roof.color || '#555'), materialIndex(f.mat));
+  if (ft.coping) {
+    // a stone coping along both rakes, standing a little proud of the gable wall and the roof
+    const cc = col(ft.coping === true ? f.trim : ft.coping);
+    const cw = ft.copingW ?? 0.3;
+    const stone = materialIndex('stone');
+    const u1 = d / 2 + 0.1, u0 = d / 2 - 0.35;
+    const P = (s, u, v) => [cx + a.tx * s + a.nx * u, y + v, cz + a.tz * s + a.nz * u];
+    for (const sg of [-1, 1]) {
+      const fx = sg * (w / 2 + cw * 0.4);
+      both(cb, P(fx, u1, -0.05), P(0, u1, rise), P(0, u1, rise + cw), P(fx, u1, cw - 0.05), cc, stone);
+      both(cb, P(fx, u1, cw - 0.05), P(0, u1, rise + cw), P(0, u0, rise + cw), P(fx, u0, cw - 0.05), cc, stone);
+      // kneeler block at the foot
+      cb.box(cx + a.tx * fx + a.nx * (d / 2 - 0.12), y - 0.1, cz + a.tz * fx + a.nz * (d / 2 - 0.12), cw * 1.6, cw * 1.3, 0.5, cc, stone, a.yaw);
+    }
+    if (ft.finial) cb.box(cx + a.nx * (d / 2 - 0.12), y + rise + cw, cz + a.nz * (d / 2 - 0.12), 0.3, ft.finial === true ? 0.7 : ft.finial, 0.3, cc, stone, a.yaw);
+  }
+}
+
+// ---- a flat panel on a wall: a recessed dark slot, a coloured or glazed panel, a loading door
+function panel(cb, b, f, ft, { yFloor, H }) {
+  const a = anchor(b, ft);
+  const y = ft.y ?? 0;
+  const w = ft.w ?? 1, h = ft.h ?? Math.max(1, H - y);
+  const d = ft.d ?? 0.08;
+  const glass = ft.mat === 'glass';
+  const x = a.x + a.nx * d * 0.5, z = a.z + a.nz * d * 0.5;
+  cb.box(x, yFloor + y, z, w, h, d, col(ft.color || (glass ? f.glass : '#1b1e21')), glass ? 0 : materialIndex(ft.mat || 'plain'), a.yaw, glass ? KIND.GLASS : KIND.SOLID, glass ? ft.reflect ?? 0.6 : 0);
+  if (ft.frame) {
+    const fc = col(ft.frame === true ? f.frame : ft.frame);
+    const fw = ft.frameW ?? 0.12;
+    const plain = materialIndex('plain');
+    for (const sg of [-1, 1]) cb.box(x + a.tx * sg * (w / 2 + fw / 2), yFloor + y, z + a.tz * sg * (w / 2 + fw / 2), fw, h, d + 0.06, fc, plain, a.yaw);
+    cb.box(x, yFloor + y + h, z, w + 2 * fw, fw, d + 0.06, fc, plain, a.yaw);
+    // glazing bars
+    if (ft.mullX > 1) for (let i = 1; i < ft.mullX; i++) cb.box(x + a.tx * (i / ft.mullX - 0.5) * w, yFloor + y, z + a.tz * (i / ft.mullX - 0.5) * w, fw * 0.6, h, d + 0.04, fc, plain, a.yaw);
+    if (ft.mullY > 1) for (let i = 1; i < ft.mullY; i++) cb.box(x, yFloor + y + (i / ft.mullY) * h, z, w, fw * 0.6, d + 0.04, fc, plain, a.yaw);
+  }
+}
+
+// ---- a framed screen of louvre blades standing off a wall (sunscreens, plant screens)
+function louvres(cb, b, f, ft, { yFloor, H }) {
+  const a = anchor(b, ft);
+  const y = ft.y ?? 0;
+  const w = ft.w ?? a.len, h = ft.h ?? Math.max(1, H - y);
+  const off = ft.d ?? 0.5;
+  const blade = ft.blade ?? 0.24, th = ft.th ?? 0.05;
+  const c = col(ft.color || f.trim), fc = col(ft.frame || ft.color || f.trim);
+  const layer = materialIndex(ft.mat || 'plain');
+  const cx = a.x + a.nx * off, cz = a.z + a.nz * off;
+  if (ft.vertical) {
+    const every = Math.max(ft.every ?? 0.45, w / 220);
+    const n = Math.max(2, Math.round(w / every) + 1);
+    for (let i = 0; i < n; i++) {
+      const t = (i / (n - 1) - 0.5) * w;
+      cb.box(cx + a.tx * t, yFloor + y, cz + a.tz * t, th, h, blade, c, layer, a.yaw);
+    }
+  } else {
+    const every = Math.max(ft.every ?? 0.4, h / 220);
+    for (let v = every / 2; v < h; v += every) cb.box(cx, yFloor + y + v, cz, w, th, blade, c, layer, a.yaw);
+  }
+  // frame, mullions and the brackets that hold it off the wall
+  const fw = ft.frameW ?? 0.14;
+  for (const sg of [-1, 1]) cb.box(cx + a.tx * sg * (w / 2 + fw / 2), yFloor + y - fw, cz + a.tz * sg * (w / 2 + fw / 2), fw, h + 2 * fw, blade + 0.08, fc, layer, a.yaw);
+  cb.box(cx, yFloor + y + h, cz, w, fw, blade + 0.08, fc, layer, a.yaw);
+  cb.box(cx, yFloor + y - fw, cz, w, fw, blade + 0.08, fc, layer, a.yaw);
+  const mull = ft.mullion ?? (ft.vertical ? 0 : 3);
+  if (mull > 0) {
+    const n = Math.max(1, Math.round(w / mull));
+    for (let i = 1; i < n; i++) cb.box(cx + a.tx * (i / n - 0.5) * w, yFloor + y, cz + a.tz * (i / n - 0.5) * w, fw * 0.7, h, blade + 0.05, fc, layer, a.yaw);
+  }
+  if (off > blade) for (const sg of [-1, 1]) for (const v of [0.08, 0.92]) cb.box(a.x + a.nx * off * 0.5 + a.tx * sg * (w / 2), yFloor + y + h * v, a.z + a.nz * off * 0.5 + a.tz * sg * (w / 2), fw * 0.6, fw * 0.6, off, fc, layer, a.yaw);
+}
+
+// ---- a bay window (from the ground) or an oriel (hung off the wall), with the building's windows
+function bay(cb, b, f, ft, { yFloor, H, table }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 3.2, d = ft.d ?? 1.2;
+  const cant = ft.square ? 0 : Math.min(ft.cant ?? w * 0.26, w * 0.45);
+  const y = ft.y ?? 0;
+  const yb = y > 0 ? yFloor + y : Math.min(yFloor, b.groundMin) - 0.6;
+  const yt = yFloor + (ft.h !== undefined ? y + ft.h : H);
+  const P = (s, u) => [a.x + a.tx * s + a.nx * u, a.z + a.tz * s + a.nz * u];
+  const pts = [P(-w / 2, -0.05), P(-w / 2 + cant, d), P(w / 2 - cant, d), P(w / 2, -0.05)];
+  const front = w - 2 * cant;
+  const style = ft.style && STYLES[ft.style] ? STYLES[ft.style] : null;
+  const tf = { ...FACADE_DEFAULTS, ...f, ...(style || {}), ...ft };
+  tf.bay = ft.bay ?? front / (ft.windows ?? 1);
+  tf.winW = Math.min(ft.winW ?? tf.winW, tf.bay - 0.3);
+  tf.pierEvery = 0;
+  tf.cornice = 0;
+  const wallC = col(tf.wall);
+  const row = table.row(tf);
+  for (let i = 0; i < 3; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.05) continue;
+    // outward normal: away from the middle of the wall-side edge
+    let nx = (bz - az) / len, nz = -(bx - ax) / len;
+    if (nx * ((ax + bx) / 2 - a.x) + nz * ((az + bz) / 2 - a.z) < 0) { nx = -nx; nz = -nz; }
+    // a canted side gets one narrow light
+    const sideRow = len < tf.bay * 0.8 ? table.row({ ...tf, bay: len, winW: Math.min(tf.winW, len - 0.45), group: 1 }) : row;
+    cb.g = y > 0 ? 0 : b.groundMin - yFloor;
+    const i0 = cb.vert(ax, yb, az, nx, 0, nz, wallC, 0, yb - yFloor, KIND.FACADE, sideRow, len, H);
+    const i1 = cb.vert(bx, yb, bz, nx, 0, nz, wallC, len, yb - yFloor, KIND.FACADE, sideRow, len, H);
+    const i2 = cb.vert(bx, yt, bz, nx, 0, nz, wallC, len, yt - yFloor, KIND.FACADE, sideRow, len, H);
+    const i3 = cb.vert(ax, yt, az, nx, 0, nz, wallC, 0, yt - yFloor, KIND.FACADE, sideRow, len, H);
+    cb.idx.push(i0, i1, i2, i0, i2, i3, i0, i2, i1, i0, i3, i2);
+  }
+  cb.g = 0;
+  const ring = pts.flat();
+  const trimC = col(ft.trim || f.trim);
+  const stone = materialIndex(f.trimMat || 'stone');
+  // head: a small cornice slab, then a flat lead top or a little hipped roof back to the wall
+  const slab = offsetRing(ring, 0.12);
+  cb.prism(Array.from(slab), yt - 0.02, yt + 0.16, trimC, stone);
+  const r = ft.roof;
+  if (r) {
+    const rise = r.h ?? r.rise ?? Math.max(0.6, d * 0.7);
+    const rc = col(r.color || f.roof.color || '#555'), rl = materialIndex(r.mat || 'slate');
+    const top = yt + 0.16;
+    const A = (i) => [pts[i][0], top, pts[i][1]];
+    const L = [...P(-front / 2, 0)], R = [...P(front / 2, 0)];
+    const AL = [L[0], top + rise, L[1]], AR = [R[0], top + rise, R[1]];
+    both(cb, A(0), A(1), AL, AL, rc, rl, KIND.ROOF);
+    both(cb, A(1), A(2), AR, AL, rc, rl, KIND.ROOF);
+    both(cb, A(2), A(3), AR, AR, rc, rl, KIND.ROOF);
+  }
+  if (y > 0) {
+    // an oriel: closed underneath, on a corbel
+    cb.cap(ring, [], yb, trimC, stone, false, KIND.SOLID);
+    const [mx, mz] = P(0, d * 0.32);
+    cb.box(mx, yb - 0.3, mz, w * 0.72, 0.3, d * 0.64, trimC, stone, a.yaw);
+    cb.box(mx - a.nx * d * 0.12, yb - 0.6, mz - a.nz * d * 0.12, w * 0.44, 0.3, d * 0.4, trimC, stone, a.yaw);
+  }
+}
+
+// ---- a projecting porch with an arched (or square) opening, flat or gabled on top
+function portal(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 5, h = ft.h ?? 5, d = ft.d ?? 1.6;
+  const open = Math.min(ft.open ?? w * 0.56, w - 0.6);
+  const arch = ft.arch ?? 1;
+  const spring = ft.spring ?? Math.max(1.6, Math.min(2.7, h - (open / 2) * arch - 0.6));
+  const c = col(ft.color || f.wall);
+  const layer = materialIndex(ft.mat || f.mat);
+  const trimC = col(ft.trim || f.trim);
+  const stone = materialIndex('stone');
+  const y0 = yFloor + (ft.y ?? 0);
+  const yb = Math.min(y0, b.groundMin) - 0.5;
+  const P = (s, u, v) => [a.x + a.tx * s + a.nx * u, y0 + v, a.z + a.tz * s + a.nz * u];
+  const pw = (w - open) / 2;
+  for (const sg of [-1, 1]) {
+    const s0 = sg * (open / 2 + pw / 2);
+    cb.box(a.x + a.tx * s0 + a.nx * d / 2, yb, a.z + a.tz * s0 + a.nz * d / 2, pw, y0 + h - yb, d, c, layer, a.yaw);
+    // impost block where the arch springs
+    cb.box(a.x + a.tx * sg * (open / 2 + 0.12) + a.nx * d / 2, y0 + spring - 0.2, a.z + a.tz * sg * (open / 2 + 0.12) + a.nz * d / 2, 0.36, 0.2, d + 0.12, trimC, stone, a.yaw);
+  }
+  const top = h - 0.02;
+  const ya = (s) => Math.min(top - 0.25, spring + arch * Math.sqrt(Math.max(0, (open / 2) ** 2 - s * s)));
+  const n = arch > 0.05 ? 14 : 1;
+  const aw = ft.archW ?? 0.32;
+  for (let k = 0; k < n; k++) {
+    const s0 = -open / 2 + (k / n) * open, s1 = -open / 2 + ((k + 1) / n) * open;
+    const v0 = ya(s0), v1 = ya(s1);
+    both(cb, P(s0, d, v0), P(s1, d, v1), P(s1, d, top), P(s0, d, top), c, layer); // spandrel, front
+    both(cb, P(s0, 0, v0), P(s1, 0, v1), P(s1, d, v1), P(s0, d, v0), c, layer); // soffit
+    // the arch ring, a little proud of the face
+    both(cb, P(s0, d + 0.04, v0), P(s1, d + 0.04, v1), P(s1, d + 0.04, Math.min(top, v1 + aw)), P(s0, d + 0.04, Math.min(top, v0 + aw)), trimC, stone);
+  }
+  if (ft.gable) {
+    const rise = ft.gable === true ? w * 0.3 : ft.gable;
+    cb.box(a.x + a.nx * d / 2, y0 + h - 0.16, a.z + a.nz * d / 2, w + 0.34, 0.16, d + 0.26, trimC, stone, a.yaw);
+    prismGable(cb, a.x + a.nx * d / 2, y0 + h, a.z + a.nz * d / 2, w + 0.3, d + 0.2, rise, a, c, col(ft.roofColor || f.roof.color || '#555'), layer);
+  } else {
+    cb.box(a.x + a.nx * d / 2, y0 + h, a.z + a.nz * d / 2, w + 0.3, 0.28, d + 0.24, trimC, stone, a.yaw);
+  }
+  if (ft.door !== false) {
+    // the doorway in shadow behind the arch
+    const dh = Math.min(spring + arch * open * 0.3, h - 0.6);
+    cb.box(a.x + a.nx * 0.07, y0, a.z + a.nz * 0.07, open * 0.86, dh, 0.06, col(ft.glass || '#20262b'), 0, a.yaw, KIND.GLASS, 0.5);
+  }
 }
 
 // ---- roof-top screen wall hiding plant, set back from the edge
