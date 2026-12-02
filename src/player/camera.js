@@ -1,26 +1,50 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.js';
 import { input } from '../core/input.js';
+import { bus } from '../core/events.js';
 
-// Third-person chase camera. Mouse orbits; when the mouse is idle it eases back behind the player.
-// Each player mode supplies a profile: { dist, height, fov, follow (0..1 auto-align strength), pitch }.
+// Player camera: third-person orbit or first person (V). The mouse / trackpad owns the view: yaw is
+// free all the way round, pitch goes from looking up past the player to straight down, and nothing
+// re-centres it unless the player opts in (settings.autoCenter, vehicles only, after a few idle
+// seconds). The view direction always comes from yaw / pitch, so looking up from a low camera works.
+//
+// A mode's `camera` profile: { dist, height, fov, pitch, fovSpeed, maxFov, eye: {y, z}, vehicle, firstPerson }
+//   pitch      the angle auto-centre eases back to
+//   eye        first-person eye offset in the player's local frame (default y 1.62, z 0.1; rides may add x)
+//   vehicle    true for rides: auto-centre may apply, and in first person the view turns with the ride
+//   firstPerson false = this mode always uses the third-person view (e.g. tumbling)
 
-const DEFAULT_PROFILE = { dist: 6.5, height: 1.9, fov: 62, follow: 0.5, pitch: 0.28, fovSpeed: 0.45, maxFov: 92 };
+const DEFAULT_PROFILE = { dist: 6.5, height: 1.9, fov: 62, pitch: 0.28, fovSpeed: 0.45, maxFov: 92, eye: null, vehicle: false, firstPerson: true };
+const DEFAULT_EYE = { y: 1.62, z: 0.1 };
+const PITCH_MIN = -1.3; // third person: camera low, looking up past the player
+const PITCH_MAX = 1.48; // looking almost straight down
+const FP_PITCH = 1.5;
+const LOW = -0.12; // below this pitch the camera stops orbiting lower and slides in toward the player
+const ZOOM_MIN = 0.4;
+const ZOOM_MAX = 3;
+const AUTO_CENTER_WAIT = 3;
+const NEAR_TP = 0.3;
+const NEAR_FP = 0.1;
+const HIDDEN_LAYER = 1; // the player's own body in first person: a layer the camera does not render
+const STORE_KEY = 'gtsim.camera';
+
 const _target = new THREE.Vector3();
 const _desired = new THREE.Vector3();
 const _dir = new THREE.Vector3();
-const _look = new THREE.Vector3();
+const _eye = new THREE.Vector3();
 
 export class ChaseCamera {
   constructor(camera, world) {
     this.camera = camera;
     this.world = world;
-    this.yaw = Math.PI; // orbit angle: camera sits at -forward(yaw) from the player
-    this.pitch = 0.28;
+    this.yaw = Math.PI; // the view's heading: camera looks along (sin yaw, cos yaw)
+    this.pitch = 0.28; // + = camera above the player looking down
     this.dist = 6.5;
     this.height = 1.9;
     this.fov = 62;
     this.zoom = 1;
+    this.zoomTarget = 1;
+    this.firstPerson = false;
     this.idle = 10;
     this.shake = 0;
     this.roll = 0;
@@ -28,9 +52,17 @@ export class ChaseCamera {
     this.sensitivity = 0.0026;
     this.invertY = false;
     this.snap = true;
-    this._pos = new THREE.Vector3();
     this.freeCam = false; // photo mode
     this._clearDist = 6.5;
+    this._profile = { ...DEFAULT_PROFILE };
+    this._lastHeading = 0;
+    this._lastMode = null;
+    this._fpActive = false;
+    this._saveT = 0;
+    camera.rotation.order = 'YXZ';
+    this._hideMesh = (o) => o.layers.set(HIDDEN_LAYER);
+    this._showMesh = (o) => o.layers.set(0);
+    this._load();
   }
 
   /** Direction the camera is looking in the ground plane (unit x,z). */
@@ -44,72 +76,140 @@ export class ChaseCamera {
     this.shake = Math.min(1.2, this.shake + amount);
   }
 
+  setFirstPerson(on) {
+    this.firstPerson = !!on;
+    this._saveT = 0.5;
+    bus.emit('hint', { text: on ? 'First person · <kbd>V</kbd> to switch back' : 'Third person', time: 1.2 });
+  }
+
   update(dt, player) {
-    const profile = { ...DEFAULT_PROFILE, ...(player.mode?.camera || {}) };
+    const prof = Object.assign(this._profile, DEFAULT_PROFILE, player.mode?.camera);
     const m = input.mouse;
+    if (input.pressed('KeyV')) this.setFirstPerson(!this.firstPerson);
+    const fp = this.firstPerson && prof.firstPerson !== false;
+    const modeChanged = player.mode !== this._lastMode;
+    this._lastMode = player.mode;
+
+    // look
     if (m.dx !== 0 || m.dy !== 0) {
       this.yaw = wrapAngle(this.yaw - m.dx * this.sensitivity);
-      this.pitch = clamp(this.pitch + m.dy * this.sensitivity * (this.invertY ? -1 : 1), -1.25, 1.35);
+      this.pitch += m.dy * this.sensitivity * (this.invertY ? -1 : 1);
       this.idle = 0;
-    } else {
-      this.idle += dt;
-    }
-    if (m.wheel) this.zoom = clamp(this.zoom * (1 + m.wheel * 0.12), 0.45, 3.2);
+    } else this.idle += dt;
+    this.pitch = fp ? clamp(this.pitch, -FP_PITCH, FP_PITCH) : clamp(this.pitch, PITCH_MIN, PITCH_MAX);
 
-    // auto-align behind the direction of travel when the player is not steering the camera
+    // in first person you sit in the ride, so the view turns with it
+    const dh = wrapAngle(player.heading - this._lastHeading);
+    this._lastHeading = player.heading;
+    if (fp && prof.vehicle && !modeChanged && !this.snap) this.yaw = wrapAngle(this.yaw + dh);
+
+    // optional: ease back behind a ride after a few seconds without look input
     const speed = player.speed;
-    const follow = profile.follow;
-    if (follow > 0 && speed > 1.2) {
-      const wait = input.pointerLocked ? 1.6 : 0.5;
-      if (this.idle > wait) {
-        const travelYaw = profile.followVelocity && speed > 2 ? Math.atan2(player.vel.x, player.vel.z) : player.heading;
-        const rate = follow * clamp(speed / 6, 0.3, 2.2) * clamp((this.idle - wait) * 1.5, 0, 1);
-        this.yaw = dampAngle(this.yaw, travelYaw, rate * 2.2, dt);
-        this.pitch = damp(this.pitch, profile.pitch, rate * 1.2, dt);
-      }
+    if (!fp && prof.vehicle && this.world.settings?.autoCenter && speed > 2 && this.idle > AUTO_CENTER_WAIT) {
+      const k = clamp((this.idle - AUTO_CENTER_WAIT) * 0.8, 0, 1) * clamp(speed / 8, 0.3, 1.5);
+      this.yaw = dampAngle(this.yaw, player.heading, 2.2 * k, dt);
+      this.pitch = damp(this.pitch, prof.pitch, 1.2 * k, dt);
+    }
+
+    // scroll zoom: eased, remembered
+    if (m.wheel) {
+      this.zoomTarget = clamp(this.zoomTarget * Math.exp(m.wheel * 0.0012), ZOOM_MIN, ZOOM_MAX);
+      this._saveT = 0.8;
+    }
+    this.zoom = this.snap ? this.zoomTarget : damp(this.zoom, this.zoomTarget, 10, dt);
+    if (this._saveT > 0) {
+      this._saveT -= dt;
+      if (this._saveT <= 0) this._save();
     }
 
     const snap = this.snap;
-    this.dist = snap ? profile.dist : damp(this.dist, profile.dist, 3, dt);
-    this.height = snap ? profile.height : damp(this.height, profile.height, 4, dt);
-    const targetFov = Math.min(profile.maxFov, profile.fov + speed * profile.fovSpeed);
-    this.fov = snap ? targetFov : damp(this.fov, targetFov, 3.5, dt);
     this.snap = false;
-    if (Math.abs(this.camera.fov - this.fov) > 0.05) {
+    this.dist = snap ? prof.dist : damp(this.dist, prof.dist, 3, dt);
+    this.height = snap ? prof.height : damp(this.height, prof.height, 4, dt);
+    const targetFov = Math.min(prof.maxFov, prof.fov + speed * prof.fovSpeed) + (fp ? 6 : 0);
+    this.fov = snap ? targetFov : damp(this.fov, targetFov, 3.5, dt);
+    const near = fp ? NEAR_FP : NEAR_TP;
+    if (Math.abs(this.camera.fov - this.fov) > 0.05 || this.camera.near !== near) {
       this.camera.fov = this.fov;
+      this.camera.near = near;
       this.camera.updateProjectionMatrix();
     }
+    if (fp) this._placeFirstPerson(player, prof);
+    else this._placeThirdPerson(dt, player, snap);
+    // also hide the body when a wall has pushed the third-person camera into it
+    this._setBodyHidden(player, fp || this._clearDist < 0.9);
 
-    // orbit position
-    _target.copy(player.pos);
-    _target.y += this.height + (player.cameraLift || 0);
-    const d = this.dist * this.zoom;
-    const cp = Math.cos(this.pitch);
-    _dir.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp);
-    // keep the camera out of buildings and above the ground
-    let dd = d;
-    const hit = this.world.collision.raycast(_target, _dir, d + 0.4, true);
-    if (hit) dd = Math.max(0.6, hit.dist - 0.4);
-    // pull in instantly when something blocks the view, ease back out afterwards
-    if (snap || dd < this._clearDist) this._clearDist = dd;
-    else this._clearDist = damp(this._clearDist, dd, 5, dt);
-    dd = this._clearDist;
-    _desired.copy(_target).addScaledVector(_dir, dd);
-    const floor = this.world.collision.groundAt(_desired.x, _desired.z, _desired.y + 2) + 0.35;
-    if (_desired.y < floor) _desired.y = floor;
-
-    this._pos.copy(_desired);
-    this.camera.position.copy(this._pos);
+    const cam = this.camera;
     if (this.shake > 0.001) {
-      const s = this.shake * 0.35;
-      this.camera.position.x += (Math.random() - 0.5) * s;
-      this.camera.position.y += (Math.random() - 0.5) * s;
-      this.camera.position.z += (Math.random() - 0.5) * s;
+      const s = this.shake * (fp ? 0.12 : 0.35);
+      cam.position.x += (Math.random() - 0.5) * s;
+      cam.position.y += (Math.random() - 0.5) * s;
+      cam.position.z += (Math.random() - 0.5) * s;
       this.shake = damp(this.shake, 0, 5, dt);
     }
-    _look.copy(_target);
-    this.camera.lookAt(_look);
     this.roll = damp(this.roll, this.targetRoll, 4, dt);
-    if (Math.abs(this.roll) > 0.0005) this.camera.rotateZ(this.roll);
+    cam.rotation.set(-this.pitch, this.yaw + Math.PI, Math.abs(this.roll) > 0.0005 ? this.roll : 0);
+  }
+
+  _placeThirdPerson(dt, player, snap) {
+    const col = this.world.collision;
+    _target.copy(player.pos);
+    _target.y += this.height + (player.cameraLift || 0);
+    // below LOW the orbit flattens and the camera slides in, so it ends up low behind the player looking up
+    const pp = Math.max(this.pitch, LOW);
+    const low = this.pitch < LOW ? (LOW - this.pitch) / (LOW - PITCH_MIN) : 0;
+    const d = this.dist * this.zoom * lerp(1, 0.4, low);
+    const cp = Math.cos(pp);
+    _dir.set(-Math.sin(this.yaw) * cp, Math.sin(pp), -Math.cos(this.yaw) * cp);
+    // keep the camera out of buildings and the ground: pull in at once, ease back out
+    let dd = d;
+    const hit = col.raycast(_target, _dir, d + 0.4, true);
+    if (hit) dd = Math.max(0.4, hit.dist - 0.4);
+    if (snap || dd < this._clearDist) this._clearDist = dd;
+    else this._clearDist = damp(this._clearDist, dd, 5, dt);
+    _desired.copy(_target).addScaledVector(_dir, this._clearDist);
+    const floor = col.groundAt(_desired.x, _desired.z, _desired.y + 2) + 0.3;
+    if (_desired.y < floor) _desired.y = floor;
+    this.camera.position.copy(_desired);
+  }
+
+  _placeFirstPerson(player, prof) {
+    const eye = prof.eye || DEFAULT_EYE;
+    if (prof.vehicle) {
+      // ride along with the vehicle's lean / pitch
+      _eye.set(eye.x || 0, eye.y ?? DEFAULT_EYE.y, eye.z ?? DEFAULT_EYE.z);
+      player.tilt.updateWorldMatrix(true, false);
+      player.tilt.localToWorld(_eye);
+    } else {
+      const ez = eye.z ?? DEFAULT_EYE.z;
+      _eye.set(player.pos.x + Math.sin(player.heading) * ez, player.pos.y + (eye.y ?? DEFAULT_EYE.y), player.pos.z + Math.cos(player.heading) * ez);
+    }
+    this.camera.position.copy(_eye);
+  }
+
+  /** In first person (or with the camera squeezed against the player) the body is not drawn; the vehicle stays. */
+  _setBodyHidden(player, hidden) {
+    const group = player.character?.group;
+    if (!group) return;
+    // re-applied every frame while hidden: the avatar editor may rebuild the meshes
+    if (hidden) group.traverse(this._hideMesh);
+    else if (this._fpActive) group.traverse(this._showMesh);
+    this._fpActive = hidden;
+  }
+
+  _load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (s) {
+        if (Number.isFinite(s.zoom)) this.zoom = this.zoomTarget = clamp(s.zoom, ZOOM_MIN, ZOOM_MAX);
+        this.firstPerson = !!s.firstPerson;
+      }
+    } catch { /* storage blocked: defaults */ }
+  }
+
+  _save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ zoom: +this.zoomTarget.toFixed(3), firstPerson: this.firstPerson }));
+    } catch { /* storage blocked */ }
   }
 }

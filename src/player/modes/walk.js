@@ -13,9 +13,9 @@ export class WalkMode extends Mode {
     this.label = 'Walk';
     this.icon = '🚶';
     this.key = 'Digit1';
-    this.camera = { dist: 5.6, height: 1.75, fov: 62, follow: 0.35, pitch: 0.24, fovSpeed: 0.5, maxFov: 74 };
-    this.walkSpeed = 4.4;
-    this.sprintSpeed = 8.6;
+    this.camera = { dist: 5.6, height: 1.75, fov: 62, pitch: 0.24, fovSpeed: 0.45, maxFov: 76 };
+    this.walkSpeed = 6.6;
+    this.sprintSpeed = 15;
     this.topSpeed = this.sprintSpeed;
     this.jumpSpeed = 7.6;
     this.coyote = 0;
@@ -36,7 +36,7 @@ export class WalkMode extends Mode {
     // sprint stamina: ~14 s of flat-out sprinting, recovers when not sprinting
     this.stamina = clamp(this.stamina + (wantSprint ? -dt / 14 : dt / 6), 0, 1);
 
-    const accel = p.onGround ? (mag > 0.05 ? 30 : 38) : 7;
+    const accel = p.onGround ? (mag > 0.05 ? (wantSprint ? 34 : 40) : 44) : 9;
     const tvx = _dir.x * target;
     const tvz = _dir.z * target;
     const dvx = tvx - p.vel.x;

@@ -17,7 +17,7 @@ export class TumbleMode extends Mode {
     this.name = 'tumble';
     this.label = 'Ouch';
     this.selectable = false;
-    this.camera = { dist: 7.5, height: 1.2, fov: 66, follow: 0, pitch: 0.4, fovSpeed: 0.2 };
+    this.camera = { dist: 7.5, height: 1.2, fov: 66, pitch: 0.4, fovSpeed: 0.2, firstPerson: false };
     this.t = 0;
     this.rest = 0;
     this.spin = 0;

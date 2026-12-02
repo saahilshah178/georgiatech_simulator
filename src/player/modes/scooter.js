@@ -4,14 +4,14 @@ import { clamp } from '../../core/math.js';
 import { TwoWheelerMode } from '../vehicles/twowheeler.js';
 import { buildScooter } from '../vehicles/models.js';
 
-const WOBBLE_SPEED = 13; // m/s: above this the bars start to shake
-const HEAT_BUDGET = 40; // J/kg of above-continuous motor work before full derating
-const CONT_POWER = 5; // W/kg the controller can sustain
+const WOBBLE_SPEED = 21.5; // m/s: above this the bars start to shake
+const HEAT_BUDGET = 60; // J/kg of above-continuous motor work before full derating
+const CONT_POWER = 11; // W/kg the controller can sustain
 
 /**
- * Campus rental e-scooter: punchy hub motor governed at ~8.6 m/s (19 mph), Shift = turbo to
- * ~12.6 m/s off the battery, regen on braking / downhill. Downhill it can run away to ~17 m/s,
- * where the bars wobble and a hard turn means a low-side.
+ * Campus rental e-scooter (game-tuned, quicker than the real thing): punchy hub motor governed at
+ * ~12.9 m/s, Shift = turbo to ~19.5 m/s off the battery, regen on braking / downhill. Downhill it
+ * can run away past ~21.5 m/s, where the bars wobble and a hard turn means a low-side.
  */
 export class ScooterMode extends TwoWheelerMode {
   constructor(player, world) {
@@ -20,15 +20,15 @@ export class ScooterMode extends TwoWheelerMode {
     this.label = 'Scooter';
     this.icon = '🛴';
     this.key = 'Digit2';
-    this.camera = { dist: 5.0, height: 1.7, fov: 63, follow: 0.9, pitch: 0.22, fovSpeed: 0.9, maxFov: 84 };
-    this.topSpeed = 12.5;
+    this.camera = { dist: 5.2, height: 1.7, fov: 63, pitch: 0.22, fovSpeed: 0.75, maxFov: 86, vehicle: true, eye: { y: 1.78, z: 0.05 } };
+    this.topSpeed = 19.5;
     this.radius = 0.34;
     this.bodyHalfWidth = 0.28;
     this.bodyHalfLength = 0.55;
     Object.assign(this.P, {
       wheelbase: 0.86,
       steerMax: 0.5,
-      aLat: 6.5,
+      aLat: 8,
       steerRate: 10,
       crr: 0.018,
       drag: 0.0032, // standing rider: CdA ≈ 0.55 m², 90 kg
@@ -39,12 +39,12 @@ export class ScooterMode extends TwoWheelerMode {
       crashImpact: 4.8,
       landCrash: 13,
       leanScale: 0.85,
-      vMax: 16.5,
+      vMax: 25,
     });
     this.loopName = 'scooter';
     this.hornSound = 'beep';
     this.parkLean = 0.12;
-    this.hintText = '<b>W</b> go · <b>S</b> brake · <b>A/D</b> steer · <b>Shift</b> turbo · <b>Space</b> hop · <b>H</b> beep';
+    this.hintText = '<b>W</b> go · <b>S</b> brake · <b>A/D</b> steer · <b>Shift</b> turbo · <b>Space</b> hop · <b>H</b> beep · <b>E</b> get off';
     this.battery = 1;
     this.boosting = false;
     this.kickT = 0;
@@ -68,7 +68,7 @@ export class ScooterMode extends TwoWheelerMode {
     const on = want && this.battery > 0.02;
     if (on && !this.boosting) bus.emit('sfx', { name: 'boost', volume: 0.7 });
     this.boosting = on;
-    if (on) this.battery -= dt / 7;
+    if (on) this.battery -= dt / 9;
     else {
       let charge = dt / 14;
       // regenerative braking and downhill coasting
@@ -85,10 +85,10 @@ export class ScooterMode extends TwoWheelerMode {
     // hub motor: torque falls linearly with speed (back-EMF), capped by the controller current.
     // Climbing therefore settles below the governor, and on a long climb the controller heats
     // up and derates further.
-    const aMax = boost ? 5.2 : 5.0;
-    const stall = boost ? 10 : 8.5; // m/s² torque intercept
-    const noLoad = boost ? 13.8 : 9.4; // m/s
-    const limit = boost ? 12.6 : 8.6; // speed governor
+    const aMax = boost ? 7.5 : 6;
+    const stall = boost ? 14 : 11; // m/s² torque intercept
+    const noLoad = boost ? 24 : 14.2; // m/s
+    const limit = boost ? 19.6 : 12.9; // speed governor
     if (v >= limit) return 0;
     const derate = 1 - 0.5 * clamp((this.heat - 0.4) / 0.6, 0, 1);
     const a = Math.min(aMax, stall * (1 - v / noLoad)) * derate * throttle * clamp((limit - v) / 0.5, 0, 1);

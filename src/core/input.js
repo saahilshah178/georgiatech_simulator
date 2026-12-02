@@ -5,6 +5,7 @@ const releasedThisFrame = new Set();
 
 export const input = {
   enabled: true,
+  /** dx/dy: pixels moved this frame (pointer lock, or dragging with either button); wheel: pixels scrolled. */
   mouse: { dx: 0, dy: 0, wheel: 0, left: false, right: false, leftPressed: false, rightPressed: false, leftReleased: false },
   pointerLocked: false,
   /** Virtual axes written by touch controls (added to the keyboard axes). */
@@ -73,6 +74,7 @@ export const input = {
   },
 };
 
+const MAX_EVENT_DELTA = 400;
 const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
 export function attachInput(canvas) {
@@ -106,13 +108,18 @@ export function attachInput(canvas) {
     if (e.button === 2) input.mouse.right = false;
   });
   window.addEventListener('mousemove', (e) => {
-    if (input.pointerLocked || input.mouse.left || input.mouse.right) {
-      input.mouse.dx += e.movementX || 0;
-      input.mouse.dy += e.movementY || 0;
-    }
+    if (!(input.pointerLocked || input.mouse.left || input.mouse.right)) return;
+    const dx = e.movementX || 0;
+    const dy = e.movementY || 0;
+    // some browsers report a bogus jump of several hundred px when pointer lock engages
+    if (dx * dx + dy * dy > MAX_EVENT_DELTA * MAX_EVENT_DELTA) return;
+    input.mouse.dx += dx;
+    input.mouse.dy += dy;
   });
   canvas.addEventListener('wheel', (e) => {
-    input.mouse.wheel += Math.sign(e.deltaY);
+    // in pixels, so a notched wheel (≈100 per notch) and a trackpad (many small deltas) zoom alike
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    input.mouse.wheel += Math.max(-300, Math.min(300, e.deltaY * unit));
     e.preventDefault();
   }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
