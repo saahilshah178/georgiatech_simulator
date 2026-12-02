@@ -238,6 +238,9 @@ def hash01(i):
 # buildings
 # ----------------------------------------------------------------------------
 # Heights (m) for landmark buildings whose OSM entry lacks height/levels.
+# Heights that replace a wrong OSM tag (the WREK hut carries its mast's height; the mast is a landmark model).
+HEIGHT_FORCED = {"Wrek Transmitter & Tower": 4}
+
 HEIGHT_OVERRIDES = {
     "Lettie Pate Whithead Evans Administration Building": 17,
     "Tech Tower": 30,
@@ -349,6 +352,7 @@ WALLS = {
         "Biltmore Innovation Center", "The Historic Academy of Medicine", "Bud and Val Peterson Residence Hall",
         "North Avenue Apartments East", "North Avenue Apartments North", "North Avenue Apartments South",
         "North Avenue Apartments West", "North Avenue Dining Hall", "Graduate Living Center",
+        "Alexander Memorial Coliseum in McCamish Pavilion",
     ],
     "tan": ["Fox Theatre", "Technology Square Research Building (TSRB)",
             "Economic Development Building", "Centennial Research Building", "Stella at Star Metals"],
@@ -356,10 +360,10 @@ WALLS = {
                  "Joseph M. Pettit Microelectronics Research Center", "Georgia Tech Research Institute North Building",
                  "Institute of Paper Science and Technology", "Student Center Parking Deck"],
     "glass": ["G. Wayne Clough Undergraduate Learning Commons", "Bernie Marcus Nanotechnology Building", "CODA",
-              "High Performance Computing Center", "Centergy One", "George Tower | Scheller Tower", "Bank of America Plaza",
+              "High Performance Computing Center", "Centergy One", "George Tower | Scheller Tower",
               "Tower Square", "One Coca-Cola Plaza", "Elevance Health Technology Center"],
     "metal": ["Campus Recreation Center", "Zelnak Basketball Practice Facility", "Brock Football Practice Facility"],
-    "stone": ["Crum and Forster Building", "The Georgian Terrace Hotel", "Federal Reserve Bank of Atlanta",
+    "stone": ["Bank of America Plaza", "Crum and Forster Building", "The Georgian Terrace Hotel", "Federal Reserve Bank of Atlanta",
               "Coca-Cola USA Building"],
     "siding": ["Kendeda Building for Innovative Sustainable Design"],
 }
@@ -416,6 +420,8 @@ LEVEL_H = {"university": 4.2, "office": 3.9, "commercial": 3.9, "retail": 4.2, "
 
 def building_height(t, name, area, oid):
     kind = t.get("building", t.get("building:part", "yes"))
+    if name in HEIGHT_FORCED:
+        return float(HEIGHT_FORCED[name])
     if name in HEIGHT_OVERRIDES and not t.get("height"):
         return float(HEIGHT_OVERRIDES[name])
     h = num(t.get("height"))
