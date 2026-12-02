@@ -10,6 +10,7 @@ const NAMES = ['green', 'yellow', 'red'];
 const YELLOW_T = 3.5;
 const ALLRED_T = 1.5;
 const CLUSTER_R = 35;
+const TSP_MIN_GREEN = 6; // s of green the cross street always gets before a bus may cut it short
 
 // lamp colours [lit, off] for red, yellow, green
 const LAMP = [
@@ -173,6 +174,27 @@ export class Signals {
     this.group = new THREE.Group();
     this.group.name = 'traffic-signals';
     this.group.add(structs, lamps);
+  }
+
+  /**
+   * Transit signal priority for the bus the player rides, approaching on lane `key`: if the cross
+   * street has had a fair green, cut it short — it still goes through its yellow and all-red, then
+   * the bus's phase turns green. At most once per cycle per junction.
+   */
+  requestPriority(key) {
+    const ai = this.appOf[key];
+    if (ai == null || ai < 0) return;
+    const a = this.approaches[ai];
+    const c = a.ctrl;
+    const t = this.world.time.elapsed;
+    if (c.phase === a.phase || c.stage !== GREEN || c.stageT < TSP_MIN_GREEN) return;
+    if (c.tspAt != null && t - c.tspAt < c.cycle) return;
+    c.tspAt = t;
+    // jump to the start of the cross phase's yellow
+    const half = c.green[0] + YELLOW_T + ALLRED_T;
+    const x = (c.phase === 1 ? half : 0) + c.green[c.phase];
+    c.offset = ((((x - t) % c.cycle) + c.cycle) % c.cycle);
+    this.update();
   }
 
   update() {

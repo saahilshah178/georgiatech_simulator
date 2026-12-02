@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { TYPES, T_BUS, T_POLICE, lampGeometry, lightbarGeometry, typeGeometry } from './models.js';
-import { buildBusRoutes, busStopAccel } from './busroutes.js';
+import { buildBusRoutes, busStopAccel, spawnRouteBus } from './busroutes.js';
 import { chordsCross } from './roadnet.js';
 import { GREEN, YELLOW, RED } from './signals.js';
 
@@ -21,8 +21,11 @@ const SIG_STOP = 2;
 const FAR2 = 230 * 230; // beyond this, simulate at a reduced rate
 const TYPE_MIX = [0.46, 0.28, 0.13, 0.13]; // sedan, suv, pickup, van
 const DYN_CAP = [70, 46, 26, 26, 16, 7]; // moving instances per type (buses: the Stinger fleet; police: 5 units + patrol + spare)
-const PARKED_CAP = [140, 140, 140, 140, 0, 8]; // instances reserved for parked cars per type
+const PARKED_CAP = [140, 140, 140, 140, 4, 8]; // instances reserved for parked cars per type (buses: ones the player stole and left)
 const LOOSE_FRICTION = 6.5; // m/s² of sliding friction for a knocked car
+export const BUS_V = 11; // m/s: a Stinger's cruising cap
+export const BUS_RIDE_V = 16; // m/s: the bus the player rides runs brisker
+const A_RIDE = 3.0; // m/s²: and pulls away harder
 const _ep = { x: 0, y: 0, z: 0, dx: 0, dz: 0 };
 
 const _lp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
@@ -111,12 +114,16 @@ export class Vehicle {
     this.atStop = null;
     this.lastStop = null;
     this.hold = 0;
+    this.fast = false; // the player is riding it: brisker driving, shorter dwells (see busroutes.js)
+    this.pullOver = false; // a rider asked to get off between stops: brake to a halt where it is
     // police
     this.pursuit = false;
     this.siren = false;
     this.dyn = null;
     this._kill = false;
     this._playerBlock = false;
+    this._softBlock = false; // braking for a pedestrian / NPC rider
+    this.honkT = 0;
     // pursuit state (police only, see police.js)
     this.path = null;
     this.pathN = 0;
@@ -535,6 +542,8 @@ export class VehicleSim {
     v.atStop = null;
     v.lastStop = null;
     v.hold = 0;
+    v.fast = false;
+    v.pullOver = false;
     v.pursuit = false;
     v.siren = false;
     v.leaving = false;
@@ -943,6 +952,7 @@ export class VehicleSim {
     let blocker = null;
     let bestAcc = acc;
     let playerBlock = false;
+    let softBlock = false;
     for (let gz = r0; gz <= r1; gz++) {
       for (let gx = c0; gx <= c1; gx++) {
         for (let idx = this.gHead[gz * this.gcols + gx]; idx >= 0; idx = this.gNext[idx]) {
@@ -981,12 +991,14 @@ export class VehicleSim {
             bestAcc = a;
             blocker = u;
             playerBlock = o.kind === 'player';
+            softBlock = !u && !playerBlock;
           }
         }
       }
     }
     v.blocker = blocker;
     v._playerBlock = playerBlock;
+    v._softBlock = softBlock && bestAcc < acc;
     if (bestAcc < acc) acc = bestAcc;
     return acc;
   }
@@ -1069,7 +1081,7 @@ export class VehicleSim {
 
     // desired speed
     let v0 = net.speed[e.index] * v.speedF;
-    if (v.route) v0 = Math.min(v0, 11);
+    if (v.route) v0 = Math.min(v.fast ? v0 * 1.4 : v0, v.fast ? BUS_RIDE_V : BUS_V);
     if (near && !v.route && this.threat) this._react(v, dt);
     if (v.fleeT > 0) {
       v.fleeT -= dt;
@@ -1088,7 +1100,7 @@ export class VehicleSim {
       v.hitT -= dt;
       v0 = 0.01;
     }
-    let acc = A_MAX * (1 - Math.pow(Math.min(v.v / Math.max(v0, 0.1), 2), 4));
+    let acc = (v.fast ? A_RIDE : A_MAX) * (1 - Math.pow(Math.min(v.v / Math.max(v0, 0.1), 2), 4));
     if (v.hitT > 0) acc = Math.min(acc, -B_MAX * 0.8);
     let sMax = 1e9; // hard limit on s (no overlap / no passing a stop line)
 
@@ -1120,6 +1132,8 @@ export class VehicleSim {
 
     // junction / signal / stop sign at the end of the edge
     const gapLine = sE - 1 - (v.s + v.hz);
+    // the player's bus gets transit signal priority at the light ahead
+    if (v.fast && !v.cleared && gapLine < 45 && (!v.inConn || v.s >= sS)) this.signals.requestPriority(v.key);
     if (!v.inConn || v.s >= sS) {
       if (v.cleared && v.res.node >= 0) {
         // re-check the light while still before the line
@@ -1154,6 +1168,16 @@ export class VehicleSim {
     // anything else in the way (player, pedestrians, cross traffic)
     if (near || v.inConn) acc = this._obstacles(v, acc);
     else v.blocker = null;
+    // the player's bus leans on the horn for pedestrians dawdling in front of it
+    if (v.fast && v._softBlock && v.v < 4) {
+      v.honkT -= dt;
+      if (v.honkT <= 0) {
+        v.honkT = 2.2;
+        const a = v.hz + 6;
+        bus.emit('npc:scare', { x: v.x + Math.sin(v.yaw) * a, z: v.z + Math.cos(v.yaw) * a, r: 9 });
+        bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 0.7, rate: 0.55 });
+      }
+    }
 
     if (acc < -B_MAX) acc = -B_MAX;
     v.acc = acc;
@@ -1319,6 +1343,12 @@ export class VehicleSim {
     if (v.hitT <= 0) bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 1 });
     v.hitT = 3;
     if (v.pursuit) return;
+    if (v.route && !v.loose) {
+      // a 12 t bus shrugs it off and stays on its route (knocked loose it would lose its loop)
+      const rx = -Math.cos(v.yaw), rz = Math.sin(v.yaw);
+      v.latBump = Math.max(-0.8, Math.min(0.8, v.latBump + (jx * rx + jz * rz) * 0.12));
+      return;
+    }
     if (v.loose) {
       v.lvx += jx;
       v.lvz += jz;
@@ -1471,6 +1501,11 @@ export class VehicleSim {
   /** Build bus loops and put buses on them; see busroutes.js. Returns the route objects. */
   addBusRoutes(defs) {
     return buildBusRoutes(this, defs);
+  }
+
+  /** One more bus on `route` (replacing a stolen one), out of sight of (px, pz). Vehicle or null. */
+  addRouteBus(route, px, pz) {
+    return spawnRouteBus(this, route, px, pz);
   }
 }
 

@@ -13,11 +13,14 @@
 //   match         share of the real line that the driven loop covers (1 = perfect)
 // Bus state (on the vehicle): v.route, v.ri (step index), v.atStop (stop while dwelling, else null),
 //   v.lastStop (most recent stop served), v.hold (seconds of extra dwell requested, e.g. while the
-//   player boards), v.dwell.
+//   player boards), v.dwell, v.fast (the player's bus: quicker, shorter dwells), v.pullOver (a rider
+//   wants off between stops: halt where it is until cleared).
 import { T_BUS } from './models.js';
-import { B_COMF, idm } from './vehicles.js';
+import { B_COMF, BUS_V, BUS_RIDE_V, idm } from './vehicles.js';
 
 export const DWELL_TIME = 7;
+const RIDE_DWELL = 2; // s: the player's bus doesn't hang about
+const PULL_OVER_DECEL = 3.6; // m/s²
 const MATCH_R = 14; // an edge point this close to the line, heading the same way, is "on the route"
 const WAYPOINT_EVERY = 55; // m between anchor points taken along the line
 const CELL = 40;
@@ -26,6 +29,11 @@ const _pt = { x: 0, y: 0, z: 0, dx: 0, dz: 0 };
 
 /** Acceleration cap that brings a bus to rest at its next unserved stop and holds it there. */
 export function busStopAccel(v, acc, dt) {
+  if (v.pullOver) {
+    // a rider wants off right here: firm but not violent braking, then wait
+    v.atStop = null;
+    return Math.min(acc, v.v > 0.3 ? -PULL_OVER_DECEL : -B_COMF);
+  }
   const stops = v.route.stops[v.ri];
   if (!stops) {
     v.atStop = null;
@@ -40,7 +48,7 @@ export function busStopAccel(v, acc, dt) {
       v.atStop = stop;
       v.dwell += dt;
       if (v.hold > 0) v.hold -= dt;
-      else if (v.dwell > DWELL_TIME) {
+      else if (v.dwell > (v.fast ? RIDE_DWELL : DWELL_TIME)) {
         v.dwell = 0;
         v.servedStop = stop;
         v.lastStop = stop;
@@ -48,7 +56,7 @@ export function busStopAccel(v, acc, dt) {
       }
       return Math.min(acc, -B_COMF);
     }
-    return Math.min(acc, idm(v.v, 11, gap + 0.3, v.v, 0.3, 0.6));
+    return Math.min(acc, idm(v.v, v.fast ? BUS_RIDE_V : BUS_V, gap + 0.3, v.v, 0.3, 0.6));
   }
   v.atStop = null;
   return acc;
@@ -308,6 +316,48 @@ function placeStops(sim, route, defStops) {
   stopList.forEach((s, i) => (s.index = i));
   route.stops = stops;
   route.stopList = stopList;
+}
+
+/**
+ * Put a replacement bus on `route` in the middle of the biggest gap between its buses, somewhere the
+ * player can't see it appear (> minD away and out of view). Returns the vehicle or null (try later).
+ */
+export function spawnRouteBus(sim, route, px, pz, minD = 200) {
+  const { steps, stepStart, length } = route;
+  const net = sim.net;
+  const at = sim.vehicles.filter((v) => v.route === route).map((v) => stepStart[v.ri] + v.s).sort((a, b) => a - b);
+  let target = Math.random() * length;
+  if (at.length) {
+    let best = -1;
+    for (let i = 0; i < at.length; i++) {
+      const a = at[i];
+      const b = i + 1 < at.length ? at[i + 1] : at[0] + length;
+      if (b - a > best) {
+        best = b - a;
+        target = (a + (b - a) / 2) % length;
+      }
+    }
+  }
+  let i0 = 0;
+  while (i0 + 1 < steps.length && stepStart[i0 + 1] <= target) i0++;
+  for (let k = 0; k < steps.length; k++) {
+    // search outward from the target, alternating ahead / behind
+    const off = k % 2 ? (k + 1) / 2 : -k / 2;
+    const ri = (((i0 + off) % steps.length) + steps.length) % steps.length;
+    const st = steps[ri];
+    const dir = st.forward ? 1 : -1;
+    const s0 = net.sStart(st.edge, dir) + 4;
+    const s1 = net.sEnd(st.edge, dir) - 8;
+    if (s1 - s0 < 2) continue;
+    const s = (s0 + s1) / 2;
+    net.lanePoint(st.edge, dir, s, 0, _lp);
+    const d = Math.hypot(_lp.x - px, _lp.z - pz);
+    if (d < minD || (d < 360 && sim.inView(_lp.x, _lp.z))) continue;
+    if (!sim._laneFree(st.edge.index * 2 + (dir > 0 ? 1 : 0), 0, s, 16)) continue;
+    const v = sim.spawn(T_BUS, st.edge, dir, s, 0, { route, ri, speedF: 1, aggressive: false });
+    if (v) return v;
+  }
+  return null;
 }
 
 /** Build the loops for each route definition and put its buses on them, evenly spaced. */
