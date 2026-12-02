@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { TYPES, T_BUS, T_POLICE, lampGeometry, lightbarGeometry } from './models.js';
+import { buildBusRoutes, busStopAccel } from './busroutes.js';
 import { chordsCross } from './roadnet.js';
 import { GREEN, YELLOW, RED } from './signals.js';
 
 const A_MAX = 1.8; // comfortable acceleration (m/s²)
-const B_COMF = 2.8; // comfortable braking
+export const B_COMF = 2.8; // comfortable braking
 const B_MAX = 8.5; // emergency braking
 const S0 = 2.0; // standstill gap
 const HEADWAY = 1.25;
@@ -100,7 +101,10 @@ export class Vehicle {
     this.ri = 0;
     this.laps = 0;
     this.dwell = 0;
-    this.servedStop = -1;
+    this.servedStop = -1; // the stop object last served on the current route step
+    this.atStop = null;
+    this.lastStop = null;
+    this.hold = 0;
     // police
     this.pursuit = false;
     this.siren = false;
@@ -416,6 +420,9 @@ export class VehicleSim {
     v.laps = 0;
     v.dwell = 0;
     v.servedStop = -1;
+    v.atStop = null;
+    v.lastStop = null;
+    v.hold = 0;
     v.pursuit = false;
     v.siren = false;
     v.leaving = false;
@@ -1008,7 +1015,7 @@ export class VehicleSim {
     }
 
     // bus stops
-    if (v.route) acc = this._busStop(v, acc, dt);
+    if (v.route) acc = busStopAccel(v, acc, dt);
 
     // anything else in the way (player, pedestrians, cross traffic)
     if (near || v.inConn) acc = this._obstacles(v, acc);
@@ -1058,28 +1065,6 @@ export class VehicleSim {
     this._pose(v, dt);
   }
 
-  _busStop(v, acc, dt) {
-    const stops = v.route.stops[v.ri];
-    if (!stops) return acc;
-    for (let k = 0; k < stops.length; k++) {
-      const id = v.ri * 100 + k;
-      if (v.servedStop === id) continue;
-      const sStop = stops[k];
-      const gap = sStop - v.s;
-      if (gap < -1) continue;
-      if (gap < 1.2 && v.v < 0.4) {
-        v.dwell += dt;
-        if (v.dwell > 6) {
-          v.dwell = 0;
-          v.servedStop = id;
-        }
-        return Math.min(acc, -B_COMF);
-      }
-      return Math.min(acc, idm(v.v, 11, gap + 0.3, v.v, 0.3, 0.6));
-    }
-    return acc;
-  }
-
   _transition(v, over) {
     const net = this.net;
     // connector start: current pose at the end of the old edge
@@ -1121,6 +1106,7 @@ export class VehicleSim {
     this._removeFromList(v);
     if (v.route) {
       v.ri = (v.ri + 1) % v.route.steps.length;
+      v.servedStop = -1;
       if (v.ri === 0) v.laps++;
     }
     v.e = ne;
@@ -1199,79 +1185,14 @@ export class VehicleSim {
   }
 
   // ---------------------------------------------------------------- Stinger buses
-  /** Build closed bus loops through waypoints and put one or two buses on each. */
+  /** Build bus loops and put buses on them; see busroutes.js. Returns the route objects. */
   addBusRoutes(defs) {
-    const g = this.graph;
-    const cost = (e) => e.len * (e.kind.startsWith('motorway') ? 1e4 : e.kind === 'service' ? 40 : e.kind === 'residential' ? 1.6 : 1);
-    const drivable = (n) => n.edges.some((ei) => g.edges[ei].kind !== 'service' && !g.edges[ei].kind.startsWith('motorway'));
-    this.busRoutes = [];
-    for (const def of defs) {
-      const wps = def.waypoints.map(([x, z]) => {
-        let best = null;
-        let bd = 60 * 60;
-        for (const n of g.nodes) {
-          const d = (n.x - x) ** 2 + (n.z - z) ** 2;
-          if (d < bd && drivable(n)) {
-            bd = d;
-            best = n;
-          }
-        }
-        return best;
-      });
-      if (wps.some((n) => !n)) continue;
-      const steps = [];
-      let ok = true;
-      for (let i = 0; i < wps.length; i++) {
-        const seg = g.route(wps[i].index, wps[(i + 1) % wps.length].index, cost);
-        if (!seg) {
-          ok = false;
-          break;
-        }
-        steps.push(...seg);
-      }
-      if (!ok || steps.length < 3) continue;
-      // bus stops near the route (one per ~80 m of route)
-      const stops = steps.map(() => null);
-      const placed = [];
-      const stepOf = new Map();
-      steps.forEach((st, i) => stepOf.has(st.edge) || stepOf.set(st.edge, i));
-      for (const bs of this.world.data.busStops) {
-        const hit = g.nearestEdge(bs.x, bs.z, 26, (c) => stepOf.has(c));
-        if (!hit) continue;
-        const best = stepOf.get(hit.edge);
-        const st = steps[best];
-        const bestS = st.forward ? hit.d : st.edge.len - hit.d;
-        const dir = st.forward ? 1 : -1;
-        // the stop must be on the bus's side of the road
-        this.net.lanePoint(st.edge, dir, bestS, 0, _lp);
-        if ((bs.x - _lp.x) * -_lp.tz + (bs.z - _lp.z) * _lp.tx < -2 && !st.edge.oneway) continue;
-        const s = Math.min(this.net.sEnd(st.edge, dir) - 4, Math.max(this.net.sStart(st.edge, dir) + 8, bestS));
-        if (placed.some((p) => Math.hypot(p.x - bs.x, p.z - bs.z) < 80)) continue;
-        placed.push(bs);
-        (stops[best] || (stops[best] = [])).push(s);
-      }
-      for (const s of stops) if (s) s.sort((a, b) => a - b);
-      const route = { name: def.name, steps, stops, length: steps.reduce((n, st) => n + st.edge.len, 0) };
-      this.busRoutes.push(route);
-      for (let b = 0; b < def.buses; b++) {
-        for (let tries = 0; tries < steps.length; tries++) {
-          const ri = (Math.floor((steps.length * b) / def.buses) + tries) % steps.length;
-          const st = steps[ri];
-          const dir = st.forward ? 1 : -1;
-          const s0 = this.net.sStart(st.edge, dir) + 4;
-          const s1 = this.net.sEnd(st.edge, dir) - 8;
-          if (s1 - s0 < 2) continue;
-          const s = (s0 + s1) / 2;
-          if (!this._laneFree(st.edge.index * 2 + (dir > 0 ? 1 : 0), 0, s, 16)) continue;
-          if (this.spawn(T_BUS, st.edge, dir, s, 0, { route, ri, speedF: 1, aggressive: false })) break;
-        }
-      }
-    }
+    return buildBusRoutes(this, defs);
   }
 }
 
 /** IDM acceleration toward a leader at `gap` (bumper to bumper) closing at dv. */
-function idm(v, v0, gap, dv, s0, T) {
+export function idm(v, v0, gap, dv, s0, T) {
   const sStar = s0 + Math.max(0, v * T + (v * dv) / (2 * Math.sqrt(A_MAX * B_COMF)));
   const g = gap > 0.05 ? gap : 0.05;
   const r = sStar / g;
