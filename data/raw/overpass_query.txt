@@ -1,4 +1,4 @@
-[out:json][timeout:120][bbox:33.7675,-84.4100,33.7840,-84.3830];
+[out:json][timeout:180][bbox:33.7675,-84.4100,33.7840,-84.3830];
 (
   way["building"];
   relation["building"];
@@ -26,7 +26,15 @@
   way["waterway"];
   way["water"];
   node["shop"];
+  way["shop"];
+  node["craft"];
+  node["office"]["name"];
   way["bridge"];
   way["area:highway"];
+  way["name"];
+  relation["name"]["type"="multipolygon"];
+  way["construction"];
+  way["disused:building"];
+  way["demolished:building"];
 );
 out body geom;

@@ -287,7 +287,6 @@ HEIGHT_OVERRIDES = {
     "Zelnak Basketball Practice Facility": 14,
     "Brock Football Practice Facility": 16,
     "O'Keefe Gymnasium": 12,
-    "George Tower | Scheller Tower": 74,
     "Wrek Transmitter & Tower": 60,
     "The Varsity": 7,
     "Fox Theatre": 26,
@@ -302,6 +301,114 @@ HEIGHT_OVERRIDES = {
     "Dalney Street Parking Deck": 15,
     "Burge Parking Deck": 10,
 }
+
+# Buildings finished after the OSM / aerial snapshot (or mapped only as a construction site there).
+# Footprints in world metres, authored against the site outline + reference photos.
+# Their construction-site outlines (way ids in COMPLETED_SITES) are dropped so they don't bake as dirt.
+COMPLETED_SITES = {
+    1451249433,  # Bud and Val Peterson Residence Hall (opened Aug 2026)
+    1258403890,  # Tech Square Phase 3 (George / Scheller towers, opened 2026)
+    1209228407,  # Stella at Star Metals (opened 2025)
+}
+AUTHORED = [
+    # Peterson: 860 beds in two 8-storey wings around a courtyard, linked on floors 1 and 3.
+    ({"building": "dormitory", "building:levels": "8", "name": "Bud and Val Peterson Residence Hall"},
+     [(-988, -533), (-930, -533), (-930, -515), (-970, -515), (-970, -441), (-988, -441)]),
+    ({"building": "dormitory", "building:levels": "8", "name": "Bud and Val Peterson Residence Hall"},
+     [(-912, -533), (-894, -533), (-894, -441), (-950, -441), (-950, -459), (-912, -459)]),
+    # Tech Square Phase 3: a 3-storey podium over the whole block (the OSM outline) with two towers.
+    ({"building:part": "yes", "height": "14", "name": "George Tower | Scheller Tower"},
+     [(725, -205), (837, -205), (837, -135.5), (725, -135.5)]),
+    ({"building:part": "yes", "height": "76", "name": "George Tower | Scheller Tower"},  # George Tower, 18 storeys
+     [(730, -200), (776, -200), (776, -152), (730, -152)]),
+    ({"building:part": "yes", "height": "60", "name": "George Tower | Scheller Tower"},  # Scheller Tower, 14 storeys
+     [(792, -200), (832, -200), (832, -158), (792, -158)]),
+    ({"building": "apartments", "building:levels": "6", "name": "Stella at Star Metals"},
+     [(-1199, -799), (-1118, -799), (-1118, -740), (-1199, -749)]),
+]
+
+
+# Facade material class per building (checked against reference photos). Classes the client maps to a
+# facade style + palette: brick (red), tan (buff / tan brick), concrete, glass, metal, stone, siding.
+# Unlisted buildings use their building:material tag, else the client's own guess.
+WALLS = {
+    "brick": [
+        "Lettie Pate Whithead Evans Administration Building", "Swann Building", "Lyman Hall Building", "Carnegie Building",
+        "Aaron S. French Building", "Savant Building", "Holland Building", "John Saylor Coon Building", "L. W. Chapin Building",
+        "Colonel Stephen C. Hall Building", "W.C. & Sarah Bradley Building", "William Emerson Building", "D. M. Smith Building",
+        "Old Civil Engineering Building", "Daniel Guggenheim School of Aerospace Engineering", "Montgomery Knight Building",
+        "William Vernon Skiles Building", "Howey Building", "Boggs Chemistry Building", "Bunger-Henry Building",
+        "Fuller E. Callaway Jr. Manufacturing Research Center", "J. Erskine Love Manufacturing Building",
+        "Manufacturing Related Disciplines Complex", "Christopher W. Klaus Advanced Computing Building",
+        "College of Computing Building", "Instructional Center", "Price Gilbert Memorial Library",
+        "Rodger A. and Helen B. Krone Engineered Biosystems Building", "Parker H. Petit Biotechnology Building",
+        "U.A. Whitaker Building", "Ford Motor Company Environmental Science and Technology Building",
+        "Molecular Science and Engineering Building", "Marion L. Brittain Dining Hall", "Bill Moore Student Success Center",
+        "Robert H. Ferst Center for the Arts", "Scheller College of Business", "Georgia Tech Hotel & Conference Center",
+        "Barnes & Noble Bookstore @ Georgia Tech", "Global Learning & Conference Center", "The Biltmore",
+        "Biltmore Innovation Center", "The Historic Academy of Medicine", "Bud and Val Peterson Residence Hall",
+        "North Avenue Apartments East", "North Avenue Apartments North", "North Avenue Apartments South",
+        "North Avenue Apartments West", "North Avenue Dining Hall", "Graduate Living Center",
+    ],
+    "tan": ["Fox Theatre", "Technology Square Research Building (TSRB)",
+            "Economic Development Building", "Centennial Research Building", "Stella at Star Metals"],
+    "concrete": ["Dorothy Murray Crosland Tower", "Van Leer Building",
+                 "Joseph M. Pettit Microelectronics Research Center", "Georgia Tech Research Institute North Building",
+                 "Institute of Paper Science and Technology", "Student Center Parking Deck"],
+    "glass": ["G. Wayne Clough Undergraduate Learning Commons", "Bernie Marcus Nanotechnology Building", "CODA",
+              "High Performance Computing Center", "Centergy One", "George Tower | Scheller Tower", "Bank of America Plaza",
+              "Tower Square", "One Coca-Cola Plaza", "Elevance Health Technology Center"],
+    "metal": ["Campus Recreation Center", "Zelnak Basketball Practice Facility", "Brock Football Practice Facility"],
+    "stone": ["Crum and Forster Building", "The Georgian Terrace Hotel", "Federal Reserve Bank of Atlanta",
+              "Coca-Cola USA Building"],
+    "siding": ["Kendeda Building for Innovative Sustainable Design"],
+}
+WALL_BY_NAME = {n: k for k, names in WALLS.items() for n in names}
+MATERIAL_TAG = {"brick": "brick", "glass": "glass", "concrete": "concrete", "reinforced_concrete": "concrete",
+                "metal": "metal", "steel": "metal", "stone": "stone", "sandstone": "stone", "limestone": "stone",
+                "granite": "stone", "wood": "siding", "timber_framing": "siding", "vinyl": "siding", "plaster": "concrete"}
+
+
+def wall_material(t, name):
+    if name in WALL_BY_NAME:
+        return WALL_BY_NAME[name]
+    m = t.get("building:material") or t.get("building:facade:material")
+    return MATERIAL_TAG.get(m)
+
+
+# Campuses mapped as a named landuse area around unnamed building parts: the parts take the area's name
+# (so the place gets its info card).
+NAME_FROM_AREA = {"Norfolk Southern Headquarters"}
+
+
+def name_from_areas(els):
+    areas = []
+    for e in els:
+        t = e.get("tags", {})
+        if e["type"] == "way" and t.get("name") in NAME_FROM_AREA and "building" not in t and "geometry" in e:
+            areas.append((t["name"], ring_from_geom(e["geometry"])))
+    for e in els:
+        t = e.get("tags", {})
+        if e["type"] != "way" or "name" in t or "geometry" not in e or not ("building" in t or "building:part" in t):
+            continue
+        c = centroid(ring_from_geom(e["geometry"]))
+        for name, ring in areas:
+            if pip(c, ring):
+                e["tags"] = dict(t, name=name)
+                break
+
+
+def unproj(x, z):
+    return {"lat": LAT0 - z / MZ, "lon": LON0 + x / MX}
+
+
+def authored_elements():
+    out = []
+    for i, (tags, ring) in enumerate(AUTHORED):
+        geom = [unproj(x, z) for x, z in ring + ring[:1]]
+        out.append({"type": "way", "id": -(i + 1), "tags": tags, "geometry": geom, "nodes": list(range(len(geom)))})
+    return out
+
 
 LEVEL_H = {"university": 4.2, "office": 3.9, "commercial": 3.9, "retail": 4.2, "hospital": 4.0,
            "hotel": 3.2, "apartments": 3.1, "residential": 3.1, "dormitory": 3.2, "parking": 3.0}
@@ -347,7 +454,7 @@ def building_height(t, name, area, oid):
     return 12.0 + r * 5
 
 
-def process_buildings(els, grid):
+def process_buildings(els, grid, aerial):
     outs, parts = [], []
     for e in els:
         t = e.get("tags", {})
@@ -445,12 +552,13 @@ def process_buildings(els, grid):
         col = t.get("building:colour") or t.get("building:color")
         if col:
             b["c"] = col
-        rcol = t.get("roof:colour") or t.get("roof:color")
+        # roof colour: sampled from the aerial imagery when available, else the OSM tag
+        rcol = aerial.get(str(rec["id"])) or t.get("roof:colour") or t.get("roof:color")
         if rcol:
             b["rc"] = rcol
-        mat = t.get("building:material")
-        if mat:
-            b["m"] = mat
+        wm = wall_material(t, name) or (wall_material(parent["t"], parent["name"]) if parent else None)
+        if wm:
+            b["wm"] = wm
         lv = num(t.get("building:levels"))
         if lv:
             b["lv"] = int(lv)
@@ -988,6 +1096,127 @@ def process_points(els, node_index, buildings, areas):
     return trees, signals, crossings, stops, bus, props, pois
 
 
+# ----------------------------------------------------------------------------
+# storefronts: named shops / restaurants / cafes, each placed on the nearest facade
+# ----------------------------------------------------------------------------
+SHOP_AMENITY = {
+    "restaurant": "food", "fast_food": "food", "food_court": "food", "cafe": "cafe", "ice_cream": "cafe",
+    "bar": "bar", "pub": "bar", "biergarten": "bar", "nightclub": "bar", "bank": "service", "pharmacy": "service",
+    "post_office": "service", "dentist": "service", "doctors": "service", "clinic": "service", "veterinary": "service",
+    "car_rental": "service", "fuel": "fuel",
+}
+SHOP_CAFE = {"bakery", "pastry", "coffee", "tea", "confectionery", "ice_cream"}
+SHOP_SERVICE = {"beauty", "hairdresser", "massage", "laundry", "dry_cleaning", "optician", "piercing", "tattoo", "mobile_phone"}
+SHOP_SKIP = {"erotic", "vacant", "no"}
+# named buildings that are themselves the shop (no separate OSM node)
+SHOP_BUILDINGS = {"Barnes & Noble Bookstore @ Georgia Tech": ("Barnes & Noble", "shop")}
+FACADE_MAX = 22.0  # m: farther from any wall -> free-standing post sign
+
+
+def shop_kind(t):
+    am = t.get("amenity")
+    if am in SHOP_AMENITY:
+        return SHOP_AMENITY[am]
+    sh = t.get("shop")
+    if not sh or sh in SHOP_SKIP:
+        return None
+    if sh in SHOP_CAFE:
+        return "cafe"
+    if sh in SHOP_SERVICE:
+        return "service"
+    return "shop"
+
+
+def process_shops(els, buildings, grid):
+    walls = []  # (minx, minz, maxx, maxz, ring, height above ground)
+    for b in buildings:
+        if b.get("hid") or b.get("mh") or b["k"] in ("roof", "carport", "bridge") or b["h"] < 3.4:
+            continue
+        p = b["p"]
+        ring = [(p[i] / 10, p[i + 1] / 10) for i in range(0, len(p), 2)]
+        xs, zs = [q[0] for q in ring], [q[1] for q in ring]
+        walls.append((min(xs), min(zs), max(xs), max(zs), ring, b["h"]))
+
+    def nearest_wall(x, z):
+        best = None
+        for x0, z0, x1, z1, ring, h in walls:
+            if x < x0 - FACADE_MAX or x > x1 + FACADE_MAX or z < z0 - FACADE_MAX or z > z1 + FACADE_MAX:
+                continue
+            for i in range(len(ring)):
+                ax, az = ring[i - 1]
+                bx, bz = ring[i]
+                d, t = seg_dist(x, z, ax, az, bx, bz)
+                L = math.hypot(bx - ax, bz - az)
+                if L < 3.0:
+                    continue
+                if best is None or d < best[0]:
+                    best = (d, ax, az, bx, bz, t, ring, h)
+        return best
+
+    raw = []
+    for e in els:
+        t = e.get("tags", {})
+        name = t.get("name")
+        if not name:
+            continue
+        if e["type"] == "node":
+            k = shop_kind(t)
+            x, z = proj(e["lat"], e["lon"])
+        elif e["type"] == "way" and name in SHOP_BUILDINGS and "geometry" in e:
+            name, k = SHOP_BUILDINGS[name]
+            x, z = centroid(ring_from_geom(e["geometry"]))
+        elif e["type"] == "way" and "building" not in t and "geometry" in e and t.get("amenity") in ("restaurant", "fast_food", "cafe", "bar"):
+            k = shop_kind(t)
+            x, z = centroid(ring_from_geom(e["geometry"]))
+        else:
+            continue
+        if not k or not in_bounds(x, z):
+            continue
+        if any(r["n"] == name and math.hypot(r["_x"] - x, r["_z"] - z) < 15 for r in raw):
+            continue
+        rec = {"n": name, "k": k, "_x": x, "_z": z}
+        cu = t.get("cuisine")
+        if cu:
+            rec["cu"] = cu.split(";")[0].replace("_", " ")
+        raw.append(rec)
+
+    placed = []  # (x, z, tangent x, tangent z) of wall signs already placed
+    out = []
+    for r in raw:
+        x, z = r["_x"], r["_z"]
+        w = nearest_wall(x, z)
+        if w is None or w[0] > FACADE_MAX:
+            # free-standing post with a double-sided sign
+            out.append({"n": r["n"], "k": r["k"], "x": q(x), "z": q(z), "h": 0, "f": 1, **({"cu": r["cu"]} if "cu" in r else {})})
+            continue
+        d, ax, az, bx, bz, t, ring, h = w
+        L = math.hypot(bx - ax, bz - az)
+        tx, tz = (bx - ax) / L, (bz - az) / L
+        nx, nz = tz, -tx
+        mx, mz = ax + (bx - ax) * 0.5, az + (bz - az) * 0.5
+        if pip((mx + nx * 0.3, mz + nz * 0.3), ring):
+            nx, nz = -nx, -nz
+        # slide along the wall away from signs already on it, staying inside the wall's ends
+        s = t * L
+        margin = min(3.0, L / 2)
+        for _ in range(6):
+            fx, fz = ax + tx * s, az + tz * s
+            clash = [p for p in placed if math.hypot(p[0] - fx, p[1] - fz) < 6.0 and abs(p[2] * tx + p[3] * tz) > 0.9]
+            if not clash:
+                break
+            s = s + 6.5 if s + 6.5 < L - margin else s - 13.0
+        s = min(max(s, margin), L - margin)
+        fx, fz = ax + tx * s, az + tz * s
+        placed.append((fx, fz, tx, tz))
+        # "ww": free wall on each side of the sign centre, so the client can shrink a long sign to fit
+        rec = {"n": r["n"], "k": r["k"], "x": q(fx + nx * 0.12), "z": q(fz + nz * 0.12),
+               "h": round(math.atan2(nx, nz), 3), "wh": round(h, 1), "ww": round(min(s, L - s), 1)}
+        if "cu" in r:
+            rec["cu"] = r["cu"]
+        out.append(rec)
+    return out
+
+
 def process_lines(els):
     """Barriers and railways (visual only)."""
     out = []
@@ -1019,7 +1248,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     with gzip.open(os.path.join(RAW, "campus_osm.json.gz"), "rt", encoding="utf-8") as f:
         els = json.load(f)["elements"]
+    els = [e for e in els if not (e["type"] == "way" and e["id"] in COMPLETED_SITES)] + authored_elements()
+    name_from_areas(els)
     print("elements", len(els))
+    aerial_path = os.path.join(RAW, "aerial_colours.json")
+    aerial = {}
+    if os.path.exists(aerial_path):
+        with open(aerial_path, encoding="utf-8") as f:
+            aerial = json.load(f)
 
     h = build_height_grid()
     roads, paths, plaza_areas, node_index = process_ways(els, Grid(h))
@@ -1032,10 +1268,11 @@ def main():
     bridge_heights(roads, grid)
     bridge_heights(paths, grid)
 
-    buildings = process_buildings(els, grid)
+    buildings = process_buildings(els, grid, aerial)
     areas = process_areas(els, plaza_areas)
     trees, signals, crossings, stops, bus, props, pois = process_points(els, node_index, buildings, areas)
     lines = process_lines(els)
+    shops = process_shops(els, buildings, grid)
 
     def strip(w):
         return {k: v for k, v in w.items() if not k.startswith("_") and k != "id"}
@@ -1059,13 +1296,14 @@ def main():
         "busStops": bus,
         "props": props,
         "pois": pois,
+        "shops": shops,
     }
     with open(os.path.join(OUT, "campus.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
     hi = np.clip(np.round(h * 100), -32768, 32767).astype("<i2")
     hi.tofile(os.path.join(OUT, "terrain.bin"))
     print("buildings", len(buildings), "areas", len(areas), "trees", len(trees) // 2, "signals", len(signals),
-          "crossings", len(crossings), "pois", len(pois), "lines", len(lines))
+          "crossings", len(crossings), "pois", len(pois), "lines", len(lines), "shops", len(shops))
     print("grid", GNX, GNZ, "height range", float(h.min()), float(h.max()), "base", base)
     print("campus.json", os.path.getsize(os.path.join(OUT, "campus.json")) // 1024, "KB")
 
