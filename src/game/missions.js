@@ -13,6 +13,8 @@ const GROUND_MODES = ['walk', 'scooter', 'bike', 'wreck'];
 /**
  * Mission definitions. `resolve(world)` → { start:{x,y,z,h}, cps:[{x,y,z,r,air,label}], length } or null.
  * `pace` = average speeds (m/s) for [gold, silver, bronze]; bronze also sets the time limit (+25%).
+ * `times` = explicit [gold, silver, bronze] seconds and `limit` = time limit, where a mission is
+ * built around a fixed duration instead of a pace.
  */
 export const MISSIONS = [
   {
@@ -70,9 +72,10 @@ export const MISSIONS = [
     title: 'Tour de Tech',
     icon: '🚲',
     color: '#7dffb0',
-    blurb: 'One lap of Ferst Drive — the long way round campus. Mind the hills.',
+    blurb: 'Ferst Drive end to end, the long way round campus — a two-minute sprint. Mind the hills.',
     mode: 'bike',
-    pace: [10.5, 8.2, 6],
+    times: [85, 100, 120],
+    limit: 120,
     resolve(world) {
       const road = world.graph?.road;
       if (!road) return null;
@@ -80,12 +83,10 @@ export const MISSIONS = [
       const ends = ferstEnds(road, isFerst);
       if (!ends) return null;
       const [a, b] = ends;
+      // one pass along Ferst (no ride back): about two minutes on the bike
       const out = routeBetween(road, a.x, a.z, b.x, b.z, (e) => e.len * (isFerst(e) ? 1 : 30), isFerst);
       if (!out) return null;
-      // close the loop on other streets when there is a sensible way back, else ride back along Ferst
-      let back = routeBetween(road, b.x, b.z, a.x, a.z, (e) => e.len * (isFerst(e) ? 6 : 1));
-      if (!back || back.len > out.len * 2.2) back = { pts: reversePts(out.pts) };
-      const pts = out.pts.concat(back.pts.slice(3));
+      const pts = out.pts;
       const cps = resample(pts, 150).map((p) => ({ x: p.x, y: p.y, z: p.z, r: 7, air: false, h: Math.atan2(p.dx, p.dz) }));
       cps[cps.length - 1].label = 'Finish line';
       return { start: { x: pts[0], y: pts[1], z: pts[2], h: cps[0].h }, cps, length: polyLength(pts) };
@@ -227,12 +228,6 @@ export const MISSIONS = [
     },
   },
 ];
-
-function reversePts(pts) {
-  const out = [];
-  for (let i = pts.length - 3; i >= 0; i -= 3) out.push(pts[i], pts[i + 1], pts[i + 2]);
-  return out;
-}
 
 function chainLength(s, cps) {
   let len = 0, px = s.x, py = s.y, pz = s.z;
@@ -415,8 +410,8 @@ export class Missions {
     const b = course.beacon || course.start;
     const y = this.world.collision.groundAt(b.x, b.z, (b.y ?? this.world.terrain.heightAt(b.x, b.z)) + 1);
     entry.beacon = { x: b.x, y, z: b.z };
-    entry.medals = def.pace.map((v) => Math.ceil(course.length / v / 5) * 5);
-    entry.limit = Math.ceil(entry.medals[2] * 1.25);
+    entry.medals = def.times ? def.times.slice() : def.pace.map((v) => Math.ceil(course.length / v / 5) * 5);
+    entry.limit = def.limit || Math.ceil(entry.medals[2] * 1.25);
     entry.spot = this.world.interact?.add({
       x: b.x,
       z: b.z,

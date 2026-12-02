@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = {
   cycle: true,
   npcDensity: 1,
   trafficDensity: 1,
+  effects: true, // post-processing (bloom, grade); switches itself off when the frame rate struggles
+  autoCenter: false, // camera eases back behind vehicles when you stop steering it
 };
 
 export function readStore(key) {
