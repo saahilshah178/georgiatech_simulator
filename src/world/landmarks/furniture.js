@@ -47,6 +47,9 @@ export function buildFurniture(ctx) {
     };
   };
 
+  // where each lamp throws its light on the ground: x, groundY, z, radius (read by world/nightlights.js)
+  const lampPools = [];
+
   // ── street lamps along roads ──
   let roadLamps = 0;
   for (const r of data.roads) {
@@ -66,6 +69,7 @@ export function buildFurniture(ctx) {
       P.box(0, 8.3, 1.1, 0.1, 0.1, 2.2, POLE);
       placer(c.glow, px, y, pz, yaw).box(0, 8.18, 2.0, 0.5, 0.16, 0.95, '#ffe2b0');
       collision.addCircle(px, pz, 0.14, y + 8.4, 'pole');
+      lampPools.push(px + Math.sin(yaw) * 2, y, pz + Math.cos(yaw) * 2, 9);
       roadLamps++;
     });
   }
@@ -99,6 +103,7 @@ export function buildFurniture(ctx) {
       c.solid.box(px, y + 3.85, pz, 0.42, 0.1, 0.42, '#25282b');
       c.glow.box(px, y + 4.15, pz, 0.34, 0.52, 0.34, '#fff0cf');
       c.solid.prim('pyr', px, y + 4.52, pz, 0.48, 0.22, 0.48, '#25282b');
+      lampPools.push(px, y, pz, 5.5);
       pedLamps++;
     });
   }
@@ -286,7 +291,7 @@ export function buildFurniture(ctx) {
       for (const m of c.meshes) m.visible = vis;
     }
   });
-  return { furniture: { roadLamps, pedLamps, phones, benches, bikes, hydrants } };
+  return { furniture: { roadLamps, pedLamps, phones, benches, bikes, hydrants }, lampPools: new Float32Array(lampPools) };
 }
 
 /** Walk a polyline, calling fn(x, z, dirX, dirZ, distance) every `spacing` metres after `start`. */
