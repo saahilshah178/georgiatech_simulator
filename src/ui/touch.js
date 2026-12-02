@@ -7,11 +7,14 @@ const BUTTONS = [
   { code: 'Space', icon: 'jump', name: 'Jump', cls: 'big' },
   { code: 'ShiftLeft', icon: 'boost', name: 'Boost' },
   { code: 'KeyE', icon: 'hand', name: 'Use' },
-  { code: 'KeyV', icon: 'view', name: 'View' },
+  { code: 'KeyF', icon: 'view', name: 'View' },
   { code: 'Tab', icon: 'swap', name: 'Ride' },
   { code: 'KeyH', icon: 'horn', name: 'Horn' },
   // only shown while swinging (dive) or flying the drone (descend)
-  { code: 'KeyC', icon: 'down', name: 'Down', cls: 'ctx' },
+  { code: 'KeyC', icon: 'down', name: 'Down', cls: 'ctx down' },
+  // only shown while swinging: web-zip where you look, hold to glide
+  { code: 'KeyQ', icon: 'crosshair', name: 'Zip', cls: 'ctx swingonly zip' },
+  { code: 'KeyG', icon: 'arrow', name: 'Glide', cls: 'ctx swingonly glide' },
 ];
 
 export class TouchControls {
