@@ -5,7 +5,8 @@ import { CarBase, CAR_SPECS } from '../vehicles/carbase.js';
 /**
  * Driving a car taken from traffic or a parking lot (E next to one, see player/rides.js).
  * Entered with player.setMode('car', { car, from }) where `car` comes from
- * world.traffic.takeVehicle(candidate): { type, colour, mesh, hw, hz, h, police }.
+ * world.traffic.takeVehicle(candidate): { type (the traffic system's own id), name ('sedan', 'suv', ...),
+ * colour, mesh, hw, hz, h, police }.
  * The Wreck's car physics with per-type tuning; E (slowly) leaves it parked through
  * world.traffic.releaseVehicle().
  */
@@ -90,7 +91,7 @@ export class CarMode extends CarBase {
 
 /** Tuning by type name, else by size (traffic types without a spec of their own). */
 function specFor(car) {
-  const t = String(car.type || '').toLowerCase();
+  const t = String(car.name || car.type || '').toLowerCase();
   if (car.police) return CAR_SPECS.police;
   if (CAR_SPECS[t]) return CAR_SPECS[t];
   const len = (car.hz || 2.3) * 2;

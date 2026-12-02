@@ -64,10 +64,10 @@ export function createTraffic(world) {
       if (!c) return null;
       if (c.kind === 'parked') {
         const rec = c.rec;
-        return { kind: 'parked', type: rec.type, x: rec.x, y: rec.y, z: rec.z, yaw: rec.yaw, colour: rec.colour, ref: rec };
+        return { kind: 'parked', type: rec.type, name: TYPES[rec.type].name, x: rec.x, y: rec.y, z: rec.z, yaw: rec.yaw, colour: rec.colour, ref: rec };
       }
       const v = c.v;
-      return { kind: 'traffic', type: v.type, x: v.x, y: v.y, z: v.z, yaw: v.yaw, colour: v.colour, ref: v, id: v.id };
+      return { kind: 'traffic', type: v.type, name: TYPES[v.type].name, x: v.x, y: v.y, z: v.z, yaw: v.yaw, colour: v.colour, ref: v, id: v.id };
     },
 
     takeVehicle(c) {
@@ -86,7 +86,7 @@ export function createTraffic(world) {
       const T = TYPES[type];
       const isPolice = type === T_POLICE;
       police.onCarjack(c.kind, isPolice);
-      return { type, colour, mesh: buildVehicleMesh(type, colour), hw: T.hw, hz: T.hz, h: T.h, police: isPolice };
+      return { type, name: T.name, colour, mesh: buildVehicleMesh(type, colour), hw: T.hw, hz: T.hz, h: T.h, police: isPolice };
     },
 
     releaseVehicle({ type, colour, x, y, z, yaw }) {

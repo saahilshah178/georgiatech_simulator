@@ -99,7 +99,8 @@ export class Rides {
         const c = this.carCand;
         this.carSpot.x = c.x;
         this.carSpot.z = c.z;
-        this.carSpot.label = c.kind === 'parked' ? `Take the ${c.type}` : `Take the ${c.type} (carjack)`;
+        const what = c.name === 'police' ? 'GTPD cruiser' : c.name || 'car';
+        this.carSpot.label = c.kind === 'parked' ? `Take the ${what}` : `Take the ${what} (carjack)`;
       }
     }
   }
