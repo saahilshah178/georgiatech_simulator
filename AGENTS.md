@@ -1,0 +1,99 @@
+# Working on Georgia Tech Simulator
+
+Notes for anyone (person or coding agent) changing this repo. `README.md` says what the game is,
+`STATUS.md` what state it is in, `docs/BUILDINGS.md` how buildings get their looks.
+
+## Ground rules
+
+- **It is a static site.** The shipped game is HTML, JS, CSS and two data files. It calls no API,
+  has no backend and holds no secrets, and it has to stay that way: nothing with a key, a token or a
+  private endpoint may be reachable from `src/`, `public/` or `index.html`. The only third-party
+  origin is Google Fonts. `vercel.json` sends a Content-Security-Policy that enforces this
+  (`script-src 'self'`, `connect-src 'self'`); if a change needs a new origin, think twice, then
+  change the policy in the same commit.
+- **Reference imagery is for looking at only.** Photographs, map tiles and street-level imagery
+  used to model a building never go in the repo or the bundle. What goes in is the numbers and
+  colours typed into a spec.
+- **Text that reaches `innerHTML` is escaped** (each UI module has a small `esc()`), including text
+  that comes from the map data, since those names were typed by strangers on OpenStreetMap.
+- **`window.__gt`** (the debug/test hook) exists only in dev builds or with `?debug`.
+- **Commits:** one plain sentence saying what changed for the player, in the repo owner's name. No
+  co-author trailers, no tool or model attribution, no "WIP".
+- Don't commit `dist/`, `.vercel/`, `.env*` or logs (`.gitignore` covers them).
+
+## Run, build, test
+
+```bash
+npm install
+npx vite --port 5173 --strictPort   # dev server; viewer.html is the building viewer
+npx vite build                      # production bundle in dist/ (index.html only)
+```
+
+There is no unit-test suite. Changes are checked by driving the real game headless:
+
+- `tools/playtest.cjs` loads the game in headless Chromium (software WebGL), steps the simulation
+  deterministically and saves screenshots. Scripts get `ctx.step / press / tap / snap / view / state`.
+  Read its header. It is slow (seconds per frame) and each browser needs 2-3 GB, so at most three
+  run at once (a slot lock in the temp dir shared with the portrait tool).
+- `tools/portrait.cjs` renders contact sheets of one building or one spot with the dev viewer
+  (`viewer.html`, `src/dev/viewer.js`): much lighter than the game, and the right tool for building
+  work.
+- Before finishing: `npx vite build` must pass, and the thing you changed must have been seen
+  working in a screenshot or measured in a play-test script, not assumed.
+
+## Map and frames
+
+- World units are metres. **+x east, +z south** (north is −z), +y up. Headings: forward is
+  `(sin h, cos h)`.
+- `tools/build_campus.py` bakes `data/raw/` (an Overpass export, terrain tiles, sampled roof
+  colours) into `public/data/campus.json` + `terrain.bin`. `src/world/data.js` loads them; the URL
+  carries a content hash (`__DATA_VERSION__` from `vite.config.js`) so a redeploy never leaves a
+  player on stale map data, and `vercel.json` caches `/data` and `/assets` for a year.
+- A building record: `{ id, name, kind, ring, holes, x, z, radius, area, height, base, top, ... }`.
+  Authored specs can change heights, hide a footprint and add `parts` (extra volumes, negative ids).
+
+## Where things live
+
+```
+src/main.js            boot: renderer, data, terrain, buildings, systems, the frame loop
+src/systems.js         everything created after the world exists (landmarks, signs, traffic, game)
+src/core               input, event bus, math, adaptive quality
+src/world              terrain, ground, roads, collision, vegetation, sky, night lights, signs
+src/world/buildings.js the building mesher: walls, parapets, cornices, roofs, chunks
+src/world/facade       facade shader, material atlas, roof shapes, features, spec resolution
+src/data/buildings     authored looks per zone (central, north, hill, east, west, northeast,
+                       techsquare, midtown, outer); see docs/BUILDINGS.md
+src/world/landmarks    hand-built one-offs (Campanile, stadium bowl, skyline, street furniture)
+src/player             player, camera rig, character, modes (walk, scooter, bike, wreck, car,
+                       swing, drone, bus ride), swing physics and aiming
+src/traffic            road network, signals, cars, parked cars, Stinger buses, GTPD
+src/npc                the campus crowd
+src/game               missions, collectibles, achievements, info cards, audio, settings, resume
+src/ui                 HUD, controls panel, reticle, big map, TransLoc tracker, menus, arrest report
+src/dev                the building viewer (dev only, not in the production bundle)
+tools                  data pipeline (Python) and headless test tools (Node)
+```
+
+Systems talk through the event bus (`src/core/events.js`: `bus.emit('toast', ...)`,
+`'player:mode'`, `'police:chase'`, ...) and the shared `world` object; they do not import each
+other's internals.
+
+## Conventions
+
+- Plain ES modules, no framework, no TypeScript, three.js r170. Two-space indent, single quotes,
+  semicolons.
+- Comments say why, in a sentence. No banner comments, no commented-out code.
+- Performance is a feature: the whole map draws in a few hundred calls. New world geometry gets
+  merged into chunks or instanced; per-frame work for anything far from the player gets throttled.
+  Phones matter: honour `world.isMobile` / `?lowres`.
+- Player-facing text is short and plain. Key names shown to the player come from the controls
+  panel (`src/ui/controls.js`), which is always on screen for the current mode; when a key
+  changes, change it there, in the start screen, in the README table and in `src/ui/help.js`.
+- State saved in `localStorage` (`gtsim.*`) is read defensively: anything malformed is ignored.
+
+## Deploy
+
+Production is https://georgiatech-simulator.vercel.app (Vercel project `georgiatech-simulator`).
+Git pushes do not deploy by themselves: after merging to `main`, deploy `main` to production with
+the Vercel CLI (`vercel deploy --prod`) or the Vercel API, then check the live site: it loads, the
+response carries the security headers, and `window.__gt` is undefined.
