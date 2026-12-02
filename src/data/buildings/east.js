@@ -105,6 +105,40 @@ export default {
     note: 'ref: sv_01 (curved windowless brick corner from the N), sv_04 (long blank brick walls from the W), sat (gravel roofs, rooftop chillers). Footprint corners are faceted, not truly rounded.',
   },
 
+  // ============================================================ Architecture East (1952, Bush-Brown & Gailey / Heffernan)
+  // International-style teaching block: three storeys of continuous aluminium ribbon windows
+  // between thin buff concrete floor bands, open ground-floor piloti at the W court, flat white
+  // roof; lower red-brick studio wing with a clerestory band to the S.
+  'Architecture East': {
+    style: 'midcentury',
+    mat: 'concrete', wall: '#d2cdc1', trim: '#dcd8ce', trimMat: 'concrete', base: '#c3bdb0', baseMat: 'concrete', baseH: 0.3,
+    accent: '#d2cdc1', frame: '#b9bdbf', glass: '#2b3a43', reflect: 0.5,
+    bay: 1.6, floorH: 4.0, winW: 9, winH: 2.3, sill: 1.05, mullX: 1, mullY: 2, pierEvery: 0, band: 0, cornice: 0.5, lintel: 0, sillH: 0,
+    parapet: 0.3, roof: { type: 'flat', mat: 'membrane', color: '#dad9d4' },
+    note: 'ref: sv_01 from the N (ribbon windows between concrete floor bands, glass entrance), sv_04 from the W (piloti, set-back glazing), sat (white roofs). sv_03 shows a low red-brick studio wing with a clerestory band on the S that the map merges into this footprint at full height: not split out. Piloti not modelled.',
+  },
+
+  'Thomas Hinman Highbay Research Building': {
+    style: 'midcentury',
+    wall: '#8c4a38', accent: '#8c4a38', trim: '#cbc6ba', base: '#b0aaa0', frame: '#3b3f43',
+    bay: 4.0, floorH: 5.5, winW: 9, winH: 1.5, sill: 1.1, mullX: 4, mullY: 1, pierEvery: 2, pierW: 0.45, cornice: 0.45, parapet: 0.5,
+    glass: '#1e272e', reflect: 0.45,
+    roof: { type: 'flat', mat: 'membrane', color: '#e2e1dc' },
+    note: 'ref: sv_04 from the W (low dark-red brick block with a continuous window band, recessed entrance steps), sv_03 (concrete retaining wall and buff panel service yard on the S), sat (white membrane roofs).',
+  },
+
+  // ============================================================ North Avenue Dining Hall (2007)
+  // Two-storey-high glass dining pavilion on North Ave under the North Ave Apartments: a tall
+  // aluminium curtain wall on a low brick sill, a white metal-panel band above, flat planted roof.
+  'North Avenue Dining Hall': {
+    style: 'curtain',
+    height: 8.5, mat: 'panel', wall: '#e4e3de', trim: '#ecebe6', trimMat: 'panel', base: '#97503b', baseMat: 'brick', baseH: 0.9,
+    frame: '#c9ccce', glass: '#3a4d58', reflect: 0.6, bay: 1.7, floorH: 7.6, winW: 9, winH: 5.6, sill: 0.4, mullX: 1, mullY: 2, spandrel: 0,
+    cornice: 0.2, parapet: 0.4, roof: { type: 'flat', mat: 'sedum', color: '#6f7458' }, roofPlant: false,
+    sides: { S: { mat: 'brick', wall: '#9c5741', winW: 1.4, winH: 2.2, bay: 4, floorH: 4 } },
+    note: 'ref: sv_01 from North Ave (glass curtain wall on brick sill, white panel band), sv_03 (S terrace against the apartment towers), sat (planted roof). Map height 12.9 is too tall from the street side: set 8.5.',
+  },
+
   // ============================================================ Glenn and Towers (1947, rebuilt 2017-19)
   // Twin five-storey halls either side of the green N of Brittain, each a long N-S spine with
   // cross wings, in the East Campus idiom: orange-red brick, cast-stone window surrounds, string
@@ -220,7 +254,7 @@ export default {
   },
   'John M. Smith Residence Hall': {
     ...GOTHIC_DORM,
-    wall: '#a0583f', floorH: 3.2, winW: 1.2, roof: { type: 'hip', mat: 'slate', color: '#4e5055', pitch: 55, rise: 4.5 },
+    wall: '#8f4b3a', floorH: 3.2, winW: 1.2, roof: { type: 'hip', mat: 'slate', color: '#55565b', pitch: 55, rise: 4.5 },
     features: [
       { type: 'gablet', side: 'N', t: 0.5, w: 9, h: 6, d: 6 },
       { type: 'gablet', side: 'S', t: 0.25, w: 4, h: 2.8, d: 4 },
@@ -229,7 +263,7 @@ export default {
       { type: 'gablet', side: 'N', t: 0.2, w: 4, h: 2.8, d: 4 },
       { type: 'gablet', side: 'N', t: 0.8, w: 4, h: 2.8, d: 4 },
     ],
-    note: 'ref: gt renderings of the Smith/Howell pavilion show Smith behind: four brick storeys under a steep dark slate roof with a row of gabled dormers and a big central gable with an arched window (dormers approximated by small gablets).',
+    note: 'ref: gt renderings of the Smith/Howell pavilion show Smith behind: four brick storeys under a steep dark slate roof with a row of gabled dormers and a big central gable with an arched window (dormers approximated by small gablets). sv_01 (N entrance gable with tall arched stone window), sv_03 (long S front from North Ave), sv_04 (stone surrounds, darker purple-red brick).',
   },
 
   // ============================================================ 1960s brick slabs N of Glenn/Towers
@@ -296,6 +330,89 @@ export default {
     roof: { type: 'hip', mat: 'shingle', color: '#6a6966', pitch: 24, overhang: 0.7 },
     sides: { N: { winW: 2.6, winH: 2.2, sill: 0.4, mullX: 4, mullY: 2, bay: 2.8, frame: '#f2f0ea' } },
     note: 'ref: sv_01 (glazed porch under a hipped roof on 5th St), sv_03 (brick split-level behind, wooden deck). Glass porch approximated by big N windows.',
+  },
+  'Methodist Center (Wesley Foundation)': {
+    style: 'midcentury', mat: 'stucco', wall: '#e7e3d9', trim: '#efece5', trimMat: 'plain', accent: '#ece9e1', frame: '#e9e6df',
+    height: 5.6, base: '#9b5843', baseMat: 'brick', baseH: 0.8, bay: 3.0, floorH: 4.8, winW: 2.4, winH: 3.6, sill: 0.3, mullX: 2, mullY: 1, pierEvery: 1, pierW: 0.45,
+    glass: '#2d3a40', reflect: 0.4, cornice: 0.8, parapet: 0.2, roof: { type: 'flat', mat: 'membrane', color: '#5e6064' },
+    features: [{ type: 'ledge', d: 1.4, th: 0.5, color: '#efece5' }],
+    note: 'ref: sv_01/sv_02/sv_03: 1960s pavilion, white piers framing full-height glass, thin white roof edge, brick plinth and planters; sv_04: plain brick block at the back (not split out).',
+  },
+  'Grace House': {
+    style: 'house', height: 5.6, mat: 'siding', wall: '#e6e2d8', trim: '#f4f2ec', base: '#8d7f6c', baseMat: 'rubble', baseH: 0.9, shutters: 0,
+    roof: { type: 'gable', mat: 'shingle', color: '#6b6865', pitch: 40, overhang: 0.35 },
+    walls: [{ at: [310, -116], mat: 'rubble', wall: '#a39684' }],
+    features: [{ type: 'chimney', at: [312, -110], w: 1.2, d: 1.2, h: 2 }, { type: 'entrance', side: 'N', t: 0.5, w: 1.1, h: 2.2, frame: '#9c2a24', glass: '#9c2a24' }],
+    note: 'ref: sv_01 from 5th St: storybook cottage, fieldstone front, white siding, steep grey gable, red door, chimney. Back (sv_03) is a raised screened porch over parking.',
+  },
+  'Sigma Phi Epsilon': {
+    ...GREEK_BRICK, wall: '#9a4a3a', shutters: 0, floorH: 3.4,
+    roof: { type: 'hip', mat: 'shingle', color: '#4c4d52', pitch: 30, overhang: 0.5 },
+    features: [
+      { type: 'colonnade', side: 'N', t: 0.6, w: 14, d: 3, h: 3.4, spacing: 2.8, square: true, colR: 0.25, color: '#f1efe8', roofColor: '#4c4d52' },
+      { type: 'gablet', side: 'N', t: 0.3, w: 2.6, h: 1.6, d: 2.5, color: '#f1efe8' },
+      { type: 'gablet', side: 'N', t: 0.55, w: 2.6, h: 1.6, d: 2.5, color: '#f1efe8' },
+      { type: 'gablet', side: 'N', t: 0.8, w: 2.6, h: 1.6, d: 2.5, color: '#f1efe8' },
+    ],
+    note: 'ref: grace-house/sv_04 (looks at SigEp from 5th St): red brick, white-columned front porch, white gabled dormers on a hipped roof, red doors.',
+  },
+  'Delta Chi': {
+    ...GREEK_BRICK, wall: '#9a4b3b', shutters: 0, floorH: 3.4,
+    features: [
+      { type: 'portico', side: 'N', t: 0.45, w: 8, d: 3.2, h: 6.6, columns: 4, color: '#f4f2ec' },
+      { type: 'colonnade', side: 'N', t: 0.8, w: 9, d: 3, h: 3.2, spacing: 2.2, square: true, colR: 0.18, color: '#f4f2ec', roofColor: '#f4f2ec' },
+    ],
+    note: 'ref: heffernan/sv_04 and grace-house/sv_02: red brick, two-storey white Ionic portico with the name on the entablature, white side porches with lattice rails.',
+  },
+  'Delta Tau Delta': {
+    ...GREEK_BRICK, height: 7.4, wall: '#a0533f', shutters: 0, floorH: 3.4,
+    roof: { type: 'gable', mat: 'slate', color: '#5f6268', pitch: 42, overhang: 0.3 },
+    features: [
+      { type: 'gablet', at: [146.5, -40], w: 3.6, h: 2.6, d: 3 },
+      { type: 'gablet', at: [148.5, -35.5], w: 3.6, h: 2.6, d: 3 },
+      { type: 'gablet', at: [150.5, -31], w: 3.6, h: 2.6, d: 3 },
+      { type: 'chimney', at: [150, -42], w: 1.6, d: 1.2, h: 3.5 },
+      { type: 'chimney', at: [163, -24], w: 1.6, d: 1.2, h: 3.5 },
+      { type: 'entrance', at: [149.5, -33], w: 1.6, h: 2.6, surround: '#efece4' },
+    ],
+    note: 'ref: sv_03 from 4th St (new red-brick house: steep grey roof, three brick gabled dormers, tall end chimneys, arched white doorway); also seen in architecture-east/sv_02.',
+  },
+  'Alpha Tau Omega': {
+    ...GREEK_BRICK, height: 8.6, wall: '#985241', trim: '#e2ddd0', shutters: 0, floorH: 3.4, winW: 1.4, mullX: 3,
+    roof: { type: 'hip', mat: 'slate', color: '#76767a', pitch: 48, overhang: 0.3 },
+    features: [
+      { type: 'gablet', side: 'S', t: 0.25, w: 6, h: 4.2, d: 5 },
+      { type: 'gablet', side: 'S', t: 0.7, w: 6, h: 4.2, d: 5 },
+      { type: 'gablet', side: 'W', t: 0.5, w: 6, h: 4.2, d: 5 },
+      { type: 'entrance', side: 'S', t: 0.48, w: 1.6, h: 2.6, surround: '#e2ddd0' },
+    ],
+    note: 'ref: sv_03 (Tudor-revival front: red brick, several steep stone-coped gables, grey slate roof, arched door), sv_02 (rear with steel fire stairs), sat.',
+  },
+  'Phi Kappa Theta': {
+    ...GREEK_BRICK, wall: '#9a4c3c', shutters: 0, floorH: 3.4,
+    features: [{ type: 'portico', side: 'E', t: 0.5, w: 9, d: 3.4, h: 6.6, columns: 4, pediment: 1.8, color: '#f4f2ec' }],
+    note: 'ref: sv_02 (E front: red brick, two-storey white portico of four columns under a pediment with the letters), sv_01 (plain brick N side).',
+  },
+  'Delta Upsilon': {
+    ...GREEK_BRICK, wall: '#98493a', shutters: 0, floorH: 3.2,
+    roof: { type: 'hip', mat: 'shingle', color: '#6a6865', pitch: 24, overhang: 0.6 },
+    features: [
+      { type: 'colonnade', side: 'N', t: 0.2, w: 8, d: 3, h: 3.0, spacing: 2.6, square: true, colR: 0.2, color: '#f1efe8', roofColor: '#6a6865' },
+      { type: 'chimney', at: [386, -110], w: 1.6, d: 1, h: 2.5 },
+    ],
+    note: 'ref: sv_01 / sv_02: two-storey red-brick house, low hipped shingle roof, white-posted porch at the W end, brick chimney.',
+  },
+  'Phi Kappa Sigma': {
+    ...GREEK_BRICK, wall: '#8a6440', accent: '#5a4130', trim: '#d8c9a8', frame: '#e8e0cc', shutters: 0, floorH: 3.2, winW: 2.2, winH: 1.5, mullX: 3, mullY: 1,
+    roof: { type: 'hip', mat: 'shingle', color: '#5b5650', pitch: 18, overhang: 0.8 },
+    features: [{ type: 'colonnade', side: 'W', t: 0.5, w: 10, d: 2.4, h: 3.0, spacing: 3.3, square: true, colR: 0.2, color: '#6d5038', roofColor: '#6d5038' }],
+    note: 'ref: sv_04 from the W: 1960s two-storey house painted brown/tan with wide windows, a central balcony and low hipped roof. Low confidence: other sv frames show neighbours.',
+  },
+  'Chi Psi': {
+    ...GREEK_BRICK, wall: '#94493a', shutters: 0, floorH: 3.3,
+    roof: { type: 'hip', mat: 'shingle', color: '#5c5753', pitch: 26, overhang: 0.5 },
+    features: [{ type: 'box', on: 'ground', at: [364, 50], w: 7, d: 4, h: 6.2, yaw: -45, mat: 'glass', color: '#dfe2e0' }],
+    note: 'ref: sv_02 (long two-storey red-brick house, white glazed sun-porch bay at the front), alpha-delta-chi/sv_02 (letters, white balcony). Sun-porch position estimated.',
   },
 };
 

@@ -12,15 +12,156 @@ const SKILES_GROUND = {
 };
 const skilesCols = (side) => ({ type: 'colonnade', side, d: 1.7, h: 4.1, spacing: 7.2, colR: 0.3, color: '#ecebe6', roof: false, beam: 0.05 });
 
+// ---- John Lewis Student Center (renovated 2022): orange-red brick blocks with a deep white precast
+// band, glass ribbon groups and slot windows; Stamps Commons is a grey standing-seam metal box.
+const JLSC_BRICK = {
+  style: 'brick-modern',
+  mat: 'brick', wall: '#c0705a', trim: '#ecebe6', trimMat: 'concrete', base: '#cfcbc2', baseMat: 'concrete', baseH: 0.6,
+  bay: 6.4, floorH: 4.4, groundH: 5.0, winW: 4.2, winH: 2.6, sill: 0.9, mullX: 5, mullY: 1, group: 1,
+  frame: '#3a3f44', glass: '#25323b', reflect: 0.5, band: 0, cornice: 0.5, lintel: 0, sillH: 0.08, parapet: 0.8,
+  roof: { type: 'flat', mat: 'membrane', color: '#dedcd6' },
+};
+
+// ---- Van Leer (1962): concrete frame filled with pale precast screen-block grilles, red-brick end
+// walls, recessed glass-block ground floor behind square columns, and the round lecture drum to the SW.
+const VL_CONC = '#d4cdbe';
+const VAN_LEER = {
+  style: 'precast',
+  mat: 'concrete', wall: VL_CONC, trim: '#ddd7ca', trimMat: 'concrete', base: '#bdb6a7', baseH: 0.3,
+  // screen block: a grid of ~0.5 m cells, so one "storey" per row of cells
+  bay: 0.8, floorH: 0.78, groundH: 4.6, ground: 'storefront', winW: 0.52, winH: 0.5, sill: 0.14, mullX: 1, mullY: 1,
+  frame: VL_CONC, glass: '#3c3c38', reflect: 0.12, lintel: 0, sillH: 0, band: 0, cornice: 1.0, parapet: 0.5,
+  lit: 0.15, blinds: 0,
+  roof: { type: 'flat', mat: 'gravel', color: '#77746e' },
+};
+const VL_BRICK_END = { mat: 'brick', wall: '#9a5642', bay: 6, floorH: 3.9, winW: 0.01, winH: 0.01 };
+
+// ---- Clough Commons (2011): long red-brick bar with strip windows under white sunshade blades on a
+// pale stone base, a glass "lantern" at the north end, a south block with metal panels, a deep white
+// roof overhang and a columned café arcade, solar panels over the bar.
+const CLOUGH = {
+  style: 'brick-modern',
+  mat: 'brick', wall: '#a8573f', trim: '#e9e7e1', trimMat: 'concrete', base: '#cdc9c0', baseMat: 'stone', baseH: 4.6,
+  bay: 2.6, floorH: 4.1, groundH: 4.8, winW: 2.1, winH: 1.55, sill: 1.1, mullX: 2, mullY: 1,
+  frame: '#a9aeb1', glass: '#28343c', reflect: 0.55, band: 0, cornice: 0.3, lintel: 0, sillH: 0.06, parapet: 0.6,
+  roof: { type: 'flat', mat: 'membrane', color: '#d9d8d3' },
+};
+const CLOUGH_GLASS = {
+  style: 'curtain', mat: 'panel', wall: '#b9bec2', trim: '#c6cacc', trimMat: 'panel', base: '#cdc9c0', baseMat: 'stone', baseH: 4.6,
+  bay: 1.6, floorH: 2.05, groundH: 4.6, winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 1, spandrel: 0,
+  frame: '#aeb4b8', glass: '#55666f', reflect: 0.75, blinds: 0.05, cornice: 0.4, parapet: 0.6,
+};
+
 export default {
+  'G. Wayne Clough Undergraduate Learning Commons': {
+    hidden: true,
+    ...CLOUGH,
+    parts: [
+      // the long bar: east face on the service drive, west face over the garden
+      { box: { at: [19.5, 117], w: 23, d: 80 }, height: 22.5, ...CLOUGH, ground: 'blank',
+        roof: { type: 'flat', mat: 'seam', color: '#34404d' }, roofPlant: false, // solar array
+        features: [
+          { type: 'ledge', side: 'E', y: 6.55, every: 4.1, top: 19, d: 0.9, th: 0.08, color: '#eeede9' },
+          { type: 'ledge', side: 'W', y: 6.55, every: 4.1, top: 19, d: 0.9, th: 0.08, color: '#eeede9' },
+        ] },
+      // metal-clad top storey of the bar (set back slightly)
+      { box: { at: [19.5, 117], w: 22, d: 78 }, minHeight: 22.5, height: 25.5, style: 'metal', mat: 'panel', wall: '#b4b9bc',
+        bay: 99, winW: 0.01, winH: 0.01, parapet: 0.2, cornice: 0.2, roofPlant: false, roof: { type: 'flat', mat: 'seam', color: '#34404d' } },
+      // glass lantern + stair towers at the north end, on a stone base
+      { box: { at: [15.5, 67], w: 33, d: 20 }, height: 25, ...CLOUGH_GLASS,
+        features: [{ type: 'entrance', side: 'N', t: 0.6, w: 6, h: 3.6 }, { type: 'box', at: [20, 66], w: 16, d: 10, h: 3, color: '#b4b9bc', mat: 'panel' }] },
+      // south block: brick and silver metal fins, glazed top floor under a deep white roof slab, café arcade
+      { box: { at: [9, 147.5], w: 44, d: 36 }, height: 21, ...CLOUGH, ground: 'storefront', baseH: 0.4,
+        sides: { S: { bay: 3.2, winW: 2.6, winH: 2.4, sill: 0.8, mat: 'ribbed', wall: '#b9bdc0', mullX: 2 } },
+        features: [
+          { type: 'ledge', y: 21, d: 2.6, th: 0.5, color: '#efeeea' },
+          { type: 'colonnade', side: 'S', d: 2.4, h: 4.8, spacing: 6, colR: 0.4, color: '#cfccc5', roofColor: '#e9e8e4' },
+          { type: 'entrance', side: 'S', t: 0.3, w: 6, h: 3.4 },
+          { type: 'entrance', side: 'W', t: 0.5, w: 6, h: 3.4, canopy: true },
+          { type: 'box', at: [4, 146], w: 22, d: 14, h: 4.5, color: '#9da2a6', mat: 'panel' },
+        ] },
+      // garden podium on the Tech Green side, planted roof
+      { box: { at: [-3, 101], w: 19, d: 56 }, height: 4.5, ...CLOUGH, baseH: 0.6, groundH: 0, floorH: 4.5,
+        winW: 2.8, winH: 2.6, sill: 0.6, bay: 3.4, roofPlant: false, parapet: 1.0,
+        roof: { type: 'flat', mat: 'sedum', color: '#5e7f3e' },
+        features: [
+          { type: 'dome', at: [-6, 82], r: 2.6, h: 2.4, color: '#4a6e32', mat: 'plain', y: 1.5 },
+          { type: 'dome', at: [1, 96], r: 2.8, h: 2.6, color: '#557a38', mat: 'plain', y: 1.5 },
+          { type: 'dome', at: [-5, 108], r: 2.5, h: 2.3, color: '#4a6e32', mat: 'plain', y: 1.5 },
+          { type: 'dome', at: [2, 121], r: 2.7, h: 2.5, color: '#557a38', mat: 'plain', y: 1.5 },
+          { type: 'box', at: [2, 86], w: 11, d: 12, h: 3.2, color: '#cfd3d5', mat: 'glass' },
+          { type: 'box', at: [2, 112.5], w: 11, d: 12, h: 3.2, color: '#cfd3d5', mat: 'glass' },
+        ] },
+    ],
+    note: 'Footprint rebuilt from sat into bar (solar roof), N glass lantern, S block, W garden podium. ref: street views of the E face (brick strip windows with white blades on a stone base, metal top), N face (glass curtain wall over stone base), S face (brick + silver panels, café arcade), a terrace under the white roof slab. The W (Tech Green) side was NOT visible in any ref: the garden podium is a guess from the sat (trees, two small glass roofs). Replaces the old campus.js add-on (canopy + roof planters).',
+  },
+
+  'Van Leer Building': {
+    hidden: true,
+    ...VAN_LEER,
+    parts: [
+      { box: { at: [-59.55, -31.3], w: 58.5, d: 56 }, height: 20, ...VAN_LEER,
+        sides: { E: VL_BRICK_END, W: VL_BRICK_END },
+        features: [
+          { type: 'ledge', y: 8.5, every: 3.9, top: 20.1, d: 0.3, th: 0.35, color: '#c8c1b1', mat: 'concrete' }, // floor slabs edge
+          { type: 'fins', side: 'S', spacing: 8.3, w: 0.7, d: 0.5, y: 4.6, h: 15.4, color: '#cfc8b8' },
+          { type: 'fins', side: 'N', spacing: 8.3, w: 0.7, d: 0.5, y: 4.6, h: 15.4, color: '#cfc8b8' },
+          { type: 'ledge', y: 4.6, d: 0.6, th: 0.9, color: '#cfc8b8', mat: 'concrete' },
+          { type: 'entrance', side: 'S', t: 0.35, w: 5, h: 3.4 },
+          { type: 'dome', at: [-60.2, -16.7], r: 2.2, h: 1.2, color: '#f2f2ef', mat: 'plain' },
+        ] },
+      { box: { at: [-59.9, -49.6], w: 40, d: 19.5 }, minHeight: 20, height: 24.2, style: 'precast', mat: 'concrete', wall: '#cfc8ba',
+        bay: 4, floorH: 4.2, winW: 2.6, winH: 1.2, sill: 2.0, roofPlant: true, parapet: 0.4, cornice: 0.4, roof: { type: 'flat', mat: 'gravel', color: '#7d7a73' } },
+      { box: { at: [-81.3, 3.2], w: 10, d: 13.5 }, height: 7.5, ...VAN_LEER, roofPlant: false },
+      // lecture drum: brick lower wall under a deep white band
+      { circle: { at: [-81.6, 22.2], r: 12.4, n: 32 }, height: 11, style: 'precast', mat: 'brick', wall: '#9b5541',
+        trim: '#ecebe5', trimMat: 'plain', bay: 99, winW: 0.01, winH: 0.01, cornice: 3.2, corniceProj: 0.15, parapet: 0.3, baseH: 0.4,
+        roofPlant: false, roof: { type: 'flat', mat: 'membrane', color: '#e3e2dd' } },
+    ],
+    note: 'Footprint split from sat: square main block, N roof penthouse, link, round lecture hall. ref: street views of the E/S faces (screen-block grille panels between concrete piers, brick end walls, columned ground floor), sat. Which faces carry grilles vs brick is partly assumed (N and W faces not in refs).',
+  },
+
+  'John Lewis Student Center': {
+    hidden: true,
+    ...JLSC_BRICK,
+    parts: [
+      // north block (dining, Burdell's side), facing the Campanile plaza on its east
+      { box: { at: [-215.1, 164.5], w: 42, d: 59 }, height: 13.5, ...JLSC_BRICK,
+        sides: { W: { winW: 0.6, winH: 3.0, group: 2, gap: 0.8, bay: 4.2 } },
+        features: [
+          { type: 'ledge', side: 'E', y: 5.6, d: 1.8, th: 1.1, color: '#f4f3ef' },
+          { type: 'ledge', side: 'N', y: 5.6, d: 1.4, th: 1.1, color: '#f4f3ef' },
+          { type: 'entrance', side: 'E', t: 0.55, w: 6, h: 3.4, canopy: true },
+          { type: 'entrance', side: 'N', t: 0.5, w: 5, h: 3.4 },
+        ] },
+      { box: { at: [-220, 182], w: 20, d: 22 }, minHeight: 13.5, height: 17, style: 'metal', mat: 'ribbed', wall: '#d9d9d5', bay: 99, winW: 0.01, winH: 0.01, roofPlant: false, parapet: 0.2, roof: { type: 'flat', mat: 'membrane', color: '#d9d8d3' } },
+      // south-west block (2 tall storeys, white band)
+      { box: { at: [-217.6, 205.4], w: 37.2, d: 22.8 }, height: 12.5, ...JLSC_BRICK,
+        features: [{ type: 'ledge', side: 'S', y: 5.6, d: 0.8, th: 1.4, color: '#ecebe6' }] },
+      // Penny and Roe Stamps Student Center Commons: grey vertical-seam metal, tall two-storey windows
+      { box: { at: [-170.8, 210.6], w: 56.6, d: 32.8 }, height: 15.5,
+        style: 'metal', mat: 'ribbed', wall: '#80848a', trim: '#6c7075', trimMat: 'panel', base: '#b5b1a8', baseMat: 'concrete', baseH: 0.4,
+        bay: 7.2, floorH: 10.5, groundH: 5.0, ground: 'storefront', winW: 2.6, winH: 8.6, sill: 0.9, mullX: 2, mullY: 4,
+        frame: '#2d3135', glass: '#26323a', reflect: 0.55, cornice: 0.3, parapet: 0.4,
+        roof: { type: 'flat', mat: 'membrane', color: '#dcdad4' },
+        features: [
+          { type: 'entrance', side: 'N', t: 0.25, w: 7, h: 3.8 },
+          { type: 'ledge', side: 'N', y: 10.3, d: 2.4, th: 0.5, color: '#5d6166' },
+          { type: 'box', at: [-172.8, 208.5], w: 19, d: 15, h: 3.6, color: '#dcdcd8', mat: 'panel' },
+          { type: 'cylinder', at: [-188, 232.6], on: 'ground', r: 2.6, h: 8.5, color: '#c6c9cb', mat: 'ribbed' }, // rainwater cistern
+        ] },
+    ],
+    note: 'Footprint rebuilt from sat: brick N block 42x59 (+ roof penthouse), brick SW block, grey Stamps Commons SE block. ref: GT news photos 2022 (brick + white band, grey metal commons facing the Campanile), street view from S (Burdell\'s brick, grey commons, silo). Window counts approximate; NW corner open stair/terrace of the commons not modelled.',
+  },
+
   'William Vernon Skiles Building': {
     style: 'midcentury',
     minHeight: 4.2, height: 19,
-    mat: 'block', wall: '#e4e2da', jointTone: 0.62, jointK: 0.35, trim: '#ecebe5', trimMat: 'plain',
+    mat: 'block', wall: '#f2f0ea', jointTone: 0.7, jointK: 0.2, trim: '#ecebe5', trimMat: 'plain',
     base: '#e4e2da', baseH: 0, accent: '#e4e2da',
     bay: 1.6, floorH: 3.7, groundH: 4.2, winW: 9, winH: 2.05, sill: 1.05, mullX: 1, mullY: 1,
     pierEvery: 0, band: 0, cornice: 0.45, lintel: 0, sillH: 0.06,
-    frame: '#8d9295', glass: '#26333c', reflect: 0.55, parapet: 0.35,
+    frame: '#8d9295', glass: '#323d42', reflect: 0.45, blinds: 0.15, parapet: 0.35,
     roof: { type: 'flat', mat: 'membrane', color: '#8f8e89' },
     features: [
       { type: 'ledge', y: 19.0, d: 0.7, th: 0.45, color: '#ecebe6' }, // thin projecting roof fascia

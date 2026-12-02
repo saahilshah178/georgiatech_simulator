@@ -217,11 +217,47 @@ function finHall(H, long, extra = {}) {
 // roofs with steep wall gables
 const NEO = {
   style: 'dorm',
-  mat: 'brick', wall: '#9b4a35', trim: '#ddd6c4', trimMat: 'stone', base: '#cfc6b2', baseMat: 'stone', baseH: 0.9,
+  mat: 'brick', wall: '#a8543a', trim: '#ddd6c4', trimMat: 'stone', base: '#cfc6b2', baseMat: 'stone', baseH: 0.9,
   frame: '#ece9e0', glass: '#1e262d', bay: 3.2, floorH: 3.2, winW: 1.15, winH: 1.7, sill: 0.85, mullX: 2, mullY: 2,
   band: 0.3, cornice: 0.5, lintel: 0.22, sillH: 0.12, lit: 0.5, blinds: 0.5,
   roof: { type: 'hip', mat: 'slate', color: '#55575b', pitch: 32, overhang: 0.35 },
 };
+
+// 1960s halls re-clad/renovated (Montag, Freeman, Fitten): brick, paired punched windows with dark
+// frames, a dark glazed clerestory band crowning the walls
+function sixtiesPunched(H, note) {
+  return {
+    style: 'brick-modern', mat: 'brick', wall: '#a6593b', trim: '#c9c3b6', trimMat: 'concrete', base: '#a6593b', baseMat: 'brick', baseH: 0.3,
+    bay: 3.4, floorH: 3.3, winW: 0.85, winH: 1.5, group: 2, gap: 0.25, sill: 0.95, mullX: 1, mullY: 2, frame: '#2c3034', glass: '#1c242b',
+    band: 0, cornice: 0, lintel: 0, sillH: 0.08, parapet: 0, lit: 0.5, blinds: 0.5,
+    roof: { type: 'flat', mat: 'membrane', color: '#a7a6a1' },
+    parts: [{ inset: 0.05, minHeight: H, height: H + 1.3, style: 'curtain', mat: 'panel', wall: '#26292d', frame: '#2b2f33', glass: '#28323a',
+      bay: 1.4, floorH: 1.3, winW: 9, winH: 9, sill: 0, spandrel: 0, parapet: 0.15, cornice: 0.15, trim: '#2b2f33',
+      roof: { type: 'flat', mat: 'membrane', color: '#a7a6a1' } }],
+    note,
+  };
+}
+
+// Woodruff North/South (1980s): brick towers with stacked horizontal window bands, concrete canopies on round columns
+const WOODRUFF = {
+  style: 'brick-modern', mat: 'brick', wall: '#a2513a', trim: '#c7c1b3', trimMat: 'concrete', base: '#bdb6a8', baseMat: 'concrete', baseH: 0.8,
+  bay: 3.6, floorH: 3.0, winW: 2.5, winH: 1.15, sill: 1.0, mullX: 3, mullY: 1, frame: '#3a3d40', glass: '#1d252c',
+  band: 0, cornice: 0.25, lintel: 0, sillH: 0.06, parapet: 0.5, lit: 0.5,
+  roof: { type: 'flat', mat: 'gravel', color: '#9b978e' },
+  note: 'housing photos: brick, horizontal windows, glazed stair/lounge stacks, concrete entry canopies on round columns '
+    + '(canopies not modelled: their exact place is not known)',
+};
+
+function PALOMA(height, ground, note) {
+  return {
+    style: 'apartments', height, mat: 'brick', wall: '#9c4a37', trim: '#e3dccd', trimMat: 'plain', frame: '#f0eee8',
+    base: '#d9ceb5', baseMat: 'brick', baseH: ground === 'storefront' ? 4.8 : 1.0, bay: 3.6, floorH: 3.1, groundH: 4.8, ground,
+    winW: 1.8, winH: 1.75, sill: 0.7, mullX: 2, mullY: 2, balcony: 0, band: 0, cornice: 0.5, parapet: 0.9, glass: '#25303a',
+    accent: '#747b80', pierEvery: 3, pierW: 3.2,
+    roof: { type: 'flat', mat: 'membrane', color: '#cfd0cd' },
+    note,
+  };
+}
 
 export default {
   'Caldwell Residence Hall': finHall(14.3, 'EW', { note: 'housing photo: fins on the long E/W sides, blank N/S ends with the name' }),
@@ -229,7 +265,149 @@ export default {
   'Armstrong Residence Hall': finHall(11.1, 'EW', { note: 'housing photo; same 1960s fin-wall type as Caldwell' }),
   'Fulmer Residence Hall': finHall(11.1, 'NS', { note: 'housing photo: fins on the long N/S sides, blank ends' }),
   'Hefner Residence Hall': finHall(14.3, 'EW', { note: 'no own photo yet: assumed same type as its neighbours Armstrong/Caldwell' }),
+  'Harold E. Montag Residence Hall': sixtiesPunched(11.1, 'housing photo: brick, paired punched windows, dark glazed clerestory band on top, glass link to Freeman'),
+  'Y. Frank Freeman Residence Hall': sixtiesPunched(11.1, 'housing photo: as Montag; glass-roofed lobby link on the S'),
+  'Louise M. Fitten Hall': sixtiesPunched(14.3, 'housing photo: brick, paired windows, low glazed entrance wing with dark canopy'),
+  'George W. and Irene K. Woodruff Residence Hall North': WOODRUFF,
+  'George W. and Irene K. Woodruff Residence Hall South': WOODRUFF,
+  'Center Street Apartments': {
+    ...NEO, wall: '#9a4934', floorH: 3.1, bay: 3.3, winW: 1.2, winH: 1.55, band: 0.28, baseH: 1.0,
+    roof: { type: 'hip', mat: 'slate', color: '#5b5d60', pitch: 26, overhang: 0.3 },
+    features: [
+      // half-round bay stacks in buff brick with a parapet above the eaves (housing photos)
+      ...[[-562, -504], [-534, -504], [-516, -447], [-481, -447], [-451, -447]].map((at) => ({
+        type: 'tower', at, from: 'ground', w: 6, d: 6, h: 17.5, sides: 10, style: 'dorm', mat: 'brick', wall: '#b9a58a',
+        trim: '#ddd6c4', band: 0.3, bay: 2, winW: 1.0, winH: 1.5, roof: { type: 'flat', h: 0.4, color: '#9d9a92' },
+      })),
+    ],
+    note: 'housing photos (N and S buildings): orange brick with cast-stone bands, buff-brick half-round bay stacks, '
+      + 'hipped grey roofs; bay positions approximate (S fronts)',
+  },
+  'John Patrick Crecine Apartments': {
+    ...NEO, wall: '#a24d33', floorH: 3.1, roof: { type: 'flat', mat: 'membrane', color: '#a9a8a3' }, cornice: 0.6, trim: '#d9d2c0',
+    parapet: 0.9,
+    features: [
+      // round corner tower with a copper (verdigris) drum cap over the entrance
+      { type: 'tower', at: [-640, -505], from: 'ground', w: 9, d: 9, h: 18, sides: 16, style: 'dorm', mat: 'brick', wall: '#a24d33',
+        trim: '#d9d2c0', bay: 2.2, winW: 1.6, winH: 2.2, band: 0.3, roof: { type: 'dome', h: 1.6, color: '#6f9c94' } },
+    ],
+    note: 'housing photo: brick + cast-stone, round glazed corner tower with a green copper cap; tower position approximate',
+  },
+  'Nelson-Shell Residence Hall': {
+    ...NEO,
+    features: [
+      // gabled entrance pavilion with the round cast-stone portico (housing photos)
+      { type: 'gablet', at: [-842, -312.5], w: 10, h: 4.5, d: 5 },
+      { type: 'portico', at: [-842, -312.5], w: 8, d: 4, h: 7, columns: 4, color: '#e0dacb' },
+      { type: 'gablet', at: [-849, -226], w: 8, h: 3.5 },
+      { type: 'gablet', at: [-876.5, -270], w: 8, h: 3.5 },
+    ],
+    note: 'housing photos (2): brick + cast-stone bands, slate hip roof, gabled pavilion with a round cast-stone '
+      + 'portico. Which side the portico is on is not confirmed by the photos: placed on the N front.',
+  },
+  'William R. and Jeanette S. Maulding Residence Hall': {
+    ...NEO, floorH: 3.3,
+    features: [
+      { type: 'gablet', at: [-862, -142], w: 9, h: 4.5 },
+      { type: 'gablet', at: [-836, -99.5], w: 9, h: 4.5 },
+      // tall brick chimney stack beside the entry bay (photo)
+      { type: 'tower', at: [-857, -104], from: 'ground', w: 2.4, d: 2.4, h: 26, style: 'blank', mat: 'brick', wall: '#9b4a35', roof: { type: 'flat', h: 0.4, color: '#d8d2c2' } },
+    ],
+    note: 'housing photo: cast-stone bay under a steep gable, brick chimney stack, arched passage; positions approximate',
+  },
+  'Eighth Street Apartments West': {
+    ...NEO,
+    features: [-858, -850, -842].map((x) => ({ type: 'gablet', at: [x, -512], w: 7.5, h: 4 })),
+    note: 'housing photo: triple steep gables over the cast-stone entry bays; side approximate',
+  },
+  'Eighth Street Apartments East': {
+    ...NEO,
+    features: [{ type: 'gablet', at: [-724.5, -477], w: 8, h: 4 }, { type: 'gablet', at: [-750, -512], w: 8, h: 4 }],
+    note: 'housing photo: gable with louvre over a cast-stone window bay',
+  },
+  'Eighth Street Apartments South': {
+    ...NEO,
+    features: [-807, -799, -791].map((x) => ({ type: 'gablet', at: [x, -449.5], w: 7.5, h: 4.2 })),
+    note: 'housing photo: three steep gables (centre one with a stone plaque) over the 8th St front',
+  },
+  'Zbar Residence Hall': {
+    ...NEO,
+    features: [{ type: 'gablet', at: [-768, -219.5], w: 9, h: 5 }, { type: 'gablet', at: [-768, -205.5], w: 9, h: 5 }],
+    note: 'housing photo: central gable with oculus over a white cast-stone bay window stack',
+  },
   'Campus Recreation Center': CRC,
+  'Paloma West Midtown (Building 1)': PALOMA(19.5, 'storefront', 'street view (E front) 2025: red brick with grey ribbed-metal bays, buff brick base, shops under a dark canopy, black balconies; ground + 5 storeys (map height 14 m too low)'),
+  'Paloma West Midtown (building 2)': PALOMA(17, 'same', 'no own street view: assumed same materials as building 1 (same 2010s complex), 5 storeys'),
+  'Fuller E. Callaway Jr. Manufacturing Research Center': {
+    style: 'midcentury', mat: 'brick', wall: '#7f4034', accent: '#7f4034', trim: '#d8d6cf', trimMat: 'concrete',
+    base: '#7f4034', baseMat: 'brick', baseH: 0.4, bay: 3.6, floorH: 4.4, winW: 9, winH: 1.25, sill: 1.3, mullX: 3, mullY: 1,
+    pierEvery: 0, frame: '#c9cbcb', glass: '#26313a', reflect: 0.6, band: 0.35, cornice: 0.6, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#cfcfcb' }, roofScreen: { setback: 9, h: 2.5, color: '#b9bbbb', mat: 'ribbed' },
+    features: [[-468, -256], [-428, -256], [-468, -164], [-428, -164]].map((at) => ({
+      type: 'tower', at, from: 'ground', w: 6.5, d: 6.5, h: 20, sides: 16, style: 'midcentury', mat: 'brick', wall: '#7f4034',
+      accent: '#7f4034', trim: '#d8d6cf', bay: 2.5, floorH: 4.4, winW: 9, winH: 0.9, sill: 1.6, mullX: 2, band: 0.35, pierEvery: 0,
+      roof: { type: 'flat', h: 0.5, color: '#8d8f90' },
+    })),
+    note: 'street views 2025 (N, W, NW) + satellite: dark red-brown brick bands and strip windows with white sills, '
+      + 'a round brick stair tower at each corner rising above the roof',
+  },
+  'Institute of Paper Science and Technology': {
+    style: 'midcentury', mat: 'brick', wall: '#c08663', trim: '#8c5a44', trimMat: 'brick', accent: '#c08663',
+    base: '#8c5a44', baseMat: 'brick', baseH: 0.8, bay: 3.2, floorH: 4.0, winW: 9, winH: 1.45, sill: 1.15, mullX: 2, mullY: 1,
+    pierEvery: 0, frame: '#3a3633', glass: '#25292c', reflect: 0.55, band: 0.45, cornice: 0.5, parapet: 0.6,
+    roof: { type: 'flat', mat: 'gravel', color: '#7f7d78' }, roofScreen: { setback: 8, h: 2.5, color: '#b0aca3', mat: 'ribbed' },
+    features: [{ type: 'fins', side: 'S', t: 0.08, w: 1.6, spacing: 1.6, d: 1.2, th: 0.4, y: 0, h: 20, mat: 'brick', color: '#c08663' }],
+    note: 'street views (N, E, S, W) 2025: salmon-tan brick, continuous dark ribbon windows with brown-brick bands, '
+      + 'a glazed stair slot near the SW corner; 5 storeys',
+  },
+  'North Avenue Research Area (NARA)': {
+    style: 'warehouse', mat: 'plain', wall: '#e6e3da', trim: '#857a6a', trimMat: 'panel', accent: '#857a6a',
+    base: '#6e6b66', baseMat: 'concrete', baseH: 2.4, bay: 7.5, floorH: 6, winW: 0.01, winH: 0.01,
+    pierEvery: 1, pierW: 0.3, band: 0.3, cornice: 0.4, parapet: 0.4, lit: 0,
+    roof: { type: 'flat', mat: 'membrane', color: '#45474a' }, roofPlant: false,
+    features: [{ type: 'tower', side: 'S', t: 0.45, from: 'ground', w: 13, d: 6, h: 16.5, style: 'blank', mat: 'plain', wall: '#5d5953',
+      roof: { type: 'flat', h: 0.3, color: '#4a4744' } }],
+    note: 'street views (S, W) 2025: windowless shed, large cream panels in a brown-grey frame over a grey base, '
+      + 'a dark grey taller block on the North Ave front, black roof',
+  },
+  'J. Erskine Love Manufacturing Building': {
+    style: 'metal', mat: 'panel', wall: '#aab4bd', trim: '#c6ccd1', trimMat: 'panel', frame: '#8796a6', glass: '#3f6690', reflect: 0.7,
+    bay: 3.6, floorH: 4.2, winW: 9, winH: 1.8, sill: 1.0, mullX: 3, mullY: 1, spandrel: 1, accent: '#98a3ad',
+    base: '#9a4a36', baseMat: 'brick', baseH: 1.2, cornice: 0.4, parapet: 0.8,
+    sides: { N: { mat: 'brick', wall: '#9d4b36', winW: 1.6, winH: 1.8, mullX: 2, spandrel: 0 },
+      S: { mat: 'brick', wall: '#9d4b36', winW: 1.6, winH: 1.8, mullX: 2, spandrel: 0 } },
+    roof: { type: 'flat', mat: 'membrane', color: '#c9cbcb' },
+    roofScreen: { setback: 6, h: 3, color: '#b8bec3', mat: 'ribbed' },
+    note: 'street views 2025 (W): silver-blue metal panel and blue ribbon glazing, red-brick end and stair blocks, '
+      + 'rooftop lab exhaust; per-wall brick/panel split simplified to brick N/S ends',
+  },
+  'Campus Recreation Parking Deck': {
+    style: 'deck', height: 6.5, wall: '#bcb8ae',
+    features: [
+      // buff precast stair/elevator towers with square framed openings (street view from the W)
+      { type: 'box', at: [-752, -60], w: 7, d: 6, h: 4.5, color: '#cdbfa6', mat: 'concrete' },
+      { type: 'box', at: [-700, -72], w: 6, d: 6, h: 4.5, color: '#cdbfa6', mat: 'concrete' },
+    ],
+    note: 'street views 2025: dug into the slope; from the N only a low concrete wall with a fence and the top '
+      + 'parking level show; buff precast stair towers. Height cut to ~6.5 m above the mean ground',
+  },
+  'Curran Street Parking Deck': {
+    style: 'deck', height: 6, wall: '#bfbbb2',
+    parts: [
+      // the western half is roofed by a landscaped plaza (circular lawn/paving in the satellite view)
+      { ring: [-873, -426, -838, -426, -838, -340, -872, -342], height: 6.2, style: 'deck', wall: '#b9b4aa',
+        roof: { type: 'flat', mat: 'concrete', color: '#b49c80' }, parapet: 0.9 },
+    ],
+    features: [
+      // brick stair towers with louvred caps (street view, S entrance)
+      { type: 'tower', at: [-801, -342], from: 'ground', w: 5, d: 5, h: 10.5, style: 'blank', mat: 'brick', wall: '#9a4d38',
+        roof: { type: 'flat', h: 1.2, color: '#c8c2b5' } },
+      { type: 'tower', at: [-801, -424], from: 'ground', w: 5, d: 5, h: 10.5, style: 'blank', mat: 'brick', wall: '#9a4d38',
+        roof: { type: 'flat', h: 1.2, color: '#c8c2b5' } },
+    ],
+    note: 'street views (S and N entrances) + satellite: low concrete deck mostly below grade, roof parking on the E, '
+      + 'plaza on the W, brick stair towers; tower positions approximate',
+  },
   '#-4': PETERSON,
   '#-8': { hidden: true, note: 'second placeholder footprint of Peterson; the whole building hangs off #-4' },
 };

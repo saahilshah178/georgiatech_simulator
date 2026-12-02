@@ -64,6 +64,82 @@ const SHOP = {
 };
 
 export default {
+
+  // ============================================================ Norfolk Southern Headquarters (2021, Gensler)
+  // Two angular towers of blue reflective glass (20 storeys on North Ave, 13 on the N half) with
+  // raked corners, joined by a glazed lobby over a landscaped plaza; a charcoal metal-panel parking
+  // block with scattered slot windows on W Peachtree; dark grey brick base on the Spring St side.
+  'Norfolk Southern Headquarters': {
+    ...MIDTOWN_GLASS,
+    wall: '#4f7394', accent: '#35546f', frame: '#9aa8b3', glass: '#2f5677', reflect: 0.88, bay: 1.6, floorH: 3.9, parapet: 2.0,
+    base: '#3b3d40', baseMat: 'brick', baseH: 0,
+    note: 'ref: sv_02/sv_03 (blue glass towers, raked edges), sv_04 (charcoal brick base), sv_01 and sat (parking block, plaza). The raked tops are approximated as flat.',
+  },
+  '#5378520520': {
+    style: 'metal', mat: 'panel', wall: '#45484c', trim: '#3d4044', trimMat: 'panel', frame: '#2b2d30', glass: '#121417', reflect: 0.2,
+    bay: 2.6, floorH: 3.4, winW: 1.2, winH: 0.9, sill: 1.3, group: 1, mullX: 1, mullY: 1, cornice: 0.2, parapet: 1.3, lit: 0.1, blinds: 0, baseH: 0,
+    roof: { type: 'flat', mat: 'concrete', color: '#8a8b8c' }, roofPlant: false,
+    note: 'parking block: charcoal panels with random slot openings (sv_01, sv_04); slots made regular here.',
+  },
+
+  // ============================================================ The Standard at Atlanta (2018, student housing)
+  // A 19-storey tower on the N end over a ten-storey block running S to 4th St: light grey fibre-cement
+  // panels with punched windows, a glazed corner strip, timber-tone panels in the balcony recesses,
+  // a dark canopy over the shops on W Peachtree; pool and amenity decks on the lower block.
+  'The Standard': {
+    style: 'apartments', mat: 'panel', wall: '#cdcecb', trim: '#e8e8e5', trimMat: 'panel', accent: '#a8743f', frame: '#33373b', glass: '#25313a',
+    bay: 3.2, floorH: 3.2, groundH: 5.5, ground: 'storefront', winW: 1.9, winH: 2.0, sill: 0.6, mullX: 2, mullY: 1, band: 0, cornice: 0.4, parapet: 1.3,
+    lit: 0.55, blinds: 0.5, roof: { type: 'flat', mat: 'membrane', color: '#cfcfcb' },
+    note: 'ref: sv_02 (E front on W Peachtree), sv_03 (lower block from the S), sv_04 (tower from the W), sat (pool deck on the lower block). Timber-tone recesses not modelled.',
+  },
+  '#5377702168': {
+    style: 'apartments', mat: 'panel', wall: '#cdcecb', trim: '#e8e8e5', trimMat: 'panel', frame: '#33373b', glass: '#25313a',
+    bay: 3.2, floorH: 3.2, groundH: 5.5, ground: 'storefront', winW: 1.9, winH: 2.0, sill: 0.6, mullX: 2, mullY: 1, cornice: 0.4, parapet: 1.3,
+    lit: 0.55, blinds: 0.5, roof: { type: 'flat', mat: 'concrete', color: '#b9b7b0' }, roofPlant: false,
+    features: [{ type: 'box', at: [667, 145], w: 9, d: 18, h: 0.15, color: '#59b8d8', mat: 'plain' },
+      { type: 'box', at: [688, 160], w: 6, d: 30, h: 0.3, color: '#6f8f4a', mat: 'plain' }],
+  },
+
+  // ============================================================ Tower Square (Southern Bell Center, 1982, 206 m)
+  // 47 storeys of white precast/granite with a deep grid of recessed windows, solid end piers at the
+  // corners, a tall columned ground storey, and a louvered mechanical crown at the top.
+  'Tower Square': {
+    style: 'precast', mat: 'stone', wall: '#e3e1db', trim: '#e9e7e1', base: '#d6d3cb', baseH: 1.0, frame: '#3b3e42', glass: '#1c232a', reflect: 0.45,
+    bay: 3.1, floorH: 4.0, groundH: 11, ground: 'arcade', winW: 2.1, winH: 1.7, sill: 1.0, mullX: 2, mullY: 1, band: 0, cornice: 0.5, lintel: 0, sillH: 0.3,
+    lit: 0.3, blinds: 0.3, parapet: 1.0, roofPlant: false,
+    roof: { type: 'flat', mat: 'membrane', color: '#d0cfca' },
+    parts: [
+      // louvered mechanical crown on the top storeys
+      { inset: 0.4, minHeight: 186, height: 206, mat: 'ribbed', wall: '#d9d8d3', bay: 2.6, winW: 2.2, winH: 3.2, sill: 0.4, floorH: 4.0, glass: '#8e9195', reflect: 0.1, mullX: 1, mullY: 6, lit: 0, blinds: 0, roofPlant: false,
+        ground: 'same', groundH: 0, roof: { type: 'flat', mat: 'membrane', color: '#cfcdc8' } },
+    ],
+    note: 'ref: sv_04 (W face: white grid of deep windows, columned base), sv_02 (E: solid corner piers), sv_01 (N: precast service podium with louvres), sat (flat roof, louvered crown visible on the S face). Crown height estimated.',
+  },
+
+  // ============================================================ Modera Midtown (2020s, 28 storeys)
+  // A seven-storey liner along the Connector (white slab edges, alternating charcoal and white panels,
+  // ribbon balconies), the pool deck on its N end, and the tower: a white W half with stacked
+  // balconies against a charcoal E half; shops (Taco Bell) under a grey canopy on Spring St.
+  '#3167401276': {
+    style: 'apartments', mat: 'panel', wall: '#5a5f64', trim: '#efefeb', trimMat: 'panel', accent: '#e4e4e0', frame: '#2c2f33', glass: '#26313a',
+    bay: 3.3, floorH: 3.2, groundH: 5, ground: 'storefront', winW: 2.2, winH: 2.0, sill: 0.6, band: 0.5, cornice: 0.8, parapet: 1.2, lit: 0.5, blinds: 0.4,
+    roof: { type: 'flat', mat: 'membrane', color: '#c6c5c0' },
+    note: 'ref: sv_04 from the Connector (W liner), sv_02 (Spring St shops), sat (pool decks, tower slab).',
+  },
+  '#3167401284': {
+    style: 'apartments', mat: 'panel', wall: '#5a5f64', trim: '#efefeb', trimMat: 'panel', frame: '#2c2f33', glass: '#26313a',
+    height: 27, bay: 3.3, floorH: 3.2, winW: 2.2, winH: 2.0, sill: 0.6, band: 0.5, cornice: 0.8, parapet: 1.3,
+    roof: { type: 'flat', mat: 'concrete', color: '#8fa0a8' },
+    features: [{ type: 'box', at: [583, -500], w: 9, d: 7, h: 0.15, color: '#3c9ad0', mat: 'plain' }],
+    note: 'map height 100 m is wrong: sat shows this is the pool deck on top of the liner block (~27 m).',
+  },
+  '#3167401280': {
+    style: 'apartments', mat: 'panel', wall: '#33363a', trim: '#3e4246', trimMat: 'panel', frame: '#1f2225', glass: '#222b33', reflect: 0.5,
+    bay: 3.2, floorH: 3.3, winW: 2.3, winH: 2.3, sill: 0.4, balcony: 1, cornice: 0.6, parapet: 2.0, lit: 0.5, blinds: 0.4,
+    sides: { W: { wall: '#e9e9e5', trim: '#f2f2ee', frame: '#3a3e42' }, N: { wall: '#e9e9e5', balcony: 0 }, E: { wall: '#9d9b95', mat: 'concrete', balcony: 0 } },
+    roof: { type: 'flat', mat: 'membrane', color: '#bdbcb7' },
+    note: 'ref: sv_04 (two-tone tower from the W), sv_02 (grey concrete E face with balconies). Per-side colours approximate the white/charcoal split, which really runs N-S down the tower.',
+  },
   // ============================================================ George Tower | Scheller Tower (Tech Square Phase III, 2026)
   // EskewDumezRipple, 2026: a four-storey podium over the whole block between Spring St, 5th St and
   // W Peachtree, wrapped in white vertical fins over a dark glazed ground floor; on it the 18-storey

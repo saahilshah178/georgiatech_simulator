@@ -55,19 +55,52 @@ const thBay = (x, z, yaw, h) => ({
 
 // ---------------------------------------------------------------- Midtown
 const FED = {
-    style: 'civic', mat: 'stone', wall: '#e1dbcd', trim: '#ebe6db', base: '#c8c1b2', baseH: 1.6, jointTone: 0.5,
-    frame: '#3d4246', glass: '#2b3740', reflect: 0.55, bay: 3.0, floorH: 3.8, winW: 1.5, winH: 2.3, sill: 0.9,
+    style: 'civic', mat: 'stone', wall: '#e9e7e1', trim: '#f0eee9', base: '#d5d2cb', baseH: 1.6, jointTone: 0.5,
+    frame: '#33383c', glass: '#26313a', reflect: 0.5, bay: 3.2, floorH: 3.8, winW: 1.7, winH: 2.3, sill: 0.9,
     mullX: 1, mullY: 2, band: 0, cornice: 0.9, lintel: 0, sillH: 0.08, parapet: 1.0,
     roof: { type: 'flat', mat: 'gravel', color: '#6f706c' },
-    note: 'ref: sat.jpg (roof layout, octagonal crown at the SE of the slab, eagle plaza on Peachtree). Facade from memory of the building (white stone, punched grid).',
+    note: 'ref: sat.jpg (roof layout, octagonal crown at the SE of the slab, eagle plaza on Peachtree). sv_01..04: white marble ashlar, recessed punched windows in a regular grid, stepped setbacks near the top of the slab, 3-storey marble base with larger windows.',
   };
 const M1010 = {
-    style: 'curtain', mat: 'panel', wall: '#cfd3d2', frame: '#c9cfd2', glass: '#3c6470', reflect: 0.75,
-    bay: 1.6, floorH: 3.2, winW: 9, winH: 9, sill: 0, spandrel: 2, accent: '#4b6d77', balcony: 1, band: 0.25, cornice: 0.8,
+    style: 'curtain', mat: 'panel', wall: '#c4ccd2', frame: '#aab4bb', glass: '#4a7899', reflect: 0.85,
+    bay: 1.6, floorH: 3.2, winW: 9, winH: 9, sill: 0, spandrel: 2, accent: '#557f9c', balcony: 1, band: 0.25, cornice: 0.8,
     roof: { type: 'flat', mat: 'membrane', color: '#d9d4c8' },
-    features: [{ type: 'ledge', y: 9.6, every: 3.2, d: 1.5, th: 0.3, color: '#e9e9e4' }],
-    note: 'ref: sat.jpg (curved plan, white balcony slab edges visible all down the curved face). Podium parts get a precast look below.',
+    features: [{ type: 'ledge', y: 9.6, every: 3.2, d: 1.5, th: 0.3, color: '#d9dfe2' }],
+    note: 'ref: sat.jpg + sv_01..04: blue reflective glass, glass-railed balconies on every floor (curved plan, white balcony slab edges visible all down the curved face). Podium parts get a precast look below.',
   };
+// generic Midtown residential glass tower: blue reflective curtain wall, light mullions, balconies
+const GLASS_TOWER = {
+  style: 'curtain', mat: 'panel', wall: '#c9d0d5', frame: '#b3bcc2', glass: '#3f6688', reflect: 0.85, accent: '#4b6e8b',
+  bay: 1.6, floorH: 3.2, winW: 9, winH: 9, sill: 0, spandrel: 2, band: 0.2, cornice: 0.8, parapet: 1.2,
+  roof: { type: 'flat', mat: 'membrane', color: '#d6d4ce' },
+};
+const GLASS_BALC = {
+  ...GLASS_TOWER, balcony: 1,
+  features: [{ type: 'ledge', y: 9.6, every: 3.2, d: 1.6, th: 0.3, color: '#dcdfe0' }],
+  note: 'Sixty11th tower: glass with projecting white-edged glass-rail balconies (sv_02_e, sv_03_s).',
+};
+// orange-red brick tower face with recessed balconies
+const BRICK_TOWER = {
+  style: 'apartments', mat: 'brick', wall: '#a75a3e', trim: '#e4ddd0', trimMat: 'concrete', frame: '#e8e6e0', glass: '#2a343d',
+  bay: 3.4, floorH: 3.2, winW: 2.3, winH: 2.1, sill: 0.3, mullX: 2, mullY: 1, balcony: 1, band: 0, cornice: 0.6, baseH: 0,
+  roof: { type: 'flat', mat: 'membrane', color: '#cfcdc6' },
+};
+const BRICK_POD = {
+  style: 'brick-modern', mat: 'brick', wall: '#9a4c36', trim: '#ebe7de', trimMat: 'concrete', base: '#c9c4b8', baseH: 1.0,
+  frame: '#ecebe6', glass: '#26313a', bay: 3.3, floorH: 3.2, groundH: 4.5, ground: 'storefront', winW: 1.5, winH: 1.9, sill: 0.8,
+  mullX: 2, mullY: 2, band: 0.15, cornice: 0.8, roof: { type: 'flat', mat: 'membrane', color: '#bdbbb5' },
+};
+// Sixty11th: tan-brown brick podium with precast trim, big steel windows, storefronts and garage arch
+const SIXTY_POD = {
+  ...BRICK_POD, wall: '#8e6450', trim: '#d9d1c1', frame: '#e9e7e1', winW: 2.6, winH: 2.2, mullX: 3, mullY: 2, bay: 4.4, floorH: 3.4,
+  note: 'ref: sv_01..03: podium in tan-brown brick with cast-stone trim and large white-framed windows, storefronts with awnings; sv_04_w grey stucco 5-storey apartments (low W part).',
+};
+// Ten Twenty Spring podium: parking wrapped in dark vertical metal fins
+const TTS_POD = {
+  style: 'deck', mat: 'ribbed', wall: '#2a2e33', accent: '#2a2e33', jointTone: 0.25, jointK: 0.8, bay: 1.0, winW: 0.6, winH: 2.4, sill: 0.4, floorH: 3.2,
+  pierEvery: 0, glassType: 2, glass: '#0d0f11', ground: 'storefront', groundH: 5, frame: '#1d2126',
+  roof: { type: 'flat', mat: 'membrane', color: '#4a4d50' },
+};
 
 export default {
   // ============================================================ North Avenue Apartments
@@ -165,9 +198,36 @@ export default {
   // 35-storey crescent of blue-green glass, every floor a continuous balcony with a white slab edge
   // and glass rail; a buff precast podium (pool deck on top) on the W and lower townhouse blocks.
   '1010 Midtown': M1010,
-  '#939741116': { style: 'precast', mat: 'concrete', wall: '#d6c8ad', trim: '#e2d9c7', frame: '#44494e', winW: 1.9, winH: 1.8, bay: 3.4, floorH: 3.2, ground: 'storefront', groundH: 4.5, balcony: 0 },
+  '#939741116': { style: 'deck', mat: 'concrete', wall: '#cfc3ad', accent: '#c6b9a1', bay: 3.6, winW: 2.6, winH: 1.9, sill: 1.0, floorH: 2.9, pierEvery: 1, pierW: 0.9, ground: 'storefront', groundH: 5, roof: { type: 'flat', mat: 'concrete', color: '#cdbfa6' }, note: 'sv_01/04: beige precast parking podium with square openings, granite-clad storefronts below.' },
   '#5816753296': { style: 'precast', mat: 'concrete', wall: '#d6c8ad', trim: '#e2d9c7', frame: '#44494e', winW: 1.9, winH: 1.8, bay: 3.4, floorH: 3.2, ground: 'storefront', groundH: 4.5, balcony: 0 },
   '#5816753300': { style: 'precast', mat: 'concrete', wall: '#d6c8ad', trim: '#e2d9c7', frame: '#44494e', winW: 1.9, winH: 1.8, bay: 3.4, floorH: 3.2, ground: 'storefront', groundH: 4.5, balcony: 0 },
+
+  // ============================================================ Sixty11th (glass tower on a brick podium)
+  'Sixty11th': SIXTY_POD,
+  '#3181947192': GLASS_BALC,
+  // ============================================================ MAA Midtown: blue glass tower, orange-brick W face, brick podium
+  'MAA Midtown': { ...GLASS_TOWER, glass: '#456f96', note: 'ref: sv_01_n / sv_02_e (blue glass E and N faces, brick podium with white trim), sv_04_w (W face orange brick with recessed balconies).' },
+  '#5720442604': { ...BRICK_TOWER, note: 'W slice of MAA Midtown: orange brick with recessed balconies (sv_04_w).' },
+  '#5720442600': { ...BRICK_TOWER },
+  '#5720442596': { ...BRICK_TOWER },
+  '#3544136000': { ...BRICK_POD, note: 'MAA Midtown podium: red brick, white trim, punched windows, storefront base (sv_02_e).' },
+  // ============================================================ Sora at Spring Quarter (2024)
+  'Sora at Spring Quarter': {
+    ...GLASS_TOWER, glass: '#3e5d78', frame: '#2a2f35', wall: '#e9e8e4', accent: '#2f343a', bay: 1.5, balcony: 1,
+    note: 'ref: sv_01..04: glass towers with white and charcoal panel bands and balconies; podium below in white/beige panels over a charcoal brick base.',
+  },
+  '#5827128244': {
+    style: 'apartments', mat: 'panel', wall: '#d9d3c6', trim: '#efede8', trimMat: 'panel', base: '#3d4045', baseMat: 'brick', baseH: 7,
+    frame: '#2a2e33', glass: '#2e3c48', bay: 3.2, floorH: 3.3, groundH: 5, ground: 'storefront', winW: 1.8, winH: 2.0, sill: 0.6, mullX: 2, mullY: 1,
+    band: 0.15, cornice: 0.5, roof: { type: 'flat', mat: 'membrane', color: '#d8d6d0' },
+    note: 'Sora podium: beige and white panels, charcoal brick base with storefronts and garage entry (sv_03_s).',
+  },
+  // ============================================================ Ten Twenty Spring (2023 office)
+  'Ten Twenty Spring': {
+    ...GLASS_TOWER, glass: '#22384c', reflect: 0.85, frame: '#1d2126', wall: '#1f2328', bay: 1.5, floorH: 4.2, balcony: 0, accent: '#1f2a33', band: 0.4,
+    note: 'ref: sv_01..04: dark blue-black glass office tower with dark mullion grid and stepped crowns, on a podium wrapped in dark vertical metal fins with a warm timber-soffit amenity level.',
+  },
+  '#5726070932': TTS_POD, '#5726070940': TTS_POD, '#5827128260': TTS_POD, '#5726070936': TTS_POD, '#5202403444': TTS_POD,
 
   // ============================================================ graduate housing along 10th St / Hemphill
   'Graduate Living Center': {
@@ -204,6 +264,25 @@ export default {
   'Family Housing Parking Deck': {
     style: 'deck', wall: '#c4bdae', accent: '#9d4b36', pierEvery: 2, pierW: 1.2,
     note: 'assumed: concrete deck with brick piers matching Tenth and Home; verify against sat.',
+  },
+
+  // ============================================================ North Ave / Luckie St side
+  'North Avenue Apartments South Parking Deck': {
+    style: 'deck', mat: 'brick', wall: '#9a4a35', accent: '#9a4a35', trim: '#c9c4b9', trimMat: 'concrete',
+    bay: 7.5, floorH: 3.0, winW: 99, winH: 1.9, sill: 1.0, pierEvery: 1, pierW: 0.9, height: 9.5, parapet: 1.1,
+    walls: [{ at: [516, 777], style: 'blank', mat: 'concrete', wall: '#b4b0a6', jointTone: 0.3, jointK: 0.6, glassType: 0, winW: 0.01, winH: 0.01, bay: 1.2, pierEvery: 0 }],
+    note: 'ref: sv_03_w (red brick deck, open tiers with brick piers, concrete top tier) and sv_01_e/sv_04_ne (tall vertically ribbed concrete screen wall along the Connector). Map height 3.2 m is wrong: three tiers visible.',
+  },
+  'Arthur M. Blank Family Youth YMCA': {
+    style: 'retail', mat: 'stucco', wall: '#e6e1d4', trim: '#f0ece2', trimMat: 'plain', base: '#8b8780', baseMat: 'stone', baseH: 0.8,
+    frame: '#5c6b63', glass: '#3f6a5c', reflect: 0.6, bay: 3.0, floorH: 4.5, groundH: 4.5, ground: 'same', winW: 9, winH: 2.6, sill: 0.8, mullX: 2, mullY: 2,
+    cornice: 0.4, band: 0, height: 9.5, parapet: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#c3c1bb' },
+    features: [
+      { type: 'tower', from: 'ground', at: [104, 575], w: 9, d: 7, h: 12.5, mat: 'stucco', wall: '#b8553c', winW: 0.01, winH: 0.01, bay: 99, cornice: 0.3, roof: { type: 'flat', color: '#9a9893' } },
+      { type: 'canopy', side: 'W', w: 9, d: 3.5, y: 3.6, color: '#d8d6cf' },
+    ],
+    note: 'ref: sv_02_w / sv_04_sw: low cream stucco block with a band of green-tinted glazing, a rust-red stucco tower piece and a tall entry; granite walls and parking round it. Tower position approximate.',
   },
 };
 
