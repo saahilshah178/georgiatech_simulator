@@ -1,5 +1,6 @@
 // Static parked cars: on the painted stall grid of surface lots (same layout maths as
-// drawParkingStripes in world/ground.js) and a few along residential kerbs. Placed once, never updated.
+// drawParkingStripes in world/ground.js) and a few along residential kerbs. Placed once; afterwards
+// only the "drive any car" API changes them (a taken car is removed, a left car is parked with parkCar).
 import { makeRng, pointInRing } from '../core/math.js';
 import { TYPES } from './models.js';
 
@@ -95,16 +96,30 @@ export function placeParkedCars(world, sim) {
 function addCar(world, sim, rng, x, z, yaw) {
   const t = pickType(rng);
   const T = TYPES[t];
+  return !!parkCar(world, sim, t, x, null, z, yaw, T.colors[(rng() * T.colors.length) | 0]);
+}
+
+/**
+ * Park a car of `type` at (x, z) facing yaw, with two collision circles along the body. `y` = null
+ * sits it on the terrain (pitched to the slope); a number keeps that height (bridges, decks).
+ * Returns the parked record (see VehicleSim.addParked) or null when that type's buffer is full.
+ */
+export function parkCar(world, sim, type, x, y, z, yaw, colour) {
+  const T = TYPES[type];
   const fx = Math.sin(yaw), fz = Math.cos(yaw);
-  const hf = world.terrain.heightAt(x + fx * 1.6, z + fz * 1.6);
-  const hb = world.terrain.heightAt(x - fx * 1.6, z - fz * 1.6);
-  const y = (hf + hb) / 2 + 0.06;
-  const pitch = Math.atan((hf - hb) / 3.2);
-  const colour = T.colors[(rng() * T.colors.length) | 0];
-  if (!sim.addParked(t, x, y, z, yaw, pitch, colour)) return false;
-  // two collision circles along the body
+  let pitch = 0;
+  if (y == null) {
+    const hf = world.terrain.heightAt(x + fx * 1.6, z + fz * 1.6);
+    const hb = world.terrain.heightAt(x - fx * 1.6, z - fz * 1.6);
+    y = (hf + hb) / 2 + 0.06;
+    pitch = Math.atan((hf - hb) / 3.2);
+  }
+  const rec = sim.addParked(type, x, y, z, yaw, pitch, colour);
+  if (!rec) return null;
   const k = T.hz * 0.5;
-  world.collision.addCircle(x + fx * k, z + fz * k, T.hw + 0.1, y + T.h, 'car');
-  world.collision.addCircle(x - fx * k, z - fz * k, T.hw + 0.1, y + T.h, 'car');
-  return true;
+  rec.circles = [
+    world.collision.addCircle(x + fx * k, z + fz * k, T.hw + 0.1, y + T.h, 'car'),
+    world.collision.addCircle(x - fx * k, z - fz * k, T.hw + 0.1, y + T.h, 'car'),
+  ];
+  return rec;
 }

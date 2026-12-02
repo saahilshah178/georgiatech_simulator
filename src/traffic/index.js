@@ -8,20 +8,29 @@
 //                                      cross the nearest signalised road ('walk' = its traffic has red)
 //  signalAhead(x, z, dirX, dirZ)       {state, dist, x, z} | null: nearest signal stop line the heading
 //                                      is approaching (shared object, copy what you keep)
-//  heat                                wanted level 0..5 (2+ starts a GTPD chase)
-//  chasing                             true while GTPD is in pursuit
+//  wanted                              { stars 0..5, state 'clear'|'wanted'|'searching'|'busted' }
+//                                      (rules in police.js), updated in place
+//  heat / chasing                      back-compat: stars, stars > 0
+//  enterable(x, z, r)                  nearest takeable car within r (parked, or traffic / cruiser that
+//                                      is nearly stopped; never a bus):
+//                                      { kind:'traffic'|'parked', type, x, y, z, yaw, colour, ref } | null
+//  takeVehicle(candidate)              removes it from traffic / the lot (reports the carjack to GTPD)
+//                                      → { type, colour, mesh, hw, hz, h, police } | null if it is gone
+//  releaseVehicle({type, colour, x, y, z, yaw})   leaves it parked there with collision (ignored while
+//                                      GTPD is impounding the player's ride)
 //  vehicles                            live array of NPC vehicles ({x,y,z,yaw,v,type,hw,hz,...})
 //  perf                                {avgMs} rolling average cost of update()
 //
 // Every moving vehicle is registered in world.dynamics (kind 'car' | 'bus' | 'police').
-// Events emitted: traffic:redlight, traffic:crash, police:chase, toast, sfx ('honk', 'crashMetal'),
+// Events emitted: traffic:redlight, traffic:crash, police:chase, police:busted, toast, hint, sfx,
 //   sfx:loop / sfx:stop ('siren'), map:marker / map:clear (group 'gtpd').
-// Events consumed: player:bump.
+// Events consumed: player:bump, npc:hit.
 import { RoadNet } from './roadnet.js';
 import { Signals } from './signals.js';
 import { VehicleSim } from './vehicles.js';
-import { placeParkedCars } from './parked.js';
+import { placeParkedCars, parkCar } from './parked.js';
 import { Enforcement } from './police.js';
+import { TYPES, T_BUS, T_POLICE, buildVehicleMesh } from './models.js';
 
 export function createTraffic(world) {
   if (!world.graph?.road?.edges?.length) return null;
@@ -30,7 +39,7 @@ export function createTraffic(world) {
   const sim = new VehicleSim(world, net, signals);
   const parked = placeParkedCars(world, sim);
   const police = new Enforcement(world, sim, signals);
-  world.scene.add(signals.group, sim.group);
+  world.scene.add(signals.group, sim.group, police.group);
 
   const perf = { avgMs: 0, lastMs: 0, parked };
   return {
@@ -39,15 +48,58 @@ export function createTraffic(world) {
     police,
     perf,
     vehicles: sim.vehicles,
+    wanted: police.wanted,
     get heat() {
-      return police.heat;
+      return police.wanted.stars;
     },
     get chasing() {
-      return police.chase;
+      return police.wanted.stars > 0;
     },
     signalState: (edge, towardNodeIndex) => signals.signalState(edge, towardNodeIndex),
     pedSignal: (x, z) => signals.pedSignal(x, z),
     signalAhead: (x, z, dirX, dirZ) => signals.signalAhead(x, z, dirX, dirZ),
+
+    enterable(x, z, r = 3) {
+      const c = sim.nearestTakeable(x, z, r);
+      if (!c) return null;
+      if (c.kind === 'parked') {
+        const rec = c.rec;
+        return { kind: 'parked', type: rec.type, x: rec.x, y: rec.y, z: rec.z, yaw: rec.yaw, colour: rec.colour, ref: rec };
+      }
+      const v = c.v;
+      return { kind: 'traffic', type: v.type, x: v.x, y: v.y, z: v.z, yaw: v.yaw, colour: v.colour, ref: v, id: v.id };
+    },
+
+    takeVehicle(c) {
+      if (!c?.ref) return null;
+      let type, colour;
+      if (c.kind === 'parked') {
+        if (!sim.removeParked(c.ref)) return null;
+        ({ type, colour } = c.ref);
+      } else {
+        const v = c.ref;
+        if (!v.active || v.id !== c.id || v.type === T_BUS || v.route) return null;
+        ({ type, colour } = v);
+        if (v.type === T_POLICE) police.dropUnit(v);
+        sim.despawn(v);
+      }
+      const T = TYPES[type];
+      const isPolice = type === T_POLICE;
+      police.onCarjack(c.kind, isPolice);
+      return { type, colour, mesh: buildVehicleMesh(type, colour), hw: T.hw, hz: T.hz, h: T.h, police: isPolice };
+    },
+
+    releaseVehicle({ type, colour, x, y, z, yaw }) {
+      if (police.impounding || !TYPES[type] || type === T_BUS) return null;
+      if (sim.parkedRoom(type) <= 0) {
+        const old = sim.farthestParked(type, x, z);
+        if (old) sim.removeParked(old);
+      }
+      // on open ground sit it on the terrain (pitched to the slope); keep y on bridges / decks
+      const onTerrain = y == null || Math.abs(y - world.terrain.heightAt(x, z)) < 0.6;
+      return parkCar(world, sim, type, x, onTerrain ? null : y, z, yaw, colour || TYPES[type].colors?.[0] || '#ffffff');
+    },
+
     update(dt) {
       const t0 = performance.now();
       sim.cullParked(world.camera.position);

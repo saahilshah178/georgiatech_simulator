@@ -182,6 +182,51 @@ export const TYPES = [
 export const T_BUS = 4;
 export const T_POLICE = 5;
 
+const _geoCache = [];
+/** Shared geometry of vehicle type t (built once). */
+export function typeGeometry(t) {
+  return _geoCache[t] || (_geoCache[t] = TYPES[t].build());
+}
+
+/**
+ * A stand-alone drivable copy of vehicle type t painted `colour` (origin at ground centre, facing +Z,
+ * wheels included; cruisers get their light bar). Used when the player takes a car.
+ */
+export function buildVehicleMesh(t, colour) {
+  const geo = typeGeometry(t).clone();
+  const col = geo.attributes.color;
+  const paint = new THREE.Color(colour);
+  for (let i = 0; i < col.count; i++) {
+    if (col.getX(i) === 1 && col.getY(i) === 1 && col.getZ(i) === 1) col.setXYZ(i, paint.r, paint.g, paint.b);
+  }
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  body.castShadow = true;
+  group.add(body);
+  if (t === T_POLICE) group.add(new THREE.Mesh(lightbarGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  return group;
+}
+
+/** GTPD officer on foot (navy uniform, cap), legs separate. Origin at the feet, facing +Z. */
+export function officerGeometry() {
+  const SHIRT = [0.02, 0.12, 0.24];
+  const SKIN = [0.62, 0.44, 0.32];
+  return merge([
+    box(0.46, 0.62, 0.26, 0, 1.22, 0, SHIRT),
+    box(0.48, 0.08, 0.28, 0, 0.94, 0, TRIM), // duty belt
+    box(0.12, 0.08, 0.03, 0.12, 1.38, 0.14, GOLD), // badge
+    box(0.13, 0.56, 0.14, 0.31, 1.2, 0, SHIRT), box(0.13, 0.56, 0.14, -0.31, 1.2, 0, SHIRT), // arms
+    box(0.22, 0.24, 0.22, 0, 1.66, 0, SKIN),
+    box(0.26, 0.08, 0.3, 0, 1.8, 0.03, NAVY), // cap
+    box(0.2, 0.03, 0.12, 0, 1.77, 0.19, TRIM), // peak
+  ]);
+}
+
+/** One officer leg hanging from the hip pivot (y = 0 at the hip, foot at -0.9). */
+export function officerLegGeometry() {
+  return merge([box(0.17, 0.86, 0.18, 0, -0.43, 0, [0.02, 0.1, 0.2]), box(0.18, 0.08, 0.28, 0, -0.86, 0.05, TYRE)]);
+}
+
 /** Lamp overlay geometry in a unit vehicle frame (scaled per instance by hw, lampY, hz). */
 export function lampGeometry(front) {
   const z = front ? 1.012 : -1.012;

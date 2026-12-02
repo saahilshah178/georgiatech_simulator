@@ -1,9 +1,11 @@
 // NPC vehicle simulation: lane following on the road graph, Intelligent-Driver-Model car following,
 // signals / stop signs / junction reservations, braking for anything in the path, spawning around the
 // player, Stinger bus loops and instanced rendering.
+// Cars hit hard by the player come off their lane and slide / spin as free bodies ("loose"), then
+// either rejoin the nearest lane or sit with hazards on until they can be quietly removed.
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
-import { TYPES, T_BUS, T_POLICE, lampGeometry, lightbarGeometry } from './models.js';
+import { TYPES, T_BUS, T_POLICE, lampGeometry, lightbarGeometry, typeGeometry } from './models.js';
 import { buildBusRoutes, busStopAccel } from './busroutes.js';
 import { chordsCross } from './roadnet.js';
 import { GREEN, YELLOW, RED } from './signals.js';
@@ -18,7 +20,10 @@ const SIG_GO = 1;
 const SIG_STOP = 2;
 const FAR2 = 230 * 230; // beyond this, simulate at a reduced rate
 const TYPE_MIX = [0.46, 0.28, 0.13, 0.13]; // sedan, suv, pickup, van
-const DYN_CAP = [70, 46, 26, 26, 4, 3]; // moving instances per type
+const DYN_CAP = [70, 46, 26, 26, 4, 7]; // moving instances per type (police: 5 units + patrol + spare)
+const PARKED_CAP = [140, 140, 140, 140, 0, 8]; // instances reserved for parked cars per type
+const LOOSE_FRICTION = 6.5; // m/s² of sliding friction for a knocked car
+const _ep = { x: 0, y: 0, z: 0, dx: 0, dz: 0 };
 
 const _lp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
 const _lp2 = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
@@ -41,6 +46,7 @@ export class Vehicle {
     this.id = id;
     this.isVeh = true;
     this.type = 0;
+    this.colour = '#ffffff';
     this.slot = -1;
     this.lamp = -1;
     this.hw = 0.9;
@@ -125,7 +131,24 @@ export class Vehicle {
     this.progX = 0;
     this.progZ = 0;
     this.holdT = 0;
+    this.stunT = 0;
+    this.stuck = 0;
+    this.revT = 0;
+    this.role = 0;
+    this.sx = 0; // search goal
+    this.sz = 0;
     this._lbCode = -1;
+    // knocked loose by the player (free sliding body, see VehicleSim._stepLoose)
+    this.loose = false;
+    this.lvx = 0;
+    this.lvz = 0;
+    this.lw = 0;
+    this.looseT = 0;
+    this.ryaw = null; // heading the stopped car turns to before rejoining (NaN = no lane nearby)
+    // reactions to a speeding / wanted player
+    this.reactT = 0;
+    this.fleeT = 0;
+    this.yieldT = 0;
   }
 }
 
@@ -150,6 +173,10 @@ export class VehicleSim {
     this.camFx = 0;
     this.camFz = 1;
     this._spot = { e: null, dir: 1, s: 0, lane: 0 };
+    this._take = { kind: null, v: null, rec: null, d: 0 };
+    this._lpos = { x: 0, y: 0, z: 0 };
+    /** Set by police.js every frame: the player as a hazard drivers react to ({x, z, vx, vz, speed, wanted}) or null. */
+    this.threat = null;
 
     // spawn candidates
     this.cityEdges = [];
@@ -188,8 +215,8 @@ export class VehicleSim {
     this.parked = [];
     this._parkedAt = null;
     for (let t = 0; t < TYPES.length; t++) {
-      const cap = DYN_CAP[t] + (t < 4 ? 140 : 0); // room for parked cars
-      const m = new THREE.InstancedMesh(TYPES[t].build(), mat, cap);
+      const cap = DYN_CAP[t] + PARKED_CAP[t];
+      const m = new THREE.InstancedMesh(typeGeometry(t), mat, cap);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.instanceMatrix.array.fill(0);
       m.setColorAt(0, _col.set(1, 1, 1));
@@ -224,22 +251,107 @@ export class VehicleSim {
     this._night = -1;
   }
 
-  /** Add a static parked car (type 0..3). Returns false when full. */
+  /**
+   * Add a static parked car. Returns its record { type, i, x, y, z, yaw, colour, circles } (the
+   * caller attaches collision circles) or null when that type's parked buffer is full.
+   */
   addParked(type, x, y, z, yaw, pitch, colour) {
-    const m = this.meshes[type];
-    const room = m.instanceMatrix.count - DYN_CAP[type];
+    const room = PARKED_CAP[type];
     let P = this.parked[type];
-    if (!P) P = this.parked[type] = { n: 0, mat: new Float32Array(room * 16), col: new Float32Array(room * 3), shown: -1 };
-    if (P.n >= room) return false;
+    if (!P) P = this.parked[type] = { n: 0, mat: new Float32Array(room * 16), col: new Float32Array(room * 3), recs: [] };
+    if (P.n >= room) return null;
     writeMatrix(P.mat, P.n * 16, x, y, z, yaw, pitch, 1, 1, 1);
     _col.set(colour);
     P.col[P.n * 3] = _col.r;
     P.col[P.n * 3 + 1] = _col.g;
     P.col[P.n * 3 + 2] = _col.b;
+    const rec = { type, i: P.n, x, y, z, yaw, colour, circles: null };
+    P.recs.push(rec);
     P.n++;
     this.parkedCount[type]++;
     this._parkedAt = null;
+    return rec;
+  }
+
+  /** Remove a parked car (swap-remove) and switch off its collision circles. */
+  removeParked(rec) {
+    const P = this.parked[rec.type];
+    if (!P || P.recs[rec.i] !== rec) return false;
+    const last = P.n - 1;
+    if (rec.i !== last) {
+      P.mat.copyWithin(rec.i * 16, last * 16, last * 16 + 16);
+      P.col.copyWithin(rec.i * 3, last * 3, last * 3 + 3);
+      const moved = P.recs[last];
+      P.recs[rec.i] = moved;
+      moved.i = rec.i;
+    }
+    P.recs.pop();
+    P.n--;
+    this.parkedCount[rec.type]--;
+    if (rec.circles) for (const c of rec.circles) c.top = -Infinity; // the collision grid has no removal
+    rec.i = -1;
+    this._parkedAt = null;
     return true;
+  }
+
+  /** Room left in a type's parked buffer. */
+  parkedRoom(type) {
+    return PARKED_CAP[type] - (this.parked[type]?.n || 0);
+  }
+
+  /** Parked record of `type` furthest from (x,z) (to make room), or null. */
+  farthestParked(type, x, z) {
+    const P = this.parked[type];
+    let best = null, bd = -1;
+    if (P) for (let i = 0; i < P.n; i++) {
+      const r = P.recs[i];
+      const d = (r.x - x) ** 2 + (r.z - z) ** 2;
+      if (d > bd) {
+        bd = d;
+        best = r;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Closest takeable vehicle within r of (x,z): a parked car, or a nearly stopped traffic car / cruiser
+   * (never a bus). Returns a shared { kind: 'parked' | 'traffic', v, rec, d } or null.
+   */
+  nearestTakeable(x, z, r) {
+    const out = this._take;
+    out.kind = null;
+    let best = r;
+    const vs = this.vehicles;
+    for (let i = 0; i < vs.length; i++) {
+      const v = vs[i];
+      if (v.route || v.type === T_BUS || v.v > 1.5 || (v.loose && Math.hypot(v.lvx, v.lvz) > 1.5)) continue;
+      const d = boxDist(x, z, v.x, v.z, v.yaw, v.hw, v.hz);
+      if (d < best) {
+        best = d;
+        out.kind = 'traffic';
+        out.v = v;
+        out.rec = null;
+      }
+    }
+    for (let t = 0; t < this.parked.length; t++) {
+      const P = this.parked[t];
+      if (!P) continue;
+      const T = TYPES[t];
+      for (let i = 0; i < P.n; i++) {
+        const rec = P.recs[i];
+        if (Math.abs(rec.x - x) > r + 3 || Math.abs(rec.z - z) > r + 3) continue;
+        const d = boxDist(x, z, rec.x, rec.z, rec.yaw, T.hw, T.hz);
+        if (d < best) {
+          best = d;
+          out.kind = 'parked';
+          out.rec = rec;
+          out.v = null;
+        }
+      }
+    }
+    out.d = best;
+    return out.kind ? out : null;
   }
 
   /**
@@ -426,6 +538,12 @@ export class VehicleSim {
     v.pursuit = false;
     v.siren = false;
     v.leaving = false;
+    v.loose = false;
+    v.looseT = 0;
+    v.reactT = 0;
+    v.fleeT = 0;
+    v.yieldT = 0;
+    v.stunT = 0;
     v._lbCode = -1;
     v.speedF = opts.speedF ?? 0.88 + Math.random() * 0.22;
     v.aggressive = opts.aggressive ?? Math.random() < 0.12;
@@ -439,6 +557,7 @@ export class VehicleSim {
     v.v = opts.v ?? 0;
     v.acc = 0;
     const colour = opts.colour || (T.colors ? T.colors[(Math.random() * T.colors.length) | 0] : '#ffffff');
+    v.colour = colour;
     this.meshes[type].setColorAt(v.slot, _col.set(colour));
     this.meshes[type].instanceColor.needsUpdate = true;
     v.dyn = this.world.dynamics.add({ kind: type === T_BUS ? 'bus' : type === T_POLICE ? 'police' : 'car', x: 0, z: 0, y: 0, yaw: 0, hx: T.hw, hz: T.hz, height: T.h, vx: 0, vz: 0, ref: v });
@@ -890,6 +1009,10 @@ export class VehicleSim {
     for (let i = 0; i < list.length; i++) {
       const v = list[i];
       if (v.pursuit) continue;
+      if (v.loose) {
+        this._stepLoose(v, dt);
+        continue;
+      }
       const d2 = (v.x - p.x) ** 2 + (v.z - p.z) ** 2;
       v.acc_dt += dt;
       if (d2 > FAR2 && (this.frame + v.id) % 3 !== 0) continue;
@@ -947,6 +1070,17 @@ export class VehicleSim {
     // desired speed
     let v0 = net.speed[e.index] * v.speedF;
     if (v.route) v0 = Math.min(v0, 11);
+    if (near && !v.route && this.threat) this._react(v, dt);
+    if (v.fleeT > 0) {
+      v.fleeT -= dt;
+      v0 *= 1.4; // floor it away from a wanted maniac
+    }
+    if (v.yieldT > 0) {
+      // a cruiser with lights on is behind us: ease over to the kerb and crawl
+      v.yieldT -= dt;
+      v0 = Math.min(v0, 2.5);
+      if (!v.inConn) v.latBump += (1.4 - v.latBump) * Math.min(1, dt * 2);
+    }
     if (v.inConn) v0 = Math.min(v0, v.vTurn);
     v0 = Math.min(v0, net.curveLimit(e, dir, v.s, 45, B_COMF));
     if (v.ne && v.vTurn < 99) v0 = Math.min(v0, Math.sqrt(v.vTurn * v.vTurn + 2 * B_COMF * Math.max(0, sE - v.s - v.hz)));
@@ -1177,11 +1311,160 @@ export class VehicleSim {
     d.vz = tz * v.v;
   }
 
-  /** Strike reaction: brake hard, hazards on, honk; optionally shoved sideways (Wreck). */
-  onHit(v, shove) {
+  /**
+   * Struck by the player or a cruiser. (jx, jz) is the velocity change in m/s, `spin` the yaw-rate
+   * change in rad/s. Small knocks nudge the car within its lane; big ones knock it loose.
+   */
+  onHit(v, jx = 0, jz = 0, spin = 0) {
     if (v.hitT <= 0) bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 1 });
     v.hitT = 3;
-    if (shove) v.latBump += shove;
+    if (v.pursuit) return;
+    if (v.loose) {
+      v.lvx += jx;
+      v.lvz += jz;
+      v.lw += spin;
+      v.looseT = 0;
+      v.ryaw = null;
+      return;
+    }
+    if (Math.hypot(jx, jz) < 2.2 && Math.abs(spin) < 0.6) {
+      const rx = -Math.cos(v.yaw), rz = Math.sin(v.yaw); // right of the car
+      v.latBump = Math.max(-1.6, Math.min(1.6, v.latBump + (jx * rx + jz * rz) * 0.45));
+      return;
+    }
+    this.detach(v);
+    v.loose = true;
+    v.looseT = 0;
+    v.ryaw = null;
+    v.lvx = Math.sin(v.yaw) * v.v + jx;
+    v.lvz = Math.cos(v.yaw) * v.v + jz;
+    v.lw = spin;
+    v.v = 0;
+    v.acc = 0;
+    v.latBump = 0;
+  }
+
+  /** Free sliding body: friction, spin damping, walls; once settled, rejoin a lane or wait to be removed. */
+  _stepLoose(v, dt) {
+    const sp = Math.hypot(v.lvx, v.lvz);
+    if (sp > 1e-3) {
+      const k = Math.max(0, sp - LOOSE_FRICTION * dt) / sp;
+      v.lvx *= k;
+      v.lvz *= k;
+    }
+    v.lw *= Math.exp(-2.2 * dt);
+    if (Math.abs(v.lw) < 0.02) v.lw = 0;
+    const pos = this._lpos;
+    pos.x = v.x + v.lvx * dt;
+    pos.z = v.z + v.lvz * dt;
+    pos.y = v.y;
+    const col = this.world.collision;
+    const hit = col.resolveCircle(pos, v.hw + 0.25, v.h, 0.6, true);
+    if (hit.hit) {
+      const vn = v.lvx * hit.nx + v.lvz * hit.nz;
+      if (vn < 0) {
+        v.lvx -= 1.4 * vn * hit.nx; // bounce off walls / poles with a little restitution
+        v.lvz -= 1.4 * vn * hit.nz;
+        if (-vn > 4) bus.emit('sfx', { name: 'crashMetal', x: v.x, z: v.z, volume: Math.min(1, -vn / 14) });
+      }
+    }
+    v.x = pos.x;
+    v.z = pos.z;
+    v.y = col.groundAt(v.x, v.z, v.y + 1.2, 1.2) + 0.05;
+    v.yaw += v.lw * dt;
+    v.pitch *= Math.max(0, 1 - dt * 4);
+    v.hitT = Math.max(v.hitT, 1); // hazards stay on
+    const d = v.dyn;
+    d.x = v.x;
+    d.z = v.z;
+    d.y = v.y;
+    d.yaw = v.yaw;
+    d.vx = v.lvx;
+    d.vz = v.lvz;
+    if (sp > 0.4 || Math.abs(v.lw) > 0.1) {
+      v.looseT = 0;
+      return;
+    }
+    v.looseT += dt;
+    if (v.looseT > 2.5) {
+      if ((this.frame + v.id) % 10 === 0 && this._rejoin(v)) return;
+      // the shaken driver straightens up toward the nearest lane before rejoining
+      if (v.ryaw === null && (this.frame + v.id) % 10 === 5) {
+        const near = this.graph.nearestEdge(v.x, v.z, 12);
+        if (near && !near.edge.bridge) {
+          this.graph.pointAt(near.edge, near.d, _ep);
+          const h = Math.atan2(_ep.dx, _ep.dz);
+          const e1 = Math.atan2(Math.sin(h - v.yaw), Math.cos(h - v.yaw));
+          const alt = Math.atan2(Math.sin(h + Math.PI - v.yaw), Math.cos(h + Math.PI - v.yaw));
+          v.ryaw = v.yaw + (Math.abs(e1) < Math.abs(alt) || near.edge.oneway ? e1 : alt);
+        } else v.ryaw = NaN;
+      }
+      const err = v.ryaw === null ? 0 : v.ryaw - v.yaw; // NaN: no road nearby
+      if (Math.abs(err) > 0.05 && v.looseT < 12) {
+        const step = Math.sign(err) * Math.min(Math.abs(err), 0.5 * dt);
+        v.yaw += step;
+        // creep forward while turning, like a slow three-point shuffle
+        v.x += Math.sin(v.yaw) * 0.8 * dt;
+        v.z += Math.cos(v.yaw) * 0.8 * dt;
+      }
+    }
+    const p = this.world.player.pos;
+    if (v.looseT > 12 && Math.hypot(v.x - p.x, v.z - p.z) > 40 && !this.inView(v.x, v.z)) v._kill = true;
+  }
+
+  /** Put a settled loose car back on the closest lane it roughly faces; it eases sideways into the lane. */
+  _rejoin(v) {
+    const g = this.graph;
+    const near = g.nearestEdge(v.x, v.z, 12);
+    if (!near) return false;
+    const e = near.edge;
+    if (e.a === e.b || e.kind.startsWith('motorway') || e.bridge) return false;
+    g.pointAt(e, near.d, _ep);
+    const c = Math.sin(v.yaw) * _ep.dx + Math.cos(v.yaw) * _ep.dz;
+    if (Math.abs(c) < 0.75) return false;
+    const dir = c > 0 ? 1 : -1;
+    if (!this.net.allowed(e, dir) || !this.net.lanes(e, dir)) return false;
+    const s = dir > 0 ? near.d : e.len - near.d;
+    if (s < this.net.sStart(e, dir) + 2 || s > this.net.sEnd(e, dir) - 6) return false;
+    if (!this._laneFree(e.index * 2 + (dir > 0 ? 1 : 0), 0, s, v.hz + 3)) return false;
+    const x0 = v.x, z0 = v.z;
+    v.loose = false;
+    v.v = 0;
+    this.attach(v, e, dir, s, 0);
+    // stay where it stopped: the lateral gap becomes a bump that decays back into the lane
+    const rx = -Math.cos(v.yaw), rz = Math.sin(v.yaw);
+    v.latBump = Math.max(-3, Math.min(3, (x0 - v.x) * rx + (z0 - v.z) * rz));
+    this._pose(v, 0);
+    return true;
+  }
+
+  /** Swerve away from (and honk at) a player bearing down on this car; flee a wanted one. */
+  _react(v, dt) {
+    if (v.reactT > 0) {
+      v.reactT -= dt;
+      return;
+    }
+    const t = this.threat;
+    const dx = v.x - t.x, dz = v.z - t.z;
+    if (dx > 40 || dx < -40 || dz > 40 || dz < -40) return;
+    const d = Math.hypot(dx, dz) || 1;
+    if (t.wanted >= 2 && d < 30 && v.fleeT <= 0 && Math.random() < 0.02) {
+      v.fleeT = 6;
+      v.aggressive = true;
+    }
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    const closing = ((t.vx - fx * v.v) * dx + (t.vz - fz * v.v) * dz) / d;
+    if (closing < 7 || d / closing > 2.2) return;
+    // the player's line passes close to us: dodge to the far side of it and lean on the horn
+    const ux = t.vx / t.speed, uz = t.vz / t.speed;
+    const miss = ux * dz - uz * dx; // signed distance of this car from the player's line
+    if (Math.abs(miss) > v.hw + 3) return;
+    const away = miss >= 0 ? 1 : -1;
+    const rx = -fz, rz = fx;
+    const side = (rx * -uz + rz * ux) * away; // component of "away from the line" on our right vector
+    v.latBump = Math.max(-1.8, Math.min(1.8, v.latBump + (side >= 0 ? 1.3 : -1.3)));
+    v.reactT = 3;
+    bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 0.9 });
   }
 
   // ---------------------------------------------------------------- Stinger buses
@@ -1189,6 +1472,15 @@ export class VehicleSim {
   addBusRoutes(defs) {
     return buildBusRoutes(this, defs);
   }
+}
+
+/** Distance from (x,z) to a box (centre cx,cz, heading yaw, half sizes hw,hz); 0 inside. */
+export function boxDist(x, z, cx, cz, yaw, hw, hz) {
+  const dx = x - cx, dz = z - cz;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const lx = Math.abs(dx * c - dz * s) - hw;
+  const lz = Math.abs(dx * s + dz * c) - hz;
+  return Math.hypot(Math.max(0, lx), Math.max(0, lz));
 }
 
 /** IDM acceleration toward a leader at `gap` (bumper to bumper) closing at dv. */
