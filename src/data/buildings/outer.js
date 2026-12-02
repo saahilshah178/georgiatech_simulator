@@ -26,11 +26,10 @@ const NAA = {
 const NAA_FLAT = { ...NAA, roof: { type: 'flat', mat: 'membrane', color: '#9d9b96' }, parapet: 1.0 };
 // stacked glass oriel: a narrow tower rising from the base course, white frames, glazed on 3 sides
 const oriel = (x, z, yaw, h, extra = {}) => ({
-  type: 'tower', from: 'ground', at: [x, z], yaw, w: 3.4, d: 1.4, h,
+  type: 'bay', at: [x, z], w: 3.6, d: 1.3, y: 3.6, h: h - 3.6, cant: 0.6, windows: 2,
   mat: 'plain', wall: '#ece9e1', trim: '#e2dccb', frame: '#f4f2ec', glass: '#2c3a44', reflect: 0.5,
-  bay: 1.1, floorH: 3.1, groundH: 3.6, ground: 'blank', winW: 9, winH: 2.3, sill: 0.45, mullX: 1, mullY: 2,
-  band: 0.25, cornice: 0.35, baseH: 3.6, base: '#d6c7a6', baseMat: 'stone', parapet: 0.3,
-  roof: { type: 'flat', color: '#9d9b96' }, ...extra,
+  winW: 9, winH: 2.3, sill: 0.45, mullX: 2, mullY: 2, band: 0.25, cornice: 0.35,
+  roof: { h: 0.6, color: '#9d9b96' }, ...extra,
 });
 
 // ---------------------------------------------------------------- Tenth and Home (2005 grad / family housing)
@@ -111,10 +110,10 @@ export default {
       // north wing along North Ave service road: 7 storeys, hipped roof, gabled pavilions
       { ring: rect(457, 511, 522.5, 528.6), height: 25.3, ...NAA,
         features: [
-          { type: 'gablet', side: 'S', t: 0.25, w: 9, h: 4.5, d: 5 },
-          { type: 'gablet', side: 'S', t: 0.62, w: 9, h: 4.5, d: 5 },
-          { type: 'gablet', side: 'N', t: 0.35, w: 9, h: 4.5, d: 5 },
-          { type: 'gablet', side: 'N', t: 0.75, w: 9, h: 4.5, d: 5 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.25, w: 9, h: 4.5, d: 5 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.62, w: 9, h: 4.5, d: 5 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.35, w: 9, h: 4.5, d: 5 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.75, w: 9, h: 4.5, d: 5 },
         ] },
       // the tall east wing: 11 storeys, flat top behind a deep cornice, end pavilions
       { ring: rect(504, 528.6, 522, 611.3), height: 35.5, ...NAA_FLAT,
@@ -125,7 +124,7 @@ export default {
       // courtyard block with the arched entrance loggia (the "N" entrance)
       { ring: rect(482.5, 566, 504, 583.6), height: 22.2, ...NAA,
         features: [
-          { type: 'gablet', side: 'W', w: 10, h: 5, d: 6 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'W', w: 10, h: 5, d: 6 },
           { type: 'entrance', side: 'W', w: 3, h: 3, canopy: { d: 2.2, color: '#d6c7a6' } },
         ] },
     ],
@@ -136,11 +135,11 @@ export default {
     wall: '#ad5a3e', height: 26.5,
     features: [
       oriel(422.8, 668, 0, 23.4), oriel(422.8, 696, 0, 23.4), oriel(443.0, 680, 0, 23.4),
-      { type: 'gablet', side: 'E', t: 0.3, w: 9, h: 4.5, d: 5 },
-      { type: 'gablet', side: 'E', t: 0.7, w: 9, h: 4.5, d: 5 },
-      { type: 'gablet', side: 'W', t: 0.5, w: 9, h: 4.5, d: 5 },
-      { type: 'gablet', side: 'N', t: 0.45, w: 9, h: 4.5, d: 5 },
-      { type: 'gablet', side: 'S', t: 0.6, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.3, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.7, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'W', t: 0.5, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.45, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.6, w: 9, h: 4.5, d: 5 },
     ],
     note: 'ref: housing.gatech.edu photo across the sand volleyball court (E front of the W wing). 8 storeys (buff base + 7 brick), oriels and gables placed from the photo; S and W fronts assumed the same.',
   },
@@ -159,9 +158,9 @@ export default {
     wall: '#ad5a3e', height: 19.5,
     features: [
       oriel(442.2, 551, 0, 16.4), oriel(442.2, 580, 0, 16.4),
-      { type: 'gablet', side: 'E', t: 0.42, w: 9, h: 4.8, d: 5 },
-      { type: 'gablet', side: 'E', t: 0.92, w: 9, h: 4.8, d: 5 },
-      { type: 'gablet', side: 'W', t: 0.5, w: 9, h: 4.8, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.42, w: 9, h: 4.8, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.92, w: 9, h: 4.8, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'W', t: 0.5, w: 9, h: 4.8, d: 5 },
       { type: 'entrance', at: [441, 590], w: 2.4, h: 2.8 },
     ],
     note: 'ref: housing.gatech.edu photo of the E (courtyard) front: buff ground storey with arched window, 5 brick storeys, two oriel stacks, two gabled pavilions. W side assumed the same.',
@@ -242,11 +241,11 @@ export default {
       { type: 'tower', from: 'ground', at: [3, -735], w: 12, d: 12, sides: 12, h: 23.5, mat: 'brick', wall: '#b77a58',
         trim: '#dedad0', frame: '#5a4b3d', bay: 3.0, floorH: 3.15, groundH: 4.0, winW: 1.5, winH: 1.45, sill: 0.9, mullX: 2, mullY: 2,
         band: 0.25, cornice: 1.0, baseH: 0, parapet: 1.6, roof: { type: 'flat', color: '#a9a8a3' } },
-      { type: 'gablet', side: 'N', t: 0.2, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', side: 'N', t: 0.55, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', side: 'S', t: 0.3, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', side: 'S', t: 0.75, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', side: 'E', t: 0.5, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.2, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.55, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.3, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.75, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.5, w: 11, h: 3.5, d: 3, color: '#a8603f' },
     ],
     note: 'ref: housing.gatech.edu photo of the 10th St corner: orange-red brick, white precast cornices and stepped-gable parapets, a lighter-brick round corner drum with a diamond brick pattern and open top storey, bronze frames, recessed ground-floor loggia. Drum approximated by a 12-sided tower; diamond pattern not expressible.',
   },

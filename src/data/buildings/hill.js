@@ -28,10 +28,10 @@ export default {
     ],
     features: [
       // entrance porch at the foot of the tower: two brick arches over granite steps
-      { type: 'portico', at: [166.6, 374], w: 7.2, d: 3.6, h: 4.6, columns: 3, square: true, colR: 0.55, color: BRICK, mat: 'brick' },
+      { type: 'portal', at: [166.6, 374], w: 7.6, d: 3.6, h: 5.2, open: 3.4, arch: 1, spring: 2.6, color: BRICK, mat: 'brick', trim: TRIM },
       { type: 'steps', at: [166.6, 374], w: 6 },
       // the deep round-arched brick porch on the west front
-      { type: 'entrance', at: [151.3, 356], w: 2.6, h: 3.4, surround: BRICK, surroundW: 1.0, frame: '#efeadc', y: 1.2 },
+      { type: 'portal', at: [151.3, 356], w: 4.6, d: 2.2, h: 5.6, open: 2.8, arch: 1, spring: 3.0, color: BRICK, mat: 'brick', trim: TRIM, y: 1.2 },
       { type: 'steps', at: [151.3, 356], w: 4 },
       // gables over the wings
       { type: 'gablet', side: 'W', t: 0.5, w: 9, h: 4.2, d: 5 },
@@ -66,12 +66,19 @@ export default {
     },
     features: [
       // louvre screens on the three south faces
-      { type: 'bands', at: [111.5, 183.2], w: 9.6, d: 0.9, th: 0.1, every: 0.8, y: 6.2, color: '#e2e4e3' },
-      { type: 'bands', at: [123.4, 185.8], w: 9.6, d: 0.9, th: 0.1, every: 0.8, y: 6.2, color: '#e2e4e3' },
-      { type: 'bands', at: [135.3, 183.5], w: 9.6, d: 0.9, th: 0.1, every: 0.8, y: 6.2, color: '#e2e4e3' },
+      { type: 'louvres', at: [111.5, 183.2], w: 9.6, y: 6.2, h: 31, d: 0.9, every: 0.8, color: '#e2e4e3', frame: '#c9ced1' },
+      { type: 'louvres', at: [123.4, 185.8], w: 9.6, y: 6.2, h: 31, d: 0.9, every: 0.8, color: '#e2e4e3', frame: '#c9ced1' },
+      { type: 'louvres', at: [135.3, 183.5], w: 9.6, y: 6.2, h: 31, d: 0.9, every: 0.8, color: '#e2e4e3', frame: '#c9ced1' },
+      // dark recessed slots where the brick slabs step back
+      { type: 'panel', at: [117.8, 149.8], w: 1.6, y: 0, h: 38.5, color: '#2c2f33' },
+      { type: 'panel', at: [129.7, 149.9], w: 1.6, y: 0, h: 38.5, color: '#2c2f33' },
+      { type: 'panel', at: [140.1, 160.4], w: 1.6, y: 0, h: 38.5, color: '#2c2f33' },
+      { type: 'panel', at: [140.0, 172.4], w: 1.5, y: 0, h: 38.5, color: '#2c2f33' },
+      { type: 'panel', at: [107.1, 160.1], w: 1.6, y: 0, h: 38.5, color: '#2c2f33' },
+      { type: 'panel', at: [107.1, 172.0], w: 1.4, y: 0, h: 38.5, color: '#2c2f33' },
       { type: 'canopy', at: [123.4, 185.8], w: 11, d: 2.5, y: 5.4, th: 0.6, color: '#d8d3c8' },
     ],
-    note: 'ref: sv S/E/W, satellite. Louvres approximated by bands; the dark recessed slots between brick slabs are not modelled.',
+    note: 'ref: sv S/E/W, satellite. Louvre screens on the S faces, dark slots at the stepped corners of the brick slabs.',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -168,10 +175,9 @@ export default {
       { at: [223.0, 278.0], style: 'metal', wall: '#5d6266', mat: 'ribbed', winW: 99, winH: 1.6, sill: 1.4, glass: '#26323a', frame: '#6b7176', floorH: 4.0, baseH: 0 },
     ],
     features: [
-      { type: 'box', on: 'ground', at: [241.5, 270.0], w: 4.2, d: 1.6, h: 3.2, y: 4.3, color: '#cbc3b0', mat: 'stone' },
-      { type: 'box', on: 'ground', at: [241.5, 270.0], w: 4.2, d: 1.6, h: 3.2, y: 8.3, color: '#cbc3b0', mat: 'stone' },
+      { type: 'bay', at: [241.5, 270.0], w: 4.2, d: 1.2, y: 4.0, h: 8.0, cant: 0.8, windows: 2, mat: 'stone', wall: '#cbc3b0' },
     ],
-    note: 'ref: sat (hip roofs, skylights), sv N/E (stone surrounds, oriels, dark paired sashes). Oriels approximated by stone boxes.',
+    note: 'ref: sat (hip roofs, skylights), sv N/E (stone surrounds, oriels, dark paired sashes). Cast-stone oriel on the N face.',
   },
 
   // small one-storey brick service building with a grey hipped roof, beside the cooling towers
@@ -195,7 +201,7 @@ export default {
     roof: { type: 'hip', mat: 'slate', color: '#686f74', pitch: 28, overhang: 0.6 },
     features: [
       { type: 'gablet', side: 'S', t: 0.5, w: 14, h: 4.2, d: 6, color: '#ece8dc' },
-      { type: 'entrance', side: 'S', t: 0.5, w: 2.6, h: 3.0, surround: '#a04b36', surroundW: 0.8, frame: '#f1ede2' },
+      { type: 'portal', side: 'S', t: 0.5, w: 4.4, d: 0.8, h: 4.8, open: 2.6, arch: 1, spring: 3.0, color: '#a04b36', mat: 'brick', trim: TRIM },
       { type: 'steps', side: 'S', t: 0.5, w: 4 },
     ],
     note: 'ref: sv S (pediment, pilasters, arched door), sv W (rear wing in 3 storeys of segmental windows: not split out), sat (cross plan, grey hips).',
@@ -212,12 +218,14 @@ export default {
     roof: { type: 'mansard', mat: 'slate', color: '#4c5155', pitch: 55, rise: 4.5 },
     features: [
       // the gable ends of the north and south wings, stone-coped, on both long fronts
-      { type: 'gablet', side: 'W', t: 0.13, w: 8.5, h: 5.5, d: 6, color: '#94483a' },
-      { type: 'gablet', side: 'W', t: 0.87, w: 8.5, h: 5.5, d: 6, color: '#94483a' },
-      { type: 'gablet', side: 'E', t: 0.13, w: 8.5, h: 5.5, d: 6, color: '#94483a' },
-      { type: 'gablet', side: 'E', t: 0.87, w: 8.5, h: 5.5, d: 6, color: '#94483a' },
-      { type: 'gablet', side: 'N', t: 0.2, w: 5.5, h: 2.6, d: 3, color: '#94483a' },
-      { type: 'gablet', side: 'N', t: 0.82, w: 5.5, h: 2.6, d: 3, color: '#94483a' },
+      { type: 'gablet', side: 'W', t: 0.13, w: 8.5, h: 5.5, d: 6, color: '#94483a', coping: '#d8d0bd', finial: true },
+      { type: 'gablet', side: 'W', t: 0.87, w: 8.5, h: 5.5, d: 6, color: '#94483a', coping: '#d8d0bd', finial: true },
+      { type: 'gablet', side: 'E', t: 0.13, w: 8.5, h: 5.5, d: 6, color: '#94483a', coping: '#d8d0bd', finial: true },
+      { type: 'gablet', side: 'E', t: 0.87, w: 8.5, h: 5.5, d: 6, color: '#94483a', coping: '#d8d0bd', finial: true },
+      { type: 'gablet', side: 'N', t: 0.2, w: 5.5, h: 2.6, d: 3, color: '#94483a', coping: '#d8d0bd' },
+      { type: 'bay', side: 'N', t: 0.2, w: 3.6, d: 0.9, y: 11.8, h: 4.0, cant: 0.6, windows: 2, mat: 'stone', wall: '#d8d0bd', roof: { h: 0.6, color: '#4c5155' } },
+      { type: 'gablet', side: 'N', t: 0.82, w: 5.5, h: 2.6, d: 3, color: '#94483a', coping: '#d8d0bd' },
+      { type: 'bay', side: 'N', t: 0.82, w: 3.6, d: 0.9, y: 11.8, h: 4.0, cant: 0.6, windows: 2, mat: 'stone', wall: '#d8d0bd', roof: { h: 0.6, color: '#4c5155' } },
       { type: 'portico', side: 'W', t: 0.5, w: 3.4, d: 1.2, h: 3.4, columns: 2, square: true, colR: 0.4, color: '#d8d0bd', pediment: 1.0 },
     ],
     note: 'ref: GT facilities photo of the 2025 renovation (gables, quoins, oriels, Tudor doorway), sat (slate slopes round a flat top, gabled N and S wings).',
@@ -258,10 +266,10 @@ export default {
     frame: '#2f3236', glass: '#1f2830', band: 0.25, cornice: 0.5, lintel: 0.3, sillH: 0.2,
     roof: { type: 'mansard', mat: 'slate', color: '#666c70', pitch: 50, rise: 3.2 },
     features: [
-      { type: 'gablet', side: 'E', t: 0.5, w: 8.2, h: 4.5, d: 3, color: '#a24e3a' },
-      { type: 'gablet', side: 'S', t: 0.1, w: 7.5, h: 4.2, d: 3, color: '#a24e3a' },
-      { type: 'gablet', side: 'S', t: 0.9, w: 7.5, h: 4.2, d: 3, color: '#a24e3a' },
-      { type: 'gablet', side: 'N', t: 0.12, w: 10, h: 4.5, d: 4, color: '#a24e3a' },
+      { type: 'gablet', side: 'E', t: 0.5, w: 8.2, h: 4.5, d: 3, color: '#a24e3a', coping: '#cdc4b0' },
+      { type: 'gablet', side: 'S', t: 0.1, w: 7.5, h: 4.2, d: 3, color: '#a24e3a', coping: '#cdc4b0' },
+      { type: 'gablet', side: 'S', t: 0.9, w: 7.5, h: 4.2, d: 3, color: '#a24e3a', coping: '#cdc4b0' },
+      { type: 'gablet', side: 'N', t: 0.12, w: 10, h: 4.5, d: 4, color: '#a24e3a', coping: '#cdc4b0' },
     ],
     note: 'ref: sat (slate slopes round a white flat top, gabled NW wing), sv E (stone-coped gable end, cast-stone surrounds, dark triple sashes), sv N.',
   },
@@ -288,8 +296,8 @@ export default {
     band: 0, cornice: 0.5, lintel: 0, sillH: 0.15,
     roof: { type: 'flat', mat: 'membrane', color: '#cfcdc6' },
     features: [
-      { type: 'gablet', side: 'N', t: 0.08, w: 6, h: 3.2, d: 3, color: '#9a4836' },
-      { type: 'entrance', side: 'N', t: 0.08, w: 2.4, h: 2.8, surround: '#d6cebb', surroundW: 0.6 },
+      { type: 'gablet', side: 'N', t: 0.08, w: 6, h: 3.2, d: 3, color: '#9a4836', coping: '#d6cebb' },
+      { type: 'portal', side: 'N', t: 0.08, w: 4.0, d: 0.6, h: 4.2, open: 2.4, arch: 0.6, spring: 2.6, color: '#d6cebb', mat: 'stone' },
     ],
     note: 'ref: sv N (wide dark lab windows, Gothic entrance bay at the W end), sat (flat roof with plant, grey slopes E).',
   },
@@ -330,8 +338,7 @@ export default {
       { ring: [206.6, 176.0, 230.5, 176.8, 230.2, 184.4, 206.6, 183.3], height: 5.8,
         roof: { type: 'gable', mat: 'slate', color: '#6c7072', pitch: 38, overhang: 0.35 },
         features: [
-          { type: 'gablet', at: [218.5, 183.8], w: 4.6, h: 2.6, d: 2 },
-          { type: 'entrance', at: [218.5, 183.8], w: 1.8, h: 2.6, surround: '#f0ece2', surroundW: 0.45 },
+          { type: 'portal', at: [218.5, 183.8], w: 4.8, d: 1.4, h: 5.2, open: 2.0, arch: 1, spring: 2.4, gable: 2.4, color: '#a35a45', mat: 'brick', trim: '#f0ece2' },
           { type: 'steps', at: [218.5, 183.8], w: 3 },
         ] },
       // east range, ridge N-S, gable end on the street
