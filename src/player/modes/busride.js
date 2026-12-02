@@ -42,7 +42,7 @@ export class BusRideMode extends Mode {
       ['R', 'Take the wheel (hijack)'],
       ['1–6', 'Get off onto a ride'],
       ['B', 'Bus tracker'],
-      ['V', 'First / third person'],
+      ['F', 'First / third person'],
     ];
   }
 

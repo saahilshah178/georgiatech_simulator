@@ -13,7 +13,7 @@ const CAR_CONTROLS = [
   ['Shift', 'Boost'],
   ['Space', 'Handbrake'],
   ['H', 'Horn'],
-  ['V', 'First / third person'],
+  ['F', 'First / third person'],
   ['E', 'Get out'],
 ];
 const BUS_CONTROLS = [
@@ -23,7 +23,7 @@ const BUS_CONTROLS = [
   ['Shift', 'Floor it'],
   ['Space', 'Handbrake'],
   ['H', 'Air horn'],
-  ['V', 'Driver\'s seat / chase view'],
+  ['F', 'Driver\'s seat / chase view'],
   ['E', 'Get out (when slow)'],
 ];
 

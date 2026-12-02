@@ -24,8 +24,8 @@ const DYN_CAP = [70, 46, 26, 26, 16, 7]; // moving instances per type (buses: th
 const PARKED_CAP = [140, 140, 140, 140, 4, 8]; // instances reserved for parked cars per type (buses: ones the player stole and left)
 const LOOSE_FRICTION = 6.5; // m/s² of sliding friction for a knocked car
 export const BUS_V = 11; // m/s: a Stinger's cruising cap
-export const BUS_RIDE_V = 16; // m/s: the bus the player rides runs brisker
-const A_RIDE = 3.0; // m/s²: and pulls away harder
+export const BUS_RIDE_V = 21; // m/s: the bus the player rides runs a good deal brisker
+const A_RIDE = 4.0; // m/s²: and pulls away harder
 const _ep = { x: 0, y: 0, z: 0, dx: 0, dz: 0 };
 
 const _lp = { x: 0, y: 0, z: 0, tx: 0, tz: 0 };
@@ -1081,7 +1081,7 @@ export class VehicleSim {
 
     // desired speed
     let v0 = net.speed[e.index] * v.speedF;
-    if (v.route) v0 = Math.min(v.fast ? v0 * 1.4 : v0, v.fast ? BUS_RIDE_V : BUS_V);
+    if (v.route) v0 = Math.min(v.fast ? v0 * 1.85 : v0, v.fast ? BUS_RIDE_V : BUS_V);
     if (near && !v.route && this.threat) this._react(v, dt);
     if (v.fleeT > 0) {
       v.fleeT -= dt;

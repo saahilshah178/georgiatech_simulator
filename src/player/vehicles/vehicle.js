@@ -88,7 +88,8 @@ export class VehicleMode extends Mode {
     p.character.blend = 16;
     const r = this.model.rider;
     p.character.group.position.set(r.x, r.y, r.z);
-    this.hintT = 6;
+    // the always-on controls panel lists the keys; the one-off hint is only for players who turned it off
+    this.hintT = this.world.settings?.showControls === false ? 6 : 0;
     this._loop.id = `vehicle-${this.name}`;
     this._loop.name = this.loopName;
     this._stop.id = this._loop.id;

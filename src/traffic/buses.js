@@ -25,7 +25,7 @@ import { bus as events } from '../core/events.js';
 import stinger from '../data/stinger.json';
 
 const START_RATE = 5.5; // m/s: first guess at a route's average progress (lights, turns and dwells included; measured ~5.8-6.2)
-const RIDE_GAIN = 1.35; // first guess at how much quicker the player's own (faster) bus goes round
+const RIDE_GAIN = 1.7; // first guess at how much quicker the player's own (faster) bus goes round
 const RATE_TAU = 240; // s over which the measured progress rate is averaged
 const BOARD_R = 7;
 const MAX_HOLD = 20; // s a bus waits for a player standing at its stop
