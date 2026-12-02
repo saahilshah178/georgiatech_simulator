@@ -305,8 +305,74 @@ export function edgeFacing(ring, dx, dz) {
   return best;
 }
 
-/** Thin band following every edge of a footprint ring (roof trim, cornices). */
-export function addRingBand(builder, ring, y0, h, out, thick, color) {
+/** Drop vertices closer than tol to the line through their neighbours (small jogs in OSM outlines). */
+export function simplifyRing(ring, tol = 1.2) {
+  let pts = [];
+  for (let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
+  for (let changed = true; changed && pts.length > 3;) {
+    changed = false;
+    for (let i = 0; i < pts.length && pts.length > 3; i++) {
+      const a = pts[(i + pts.length - 1) % pts.length], p = pts[i], b = pts[(i + 1) % pts.length];
+      const ex = b[0] - a[0], ez = b[1] - a[1];
+      const len = Math.hypot(ex, ez) || 1e-6;
+      const d = Math.abs((p[0] - a[0]) * ez - (p[1] - a[1]) * ex) / len;
+      if (d < tol || Math.hypot(p[0] - a[0], p[1] - a[1]) < tol * 0.5) {
+        pts.splice(i, 1);
+        changed = true;
+      }
+    }
+  }
+  return pts.flat();
+}
+
+/**
+ * Hipped roof over a footprint: sloped planes rise from the eaves (ring at y, pushed out by eave)
+ * to the ring inset by `inset` at y + rise, capped flat. Good enough for the slate roofs of
+ * the old red-brick halls; pass a simplified ring.
+ */
+export function addHipRoof(builder, ring, y, inset, rise, color, eave = 0.4) {
+  const n = ring.length / 2;
+  let area = 0;
+  for (let i = 0, j = n - 1; i < n; j = i++) area += ring[j * 2] * ring[i * 2 + 1] - ring[i * 2] * ring[j * 2 + 1];
+  const s = area > 0 ? 1 : -1;
+  // inward-offset vertex by distance d (mitre, clamped)
+  const off = (i, d) => {
+    const p = i * 2, a = ((i + n - 1) % n) * 2, b = ((i + 1) % n) * 2;
+    const e0x = ring[p] - ring[a], e0z = ring[p + 1] - ring[a + 1];
+    const e1x = ring[b] - ring[p], e1z = ring[b + 1] - ring[p + 1];
+    const l0 = Math.hypot(e0x, e0z) || 1, l1 = Math.hypot(e1x, e1z) || 1;
+    // inward normals (left of the edge for counter-clockwise rings in x/z)
+    const n0x = (-e0z / l0) * s, n0z = (e0x / l0) * s, n1x = (-e1z / l1) * s, n1z = (e1x / l1) * s;
+    let mx = n0x + n1x, mz = n0z + n1z;
+    const k = Math.min(2.5, 1 / Math.max(0.2, (1 + n0x * n1x + n0z * n1z) / 2));
+    const ml = Math.hypot(mx, mz) || 1;
+    mx /= ml;
+    mz /= ml;
+    const dd = d * Math.sqrt(k);
+    return [ring[p] + mx * dd, ring[p + 1] + mz * dd];
+  };
+  const outer = [], inner = [];
+  for (let i = 0; i < n; i++) {
+    outer.push(off(i, -eave));
+    inner.push(off(i, inset));
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const a = [outer[i][0], y, outer[i][1]], b = [outer[j][0], y, outer[j][1]];
+    const c = [inner[j][0], y + rise, inner[j][1]], d = [inner[i][0], y + rise, inner[i][1]];
+    if (s > 0) builder.quad(b, a, d, c, color);
+    else builder.quad(a, b, c, d, color);
+  }
+  const cap = inner.flat();
+  builder.prism(cap, y + rise - 0.05, y + rise, color);
+  return cap;
+}
+
+/**
+ * Thin band following every edge of a footprint ring (roof trim, cornices). With `dir` = [dx, dz],
+ * only edges whose outward normal points that way (dot > minDot) get one.
+ */
+export function addRingBand(builder, ring, y0, h, out, thick, color, dir = null, minDot = 0.5) {
   const n = ring.length;
   let area = 0;
   for (let i = 0, j = n - 2; i < n; j = i, i += 2) area += ring[j] * ring[i + 1] - ring[i] * ring[j + 1];
@@ -320,6 +386,7 @@ export function addRingBand(builder, ring, y0, h, out, thick, color) {
       nx = -nx;
       nz = -nz;
     }
+    if (dir && nx * dir[0] + nz * dir[1] < minDot) continue;
     const off = out - thick / 2;
     builder.box((ax + bx) / 2 + nx * off, y0 + h / 2, (az + bz) / 2 + nz * off, len + thick, h, thick, color, Math.atan2(ex, ez) + Math.PI / 2);
   }

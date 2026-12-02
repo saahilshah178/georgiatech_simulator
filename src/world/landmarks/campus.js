@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bus } from '../../core/events.js';
 import { pointInRing } from '../../core/math.js';
-import { addRingBand, addSolid, rectRing } from './kit.js';
+import { addRingBand, addSolid, edgeFacing } from './kit.js';
 
 // Campus character pieces: Kendeda's solar canopy, McCamish Pavilion's dome, the Clough Commons
 // roof garden, Crosland Tower's glass crown, bronze statues (Einstein, Dean Griffin, Bobby Dodd),
@@ -15,6 +15,8 @@ export function buildCampus(ctx) {
   mcCamish(ctx);
   clough(ctx);
   crosland(ctx);
+  klaus(ctx);
+  crc(ctx);
   statues(ctx);
   wrek(ctx);
   return { whistle: holland(ctx) };
@@ -59,9 +61,9 @@ function mcCamish(ctx) {
   const site = ctx.site('mccamish');
   const S = site.solid;
   const y = b.top;
-  S.prim('dome', b.x, y, b.z, r * 2, h * 2, r * 2, '#d7dad6');
-  // gold rim + meridian ribs
-  S.cyl(b.x, y - 0.6, b.z, r + 0.4, 0.9, '#B3A369');
+  // the dome reads blue-grey metal in photos, ribbed, with a small drum and cap on top
+  S.prim('dome', b.x, y, b.z, r * 2, h * 2, r * 2, '#9fb0bf');
+  S.cyl(b.x, y - 0.6, b.z, r + 0.4, 0.9, '#8a9099');
   const ribs = 16;
   for (let i = 0; i < ribs; i++) {
     const a = (i / ribs) * Math.PI * 2;
@@ -70,13 +72,16 @@ function mcCamish(ctx) {
       const t = (k / 6) * (Math.PI / 2);
       const rr = Math.cos(t) * r, yy = y + Math.sin(t) * h;
       const nx = b.x + Math.sin(a) * rr, nz = b.z + Math.cos(a) * rr;
-      S.beam(px, py + 0.1, pz, nx, yy + 0.1, nz, 0.35, '#b9bcb8');
+      S.beam(px, py + 0.1, pz, nx, yy + 0.1, nz, 0.35, '#c9d2da');
       px = nx;
       pz = nz;
       py = yy;
     }
   }
-  S.cyl(b.x, y + h - 0.2, b.z, r * 0.08, 1.0, '#b9bcb8');
+  const lr = r * 0.16;
+  S.cyl(b.x, y + h - 0.6, b.z, lr, 2.2, '#dfe4e8');
+  site.glow.cyl(b.x, y + h, b.z, lr + 0.05, 0.9, '#cfe2f2'); // the drum's window band
+  S.prim('dome', b.x, y + h + 1.6, b.z, lr * 2.2, lr * 0.8, lr * 2.2, '#b5c2cd');
   // stepped collision so you can land on the dome
   for (const [f, hh] of [[0.92, 0.38], [0.7, 0.72], [0.4, 0.93]]) {
     const ring = [];
@@ -102,19 +107,107 @@ function clough(ctx) {
       }
     }
   }
+  // photos: an upswept white roof canopy ("butterfly" wings on slim posts) over the atrium
+  const b = parts.reduce((a, c) => (c.area > a.area ? c : a));
+  const C = ctx.site('clough-canopy').solid;
+  const along = b.maxZ - b.minZ > b.maxX - b.minX; // long axis north-south?
+  const L = (along ? b.maxZ - b.minZ : b.maxX - b.minX) * 0.36;
+  const W = (along ? b.maxX - b.minX : b.maxZ - b.minZ) * 0.42;
+  for (const s of [-1, 1]) {
+    const ox = along ? s * W * 0.45 : 0, oz = along ? 0 : s * W * 0.45;
+    const y = b.top + 3.2;
+    // wing tilts up toward its outer edge
+    if (along) C.box(b.x + ox, y + 0.6, b.z, W * 0.95, 0.35, L, '#f4f4f1', 0, 0, -s * 0.22);
+    else C.box(b.x, y + 0.6, b.z + oz, L, 0.35, W * 0.95, '#f4f4f1', 0, s * 0.22, 0);
+    for (const t of [-0.4, 0.4]) {
+      const px = b.x + (along ? ox : t * L), pz = b.z + (along ? t * L : oz);
+      C.boxUp(px, b.top, pz, 0.3, y - b.top + 0.4, 0.3, '#d9dcdc');
+    }
+  }
 }
 
 function crosland(ctx) {
   const [b] = ctx.buildings('Dorothy Murray Crosland Tower');
   if (!b) return;
   const site = ctx.site('crosland');
-  // glass crown storey, inset from the parapet, lit at night
-  const hx = (b.maxX - b.minX) / 2 - 4, hz = (b.maxZ - b.minZ) / 2 - 4;
-  site.solid.boxUp(b.x, b.top, b.z, hx * 2, 4.2, hz * 2, '#8fb1c6');
-  site.solid.boxUp(b.x, b.top + 4.2, b.z, hx * 2 + 1.2, 0.5, hz * 2 + 1.2, '#e1ded6');
-  site.glow.boxUp(b.x, b.top + 1.1, b.z, hx * 2 + 0.08, 1.6, hz * 2 + 0.08, '#cfe4ff');
-  addRingBand(site.solid, b.ring, b.top - 0.5, 0.6, 0.3, 0.4, '#e1ded6');
-  addSolid(ctx.collision, rectRing(b.x, b.z, hx, hz), b.top - 1, b.top + 4.7, 'Crosland Tower crown', b.base);
+  const S = site.solid;
+  // photos: glass faces screened by full-height panels of pale horizontal louvres on slim frames,
+  // and an open steel frame (posts + diagonal braces) standing above the roof line
+  const LOUVRE = '#dfe3e6', FRAME = '#c4cbd0';
+  for (const [dx, dz] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) {
+    const f = edgeFacing(b.ring, dx, dz);
+    if (!f) continue;
+    const yaw = Math.atan2(f.nx, f.nz);
+    const panels = Math.max(2, Math.round(f.len / 9));
+    for (let i = 0; i < panels; i++) {
+      const u = (i + 0.5) / panels - 0.5;
+      const px = f.mx + f.rx * u * f.len * 0.92 + f.nx * 0.9, pz = f.mz + f.rz * u * f.len * 0.92 + f.nz * 0.9;
+      const w = (f.len * 0.92) / panels - 1.2;
+      for (let y = b.base + 6; y < b.top + 3; y += 1.1) S.box(px, y, pz, w, 0.12, 0.5, LOUVRE, yaw, -0.5);
+      for (const e of [-0.5, 0.5]) S.boxUp(px + f.rx * e * w, b.base + 5.5, pz + f.rz * e * w, 0.2, b.top + 4.5 - b.base - 5.5, 0.2, FRAME, yaw);
+    }
+  }
+  const hx = (b.maxX - b.minX) / 2 - 2, hz = (b.maxZ - b.minZ) / 2 - 2;
+  const H = 5;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]]) S.boxUp(b.x + sx * hx, b.top, b.z + sz * hz, 0.3, H, 0.3, FRAME);
+  for (const sz of [-1, 1]) {
+    S.box(b.x, b.top + H, b.z + sz * hz, hx * 2, 0.3, 0.3, FRAME);
+    for (const sx of [-1, 1]) S.beam(b.x + sx * hx, b.top, b.z + sz * hz, b.x, b.top + H, b.z + sz * hz, 0.18, FRAME);
+  }
+  for (const sx of [-1, 1]) S.box(b.x + sx * hx, b.top + H, b.z, 0.3, 0.3, hz * 2, FRAME);
+  addRingBand(S, b.ring, b.top - 0.5, 0.6, 0.3, 0.4, '#e1ded6');
+}
+
+function klaus(ctx) {
+  const [b] = ctx.buildings('Christopher W. Klaus Advanced Computing Building');
+  if (!b) return;
+  const S = ctx.site('klaus', { shadow: false }).solid;
+  // photos: the long curved (north-east) facade has a red-brick base, a pale stone band, then
+  // glass with sun louvres, and a white louvred roof canopy cantilevering out over it
+  const ARC = [0.7, -0.7];
+  addRingBand(S, b.ring, b.base, 7.5, 0.2, 0.4, '#9c4a36', ARC, 0.2);
+  addRingBand(S, b.ring, b.base + 7.5, 1.4, 0.3, 0.6, '#e4ded2', ARC, 0.2);
+  for (let k = 0; k < 4; k++) addRingBand(S, b.ring, b.base + 10 + k * 2.8, 0.15, 0.6, 0.9, '#d9dee2', ARC, 0.2);
+  addRingBand(S, b.ring, b.top - 0.2, 0.35, 4.2, 4.4, '#f1f1ee', ARC, 0.2);
+  addRingBand(S, b.ring, b.top - 0.6, 0.4, 4.3, 0.3, '#d6d8d6', ARC, 0.2);
+}
+
+function crc(ctx) {
+  const [b] = ctx.buildings('Campus Recreation Center');
+  if (!b) return;
+  const site = ctx.site('crc');
+  const S = site.solid;
+  // photos: white metal barrel-vault roofs stepping along the building, and the steel
+  // frame of the 1996 Olympic diving tower standing above them
+  const long = b.maxX - b.minX > b.maxZ - b.minZ;
+  const span = long ? b.maxZ - b.minZ : b.maxX - b.minX;
+  for (let i = 0; i < 3; i++) {
+    const t = (i + 0.5) / 3;
+    const x = long ? b.minX + (b.maxX - b.minX) * t : b.x;
+    const z = long ? b.z : b.minZ + (b.maxZ - b.minZ) * t;
+    const len = (long ? b.maxX - b.minX : b.maxZ - b.minZ) / 3 - 3;
+    const w = span * (0.55 - i * 0.08);
+    const y = ctx.collision.groundAt(x, z, Infinity);
+    if (y < b.top - 0.5) continue; // only where the roof really is
+    // a flattened horizontal cylinder half sunk into the roof
+    if (long) S.prim('cyl', x, y - 0.5, z, 6, len, w, '#eef0f0', 0, 0, Math.PI / 2);
+    else S.prim('cyl', x, y - 0.5, z, w, len, 6, '#eef0f0', 0, Math.PI / 2, 0);
+  }
+  // the diving tower frame
+  const tx = long ? b.minX + (b.maxX - b.minX) * 0.62 : b.x + span * 0.15;
+  const tz = long ? b.z + span * 0.15 : b.minZ + (b.maxZ - b.minZ) * 0.62;
+  const ty = ctx.collision.groundAt(tx, tz, Infinity);
+  const H = 13, w = 3.2;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.boxUp(tx + sx * w / 2, ty, tz + sz * w / 2, 0.3, H, 0.3, '#9aa3aa');
+  for (let h = 2.5; h <= H; h += 2.6) {
+    S.box(tx, ty + h, tz - w / 2, w, 0.25, 0.25, '#9aa3aa');
+    S.box(tx, ty + h, tz + w / 2, w, 0.25, 0.25, '#9aa3aa');
+    S.box(tx - w / 2, ty + h, tz, 0.25, 0.25, w, '#9aa3aa');
+    S.box(tx + w / 2, ty + h, tz, 0.25, 0.25, w, '#9aa3aa');
+    S.beam(tx - w / 2, ty + h - 2.6, tz - w / 2, tx + w / 2, ty + h, tz - w / 2, 0.15, '#9aa3aa');
+  }
+  for (const h of [5, 8.5, 12]) S.boxUp(tx + w / 2 + 1.2, ty + h, tz, 3, 0.3, 1.6, '#e8e8e4');
+  ctx.collision.addCircle(tx, tz, w * 0.7, ty + H, 'crc tower');
 }
 
 /** Low-poly bronze figure. Origin at the feet; faces +z rotated by yaw. */
@@ -196,15 +289,31 @@ function wrek(ctx) {
   if (!b) return;
   const site = ctx.site('wrek', { shadow: false });
   const S = site.solid;
-  // aviation red/white bands + an antenna mast on top of the (solid) OSM tower prism
-  const bands = 7;
-  const h0 = b.base + 3;
-  const step = (b.top - h0) / bands;
-  for (let i = 0; i < bands; i++) {
-    addRingBand(S, b.ring, h0 + i * step, step, 0.12, 0.2, i % 2 ? '#f2f0ea' : '#c8342b');
+  // photo: a slim triangular lattice mast, silver below and red/white banded on its upper half,
+  // beside the small transmitter hut. OSM maps the mast as its own node.
+  const mast = ctx.world.data.props.find((p) => p.kind === 'mast' && Math.hypot(p.x - b.x, p.z - b.z) < 25);
+  const x = mast ? mast.x : b.x, z = mast ? mast.z : b.z;
+  const g = ctx.terrain.heightAt(x, z);
+  const H = 64, r = 1.0, seg = 4;
+  const legs = [0, 1, 2].map((k) => [x + Math.cos((k * 2 * Math.PI) / 3) * r, z + Math.sin((k * 2 * Math.PI) / 3) * r]);
+  for (let y = 0; y < H; y += seg) {
+    const col = y < H / 2 ? '#c9cdd1' : Math.floor((y - H / 2) / seg) % 2 ? '#f2f0ea' : '#c8342b';
+    for (let k = 0; k < 3; k++) {
+      const [ax, az] = legs[k], [cx, cz] = legs[(k + 1) % 3];
+      S.beam(ax, g + y, az, ax, g + y + seg, az, 0.14, col);
+      S.beam(ax, g + y, az, cx, g + y + seg, cz, 0.07, col);
+    }
   }
-  S.cyl(b.x, b.top, b.z, 0.25, 12, '#c8342b', 'cyl6');
-  for (const y of [b.top + 0.4, b.top + 6, b.top + 12.2]) site.glow.prim('sphere', b.x, y, b.z, 0.7, 0.7, 0.7, '#ff2a1f');
+  S.cyl(x, g + H, z, 0.12, 5, '#c8342b', 'cyl6');
+  for (const y of [g + H * 0.5, g + H, g + H + 5]) site.glow.prim('sphere', x, y, z, 0.6, 0.6, 0.6, '#ff2a1f');
+  ctx.collision.addCircle(x, z, r, g + H, 'mast');
+  // while OSM still extrudes the hut to the mast's height, band its top half like the mast
+  if (b.top - b.base > 15) {
+    for (let i = 0; i < 6; i++) {
+      const y0 = b.base + (b.top - b.base) * (0.5 + i / 12);
+      addRingBand(S, b.ring, y0, (b.top - b.base) / 12, 0.12, 0.2, i % 2 ? '#f2f0ea' : '#c8342b');
+    }
+  }
 }
 
 function holland(ctx) {
@@ -217,11 +326,13 @@ function holland(ctx) {
   let sx, sz, sy;
   if (chimney) {
     const g = terrain.heightAt(chimney.x, chimney.z);
-    const H = 36;
-    S.cyl(chimney.x, g, chimney.z, 1.9, H, '#8f4a37');
-    S.cyl(chimney.x, g + H - 1.2, chimney.z, 2.15, 1.2, '#6d6d6a');
-    S.cyl(chimney.x, g + H, chimney.z, 1.55, 0.05, '#1b1b1b');
-    ctx.collision.addCircle(chimney.x, chimney.z, 1.9, g + H, 'chimney');
+    // photos from Midtown: a slim tapering brown-brick stack, about twice the stadium's height
+    const H = 50;
+    S.prim('cyl', chimney.x, g + H * 0.25, chimney.z, 4.4, H * 0.5, 4.4, '#7e4434');
+    S.prim('cyl', chimney.x, g + H * 0.72, chimney.z, 3.8, H * 0.46, 3.8, '#86493a');
+    S.cyl(chimney.x, g + H - 1.6, chimney.z, 2.1, 1.6, '#4a3a33');
+    S.cyl(chimney.x, g + H, chimney.z, 1.5, 0.05, '#1b1b1b');
+    ctx.collision.addCircle(chimney.x, chimney.z, 2.1, g + H, 'chimney');
     sx = chimney.x;
     sz = chimney.z;
     sy = g + H;
