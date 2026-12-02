@@ -1,4 +1,5 @@
-// Photo mode: the world freezes, the HUD hides, and a free-fly camera takes over.
+// Photo mode (P): the world freezes on the frame you pressed it, the HUD hides, and a free-fly
+// camera takes over.
 // WASD move · mouse look (drag or pointer lock) · Q/E down/up · Shift faster · wheel = FOV.
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
@@ -119,7 +120,8 @@ export class PhotoMode {
   /** Render one frame and save it (must happen in the same task: no preserveDrawingBuffer). */
   save() {
     const w = this.world;
-    w.renderer.render(w.scene, w.camera);
+    if (w.post) w.post.render();
+    else w.renderer.render(w.scene, w.camera);
     w.canvas.toBlob((blob) => {
       if (!blob) return;
       const a = document.createElement('a');

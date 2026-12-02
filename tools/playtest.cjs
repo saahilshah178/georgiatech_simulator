@@ -19,9 +19,51 @@
  *
  * The real-time loop is frozen while a script runs, so all motion comes from ctx.step().
  * Software rendering is slow: keep --ratio low (default 0.6) and take few screenshots.
+ * At most GT_PLAYTEST_SLOTS (default 3) runs hold a browser at once; others queue (see acquireSlot).
+ * The ground texture is loaded at half size (?lowres) to save memory unless --hires 1 is passed.
  */
 const { chromium } = require('playwright');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
+
+// Software-rendered Chromium needs 2-3 GB per page. When several test runs share one machine,
+// only GT_PLAYTEST_SLOTS (default 3) may hold a browser at a time; the rest wait their turn.
+async function acquireSlot() {
+  const dir = process.env.GT_PLAYTEST_SLOT_DIR || path.join(os.tmpdir(), 'gtsim-playtest-slots');
+  const slots = parseInt(process.env.GT_PLAYTEST_SLOTS || '3', 10);
+  fs.mkdirSync(dir, { recursive: true });
+  const alive = (pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  for (let waited = 0; waited < 1800; waited += 2) {
+    for (let i = 0; i < slots; i++) {
+      const f = path.join(dir, `slot-${i}`);
+      try {
+        fs.writeFileSync(f, String(process.pid), { flag: 'wx' });
+        process.on('exit', () => {
+          try {
+            fs.unlinkSync(f);
+          } catch (e) { /* already gone */ }
+        });
+        return;
+      } catch (e) {
+        const pid = parseInt(fs.readFileSync(f, 'utf8').trim() || '0', 10);
+        if (!pid || !alive(pid)) {
+          try {
+            fs.unlinkSync(f);
+          } catch (e2) { /* someone else cleaned it */ }
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
 
 function arg(name, def) {
   const i = process.argv.indexOf(`--${name}`);
@@ -36,6 +78,7 @@ function arg(name, def) {
   const ratio = arg('ratio', '0.6');
   const w = parseInt(arg('width', '1280'), 10);
   const h = parseInt(arg('height', '720'), 10);
+  await acquireSlot();
   const browser = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'],
   });
@@ -46,7 +89,7 @@ function arg(name, def) {
     if (m.type() === 'error' && !/GL Driver Message/.test(t)) errors.push(`[console.error] ${t}`);
   });
   page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}\n${e.stack || ''}`));
-  await page.goto(`http://localhost:${port}/?autostart&fps&shadows=${arg('shadows', '0')}&ratio=${ratio}${query ? '&' + query : ''}`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${port}/?autostart&fps&shadows=${arg('shadows', '0')}&ratio=${ratio}${arg('hires') ? '' : '&lowres'}${query ? '&' + query : ''}`, { waitUntil: 'load' });
   try {
     await page.waitForFunction(() => window.__gt && window.__gt.world.started, null, { timeout: 120000 });
   } catch (e) {

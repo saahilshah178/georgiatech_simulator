@@ -1,13 +1,17 @@
 // The game layer: settings, time of day, progress + achievements, missions, collectibles,
 // easter eggs, and the menus / map / photo mode / touch controls that sit on top of the HUD.
 //
-//   world.game = { progress, time, missions, collectibles, pause(), resume(), toggleMap(), photo(), set(k, v), fastTravel(x, z) }
+//   world.game = { progress, time, missions, collectibles, pause(), resume(), toggleMap(), toggleTransloc(),
+//                  photo(), set(k, v), fastTravel(x, z) }
+//
+// Keys: Esc pause menu · M map · B bus tracker · P photo mode (all three freeze the world) · T time · N mute
 import { bus } from '../core/events.js';
 import { input, requestPointerLock } from '../core/input.js';
 import { BigMap } from '../ui/bigmap.js';
 import { HelpOverlay } from '../ui/help.js';
 import { Menu, MODE_HELP } from '../ui/menu.js';
 import { TouchControls } from '../ui/touch.js';
+import { Transloc } from '../ui/transloc.js';
 import { Collectibles } from './collectibles.js';
 import { EasterEggs } from './easter.js';
 import { Missions } from './missions.js';
@@ -35,6 +39,7 @@ class Game {
     this.easter = new EasterEggs(world, this.progress);
     this.menu = new Menu(world, this, this.hud);
     this.map = new BigMap(world, this, this.hud);
+    this.transloc = new Transloc(world, this, this.hud);
     this.help = new HelpOverlay(world, this.hud);
     this.photoMode = new PhotoMode(world, this.hud, () => this._relock());
     if (world.isMobile || world.params.has('touch')) this.touch = new TouchControls(world, this, this.hud);
@@ -135,6 +140,7 @@ class Game {
     const w = this.world;
     if (!w.started || this.photoMode.active) return;
     if (this.map.open) this.map.toggle(false);
+    if (this.transloc.open) this.transloc.toggle(false);
     w.paused = true;
     input.releaseAll();
     w.audio?.duck(true);
@@ -146,6 +152,7 @@ class Game {
     const w = this.world;
     this.menu.toggle(false);
     if (this.map.open) this.map.toggle(false);
+    if (this.transloc.open) this.transloc.toggle(false);
     w.paused = false;
     w.audio?.duck(false);
     this._relock();
@@ -161,6 +168,7 @@ class Game {
     if (!w.started || this.photoMode.active) return;
     if (on) {
       if (this.menu.open) this.menu.toggle(false);
+      if (this.transloc.open) this.transloc.toggle(false);
       w.paused = true;
       input.releaseAll();
       w.audio?.duck(true);
@@ -173,10 +181,31 @@ class Game {
     }
   }
 
+  /** The bus tracker: pauses the world like the map does. */
+  toggleTransloc(on = !this.transloc.open) {
+    const w = this.world;
+    if (!w.started || this.photoMode.active) return;
+    if (on) {
+      if (this.menu.open) this.menu.toggle(false);
+      if (this.map.open) this.map.toggle(false);
+      w.paused = true;
+      input.releaseAll();
+      w.audio?.duck(true);
+      if (document.pointerLockElement) document.exitPointerLock?.();
+      this.transloc.toggle(true);
+      bus.emit('sfx', { name: 'ui' });
+    } else {
+      this.transloc.toggle(false);
+      this.resume();
+    }
+  }
+
   photo() {
     if (!this.world.started) return;
     if (this.menu.open) this.menu.toggle(false);
     if (this.map.open) this.map.toggle(false);
+    if (this.transloc.open) this.transloc.toggle(false);
+    input.releaseAll();
     this.world.audio?.duck(true);
     this.photoMode.enter();
   }
@@ -199,11 +228,15 @@ class Game {
       if (!w.paused || e.repeat) return;
       const c = e.code;
       if (this.photoMode.active) {
-        if (c === 'Escape' || c === 'F2') this.photoMode.exit();
+        if (c === 'Escape' || c === 'KeyP' || c === 'F2') this.photoMode.exit();
       } else if (this.map.open) {
         if (c === 'KeyM' || c === 'Escape') this.toggleMap(false);
+        else if (c === 'KeyB') this.toggleTransloc(true);
+      } else if (this.transloc.open) {
+        if (c === 'KeyB' || c === 'Escape') this.toggleTransloc(false);
+        else if (c === 'KeyM') this.toggleMap(true);
       } else if (this.menu.open) {
-        if (c === 'Escape' || c === 'KeyP') this.resume();
+        if (c === 'Escape') this.resume();
       }
       this._swallow = c;
     });
@@ -296,9 +329,10 @@ class Game {
     if (!this._applied && world.quality) this._applySettings();
     const p = world.player;
     if (world.started) {
-      if (this._key('Escape') || this._key('KeyP')) this.pause();
+      if (this._key('Escape')) this.pause();
       else if (this._key('KeyM')) this.toggleMap(true);
-      else if (this._key('F2')) this.photo();
+      else if (this._key('KeyB')) this.toggleTransloc(true);
+      else if (this._key('KeyP') || this._key('F2')) this.photo();
       if (this._key('KeyN')) {
         const muted = world.audio ? world.audio.toggleMute() : (world.settings.muted = !world.settings.muted);
         this.hud.setMuted(muted);
