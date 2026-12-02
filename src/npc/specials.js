@@ -198,7 +198,7 @@ class Buzz {
 
   _syncDyn(world, want) {
     if (want && !this.dyn) {
-      this.dyn = world.dynamics.add({ kind: 'ped', x: this.x, z: this.z, y: this.y, yaw: 0, hx: 0.42, hz: 0.38, height: 2.1, vx: 0, vz: 0, solid: true, ref: this });
+      this.dyn = world.dynamics.add({ kind: 'ped', x: this.x, z: this.z, y: this.y, yaw: 0, hx: 0.42, hz: 0.38, height: 2.1, vx: 0, vz: 0, solid: true, soft: true, ref: this });
     } else if (!want && this.dyn) {
       world.dynamics.remove(this.dyn);
       this.dyn = null;

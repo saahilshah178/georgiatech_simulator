@@ -312,7 +312,7 @@ export class Hud {
       const s = h('button', `slot${shown === m ? ' active' : ''}`, `<span class="k">${m.key.replace('Digit', '')}</span>${modeIcon(m)}<span class="l">${m.label}</span>`);
       s.title = `${m.label} (${m.key.replace('Digit', '')})`;
       s.addEventListener('click', () => {
-        if (!p.locked) p.setMode(m.name);
+        if (!p.locked && !p.mode?.lockModes) p.setMode(m.name);
       });
       this.modebar.appendChild(s);
     }

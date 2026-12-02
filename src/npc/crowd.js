@@ -677,10 +677,10 @@ export class Crowd {
         }
       }
     }
-    // the player: step aside, never walk into them
+    // the player: step aside, never walk into them (a drone or swinger passing overhead is no obstacle)
     const dx = px - npc.x, dz = pz - npc.z;
     const d2 = dx * dx + dz * dz;
-    if (d2 < 64) {
+    if (d2 < 64 && this.world.player.pos.y - npc.y < 3) {
       const along = dx * fx + dz * fz;
       const side = dx * rx + dz * rz;
       const aside = side < 0 ? -side : side;
