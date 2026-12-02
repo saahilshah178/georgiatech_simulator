@@ -15,8 +15,6 @@ const HEIGHT = 0.55;
 const CENTRE = 0.3; // collision sphere centre above the skids (tree crowns)
 const STEP = 0.4; // max distance per collision sub-step
 const TRAFFIC_AGL = 2.4; // below this the drone stays in world.dynamics (cars brake for it)
-const HINT_TIME = 7;
-const HINT = '🛸 <kbd>WASD</kbd> fly · <kbd>Space</kbd> up · <kbd>C</kbd> down · <kbd>Shift</kbd> boost · <kbd>V</kbd> gimbal cam';
 
 const _dir = { x: 0, z: 0 };
 
@@ -59,7 +57,7 @@ export class DroneMode extends Mode {
     this.savedHeight = player.height;
     this._loop = { id: 'drone-rotor', name: 'scooter', volume: 0, rate: 1 };
     this._wind = { id: 'drone-wind', name: 'wind', volume: 0, rate: 1 };
-    this._hud = { gauge: 0, gaugeLabel: '', hint: '' };
+    this._hud = { gauge: 0, gaugeLabel: '' }; // key bindings are on the HUD controls panel
     this._altShown = -1;
   }
 
@@ -321,7 +319,6 @@ export class DroneMode extends Mode {
       this._altShown = r;
       H.gaugeLabel = `ALT ${r} m`;
     }
-    H.hint = this.t < HINT_TIME ? HINT : '';
     return H;
   }
 }

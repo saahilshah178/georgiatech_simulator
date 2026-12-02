@@ -3,7 +3,7 @@ import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.js';
 import { input } from '../core/input.js';
 import { bus } from '../core/events.js';
 
-// Player camera: third-person orbit or first person (V). The mouse / trackpad owns the view: yaw is
+// Player camera: third-person orbit or first person (F, or V). The mouse / trackpad owns the view: yaw is
 // free all the way round, pitch goes from looking up past the player to straight down, and nothing
 // re-centres it unless the player opts in (settings.autoCenter, vehicles only, after a few idle
 // seconds). The view direction always comes from yaw / pitch, so looking up from a low camera works.
@@ -79,13 +79,14 @@ export class ChaseCamera {
   setFirstPerson(on) {
     this.firstPerson = !!on;
     this._saveT = 0.5;
-    bus.emit('hint', { text: on ? 'First person · <kbd>V</kbd> to switch back' : 'Third person', time: 1.2 });
+    bus.emit('hint', { text: on ? 'First person · <kbd>F</kbd> to switch back' : 'Third person', time: 1.2 });
   }
 
   update(dt, player) {
     const prof = Object.assign(this._profile, DEFAULT_PROFILE, player.mode?.camera);
     const m = input.mouse;
-    if (input.pressed('KeyV')) this.setFirstPerson(!this.firstPerson);
+    // F in every mode (also mid-swing / mid-zip); V is kept as an alias
+    if (input.pressed('KeyF') || input.pressed('KeyV')) this.setFirstPerson(!this.firstPerson);
     const fp = this.firstPerson && prof.firstPerson !== false;
     const modeChanged = player.mode !== this._lastMode;
     this._lastMode = player.mode;
