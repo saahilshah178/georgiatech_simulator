@@ -1,39 +1,47 @@
-// Pause menu: Resume · Controls · Settings · Stats · Achievements · Photo mode · Credits.
+// Pause menu: Resume · Controls · Settings · Avatar · Stats · Achievements · Photo mode · Credits.
 // Built once; each tab's content is (re)rendered only when the tab is shown.
 import { bus } from '../core/events.js';
 import { MPH } from '../core/math.js';
 import { fmtTime, MISSIONS } from '../game/missions.js';
 import { formatHour } from '../game/timeofday.js';
+import { AvatarEditor, saveAvatar } from './avatar.js';
+import { BRAND_MARK, emojiIcon, icon, MISSION_ICONS, modeIcon } from './icons.js';
 
 export const GENERAL_CONTROLS = [
   ['W A S D', 'Move / steer'],
   ['Mouse', 'Look around (click to capture)'],
+  ['Wheel', 'Camera zoom'],
+  ['V', 'First / third person'],
   ['Shift', 'Sprint / boost'],
   ['Space', 'Jump · hop · handbrake · web'],
-  ['1 – 5', 'Walk · Scooter · Bike · Wreck · Swing'],
+  ['1 – 6', 'Walk · Scooter · Bike · Wreck · Swing · Drone'],
   ['Tab', 'Next ride'],
-  ['E', 'Interact / start mission'],
+  ['E', 'Interact · get on / off · cars · buses'],
   ['H', 'Horn (in rides) · help (on foot)'],
-  ['M', 'Big map'],
+  ['M', 'Campus map'],
+  ['B', 'Stinger bus tracker'],
+  ['P', 'Photo mode'],
   ['T', 'Time of day'],
   ['N', 'Mute sound'],
-  ['F2', 'Photo mode'],
   ['Backspace', 'Abandon mission'],
-  ['Esc / P', 'Pause & settings'],
+  ['Esc', 'Pause & settings'],
 ];
 
 /** Typical controls per ride (the ride's own on-screen hint has the details). */
 export const MODE_HELP = {
-  walk: ['<kbd>WASD</kbd> walk', '<kbd>Shift</kbd> sprint', '<kbd>Space</kbd> jump', '<kbd>E</kbd> interact'],
+  walk: ['<kbd>WASD</kbd> walk', '<kbd>Shift</kbd> sprint', '<kbd>Space</kbd> jump', '<kbd>E</kbd> interact · get in a car'],
   scooter: ['<kbd>W</kbd>/<kbd>S</kbd> throttle / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer (lean too hard at speed and you low-side)', '<kbd>Shift</kbd> turbo — drains the battery, braking recharges it', '<kbd>Space</kbd> hop · <kbd>H</kbd> beep'],
   bike: ['<kbd>W</kbd> pedal · <kbd>S</kbd> brake', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> sprint (uses stamina)', '<kbd>Space</kbd> bunny hop · <kbd>H</kbd> bell'],
   wreck: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> overdrive · <kbd>Space</kbd> handbrake drift', '<kbd>H</kbd> ah-OO-gah (hold it for the fight song)'],
   swing: [
     'Hold <kbd>Space</kbd> or click in the air: shoot a web · let go to release (release on the upswing for a boost)',
     'On a web: <kbd>W</kbd> pump · <kbd>S</kbd> brake · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>Shift</kbd> reel in',
-    '<kbd>Q</kbd> / right click: web-zip to the marked ledge · hold <kbd>F</kbd>: glide · <kbd>S</kbd>/<kbd>C</kbd> in free fall: dive',
+    '<kbd>Q</kbd> / right click: web-zip to the marked ledge · hold <kbd>F</kbd>: glide · <kbd>C</kbd> in free fall: dive',
     'On the ground: tap <kbd>Space</kbd> to jump, hold to charge a super jump · run into a wall to climb it',
   ],
+  drone: ['<kbd>WASD</kbd> fly', '<kbd>Space</kbd> climb · <kbd>C</kbd> descend', '<kbd>Shift</kbd> boost', '<kbd>1</kbd> or <kbd>Tab</kbd> to land and walk'],
+  car: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> boost · <kbd>Space</kbd> handbrake', '<kbd>E</kbd> get out · <kbd>H</kbd> horn'],
+  busride: ['Ride a Stinger along its real route', '<kbd>B</kbd> tracker: next stops and arrival times', '<kbd>E</kbd> get off at a stop'],
 };
 
 const h = (tag, cls, html) => {
@@ -44,14 +52,17 @@ const h = (tag, cls, html) => {
 };
 
 const TABS = [
-  ['resume', '▶', 'Resume'],
-  ['controls', '🎮', 'Controls'],
-  ['settings', '⚙️', 'Settings'],
-  ['stats', '📊', 'Stats'],
-  ['achievements', '🏆', 'Achievements'],
-  ['photo', '📸', 'Photo mode'],
-  ['credits', 'ℹ️', 'Credits'],
+  ['resume', 'play', 'Resume'],
+  ['controls', 'keyboard', 'Controls'],
+  ['settings', 'gear', 'Settings'],
+  ['avatar', 'user', 'Avatar'],
+  ['stats', 'chart', 'Stats'],
+  ['achievements', 'trophy', 'Achievements'],
+  ['photo', 'camera', 'Photo mode'],
+  ['credits', 'info', 'Credits'],
 ];
+
+const kbd = (k) => k.split(' / ').map((p) => `<kbd>${p}</kbd>`).join('<i>/</i>');
 
 export class Menu {
   constructor(world, game, hud) {
@@ -62,8 +73,9 @@ export class Menu {
     this.el.innerHTML = `
       <div class="menuwrap panel">
         <div class="side">
-          <div class="brand small"><div class="gt">GEORGIA <b>TECH</b></div><div class="sim">PAUSED</div></div>
+          <div class="brandrow small">${BRAND_MARK}<div class="brand"><div class="gt">Georgia Tech</div><div class="sim">Paused</div></div></div>
           <nav></nav>
+          <div class="sidefoot"><kbd>Esc</kbd> resume</div>
         </div>
         <div class="pane"></div>
       </div>`;
@@ -71,8 +83,8 @@ export class Menu {
     this.nav = this.el.querySelector('nav');
     this.pane = this.el.querySelector('.pane');
     this.buttons = {};
-    for (const [id, icon, label] of TABS) {
-      const b = h('button', `tab${id === 'resume' ? ' primary' : ''}`, `<span>${icon}</span>${label}`);
+    for (const [id, ic, label] of TABS) {
+      const b = h('button', `tab${id === 'resume' ? ' primary' : ''}`, `${icon(ic)}<span>${label}</span>`);
       b.addEventListener('click', () => {
         bus.emit('sfx', { name: 'ui' });
         if (id === 'resume') game.resume();
@@ -90,33 +102,41 @@ export class Menu {
   toggle(on, tab = 'settings') {
     this.open = on;
     this.el.classList.toggle('hidden', !on);
-    if (on) this.show(this.tab || tab);
+    if (on) this.show(tab && tab !== 'settings' ? tab : this.tab || tab);
+    else this._cleanup();
   }
 
   show(tab) {
+    this._cleanup();
     this.tab = tab;
     for (const id in this.buttons) this.buttons[id].classList.toggle('on', id === tab);
     this.pane.innerHTML = '';
+    this.pane.className = `pane pane-${tab}`;
     this.pane.scrollTop = 0;
     this[`_${tab}`]?.();
   }
 
+  _cleanup() {
+    this._editor?.dispose();
+    this._editor = null;
+  }
+
   _controls() {
     const p = this.world.player;
-    const modes = p.modeList.filter((m) => m.selectable);
+    const modes = p.modeList.filter((m) => m.selectable || MODE_HELP[m.name]).filter((m) => m.name !== 'tumble');
     this.pane.innerHTML = `
       <h2>Controls</h2>
-      <div class="grid keysgrid">${GENERAL_CONTROLS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+      <div class="keysgrid">${GENERAL_CONTROLS.map(([k, d]) => `<div>${kbd(k)}<span>${d}</span></div>`).join('')}</div>
       <h4>Rides</h4>
       <div class="modehelp">${modes
         .map((m) => {
           const live = p.mode === m ? m.hud?.()?.hint : '';
           const lines = MODE_HELP[m.name] || [];
-          return `<div class="mh"><div class="mt"><kbd>${m.key.replace('Digit', '')}</kbd> ${m.icon} <b>${m.label}</b></div>
+          return `<div class="mh${p.mode === m ? ' cur' : ''}"><div class="mt">${modeIcon(m)}<b>${m.label}</b>${m.key ? `<kbd>${m.key.replace('Digit', '')}</kbd>` : '<small>via E</small>'}</div>
             <ul>${lines.map((l) => `<li>${l}</li>`).join('')}${live ? `<li class="live">${live}</li>` : ''}</ul></div>`;
         })
         .join('')}</div>
-      ${this.world.isMobile ? '<p class="note">On touch screens: left stick moves, drag the right side to look, buttons on the right for jump / boost / interact / horn.</p>' : ''}`;
+      ${this.world.isMobile || this.game.touch ? '<p class="note">On touch screens: the left stick moves, drag the right side to look, and the buttons on the right jump, boost, use, switch view and change ride.</p>' : ''}`;
   }
 
   _settings() {
@@ -124,17 +144,25 @@ export class Menu {
     const s = this.world.settings;
     const pane = this.pane;
     pane.innerHTML = '<h2>Settings</h2>';
+    let group;
+    const section = (title) => {
+      pane.appendChild(h('h4', '', title));
+      group = pane.appendChild(h('div', 'group'));
+    };
     const row = (label, control, sub = '') => {
       const r = h('div', 'row', `<span>${label}${sub ? `<small>${sub}</small>` : ''}</span>`);
       r.appendChild(control);
-      pane.appendChild(r);
+      group.appendChild(r);
       return r;
     };
     const toggle = (on, apply) => {
       const b = h('button', `switch${on ? ' on' : ''}`, '<i></i>');
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', String(!!on));
       b.addEventListener('click', () => {
         const v = !b.classList.contains('on');
         b.classList.toggle('on', v);
+        b.setAttribute('aria-checked', String(v));
         apply(v);
         bus.emit('sfx', { name: 'click' });
       });
@@ -149,8 +177,11 @@ export class Menu {
       i.step = step;
       i.value = value;
       const out = h('output', '', fmt(+value));
+      const fill = () => i.style.setProperty('--p', `${((i.value - min) / (max - min)) * 100}%`);
+      fill();
       i.addEventListener('input', () => {
         out.textContent = fmt(+i.value);
+        fill();
         apply(+i.value);
       });
       wrap.append(i, out);
@@ -169,21 +200,23 @@ export class Menu {
       }
       return wrap;
     };
-    pane.appendChild(h('h4', '', 'Graphics'));
+    section('Graphics');
+    row('Visual effects', toggle(s.effects !== false, (v) => g.set('effects', v)), 'Bloom, colour grading and other post-processing');
     row('Shadows', toggle(s.shadows, (v) => g.set('shadows', v)));
-    row('Render scale', select([['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], s.renderScale, (v) => g.set('renderScale', v)), 'Auto adapts to keep 60 fps');
-    pane.appendChild(h('h4', '', 'Controls'));
+    row('Render scale', select([['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], s.renderScale, (v) => g.set('renderScale', v)), 'Auto adapts to keep 60 fps');
+    section('Camera & controls');
     row('Mouse sensitivity', slider(0.3, 2.5, 0.05, s.sensitivity, (v) => g.set('sensitivity', v), (v) => `${v.toFixed(2)}×`));
     row('Invert Y', toggle(s.invertY, (v) => g.set('invertY', v)));
-    pane.appendChild(h('h4', '', 'Sound'));
+    row('Auto-centre camera', toggle(!!s.autoCenter, (v) => g.set('autoCenter', v)), 'Camera eases back behind you on rides');
+    section('Sound');
     row('Master volume', slider(0, 1, 0.05, s.volume, (v) => g.set('volume', v), (v) => `${Math.round(v * 100)}%`));
     row('Mute', toggle(s.muted, (v) => g.set('muted', v)), 'Shortcut: N');
-    pane.appendChild(h('h4', '', 'World'));
+    section('World');
     row('Time of day', slider(0, 23.75, 0.25, this.world.time.hour, (v) => g.set('hour', v), formatHour));
     row('Day / night cycle', toggle(s.cycle, (v) => g.set('cycle', v)), 'Off = freeze time');
     row('Crowd density', slider(0, 1.5, 0.05, s.npcDensity, (v) => g.set('npcDensity', v), (v) => `${Math.round(v * 100)}%`));
     row('Traffic density', slider(0, 1.5, 0.05, s.trafficDensity, (v) => g.set('trafficDensity', v), (v) => `${Math.round(v * 100)}%`));
-    pane.appendChild(h('h4', '', 'Progress'));
+    section('Progress');
     const reset = h('button', 'btn danger', 'Reset progress');
     reset.addEventListener('click', () => {
       if (reset.dataset.armed) {
@@ -195,7 +228,24 @@ export class Menu {
         reset.textContent = 'Click again to confirm';
       }
     });
-    row('Achievements, best times, T tokens', reset);
+    row('Reset progress', reset, 'Achievements, best times, T tokens');
+  }
+
+  _avatar() {
+    const ch = this.world.player.character;
+    this._editor = new AvatarEditor(this.pane, {
+      title: 'Avatar',
+      subtitle: 'Saved automatically · the swing suit is worn over this look',
+      onChange: (look) => {
+        ch.applyAvatar(look);
+        this._saveSoon(look);
+      },
+    });
+  }
+
+  _saveSoon(look) {
+    clearTimeout(this._saveT);
+    this._saveT = setTimeout(() => saveAvatar(look), 300);
   }
 
   _stats() {
@@ -206,33 +256,35 @@ export class Menu {
     const mi = (m) => `${(m / 1609.34).toFixed(2)} mi`;
     const L = prog.life;
     const hms = (s) => `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m`;
-    const byMode = p.modeList
-      .filter((m) => m.selectable)
-      .map((m) => `<div><span>${m.icon} ${m.label}</span><b>${mi(st.byMode[m.name] || 0)}</b></div>`)
+    const rides = p.modeList.filter((m) => m.selectable || st.byMode[m.name]);
+    const maxD = Math.max(1, ...rides.map((m) => st.byMode[m.name] || 0));
+    const byMode = rides
+      .map((m) => `<div class="bar"><span class="bl">${modeIcon(m)}${m.label}</span><span class="bt"><i style="width:${((st.byMode[m.name] || 0) / maxD) * 100}%"></i></span><b>${mi(st.byMode[m.name] || 0)}</b></div>`)
       .join('');
     const pois = w.pois;
     const ach = this.game.progress.list();
+    const stat = (ic, v, label) => `<div class="stat">${icon(ic)}<b>${v}</b><span>${label}</span></div>`;
     this.pane.innerHTML = `
       <h2>Stats</h2>
       <div class="statgrid">
-        <div class="stat"><b>${mi(st.distance)}</b><span>this session</span></div>
-        <div class="stat"><b>${mi(L.distance)}</b><span>all time</span></div>
-        <div class="stat"><b>${Math.round(Math.max(st.topSpeed, L.topSpeed) * MPH)} mph</b><span>top speed</span></div>
-        <div class="stat"><b>${hms(L.playtime)}</b><span>play time</span></div>
-        <div class="stat"><b>${L.crashes}</b><span>wipeouts</span></div>
-        <div class="stat"><b>${L.redLights}</b><span>red lights run</span></div>
-        <div class="stat"><b>${this.game.collectibles?.count ?? 0}/${this.game.collectibles?.total ?? 0}</b><span>golden T's</span></div>
-        <div class="stat"><b>${pois?.discoveredCount ?? 0}/${pois?.total ?? '–'}</b><span>landmarks</span></div>
-        <div class="stat"><b>${ach.filter((a) => a.unlocked).length}/${ach.length}</b><span>achievements</span></div>
+        ${stat('route', mi(st.distance), 'this session')}
+        ${stat('map', mi(L.distance), 'all time')}
+        ${stat('boost', `${Math.round(Math.max(st.topSpeed, L.topSpeed) * MPH)} mph`, 'top speed')}
+        ${stat('clock', hms(L.playtime), 'play time')}
+        ${stat('swap', L.crashes, 'wipeouts')}
+        ${stat('police', L.redLights, 'red lights run')}
+        ${stat('token', `${this.game.collectibles?.count ?? 0}/${this.game.collectibles?.total ?? 0}`, "golden T's")}
+        ${stat('star', `${pois?.discoveredCount ?? 0}/${pois?.total ?? '–'}`, 'landmarks')}
+        ${stat('trophy', `${ach.filter((a) => a.unlocked).length}/${ach.length}`, 'achievements')}
       </div>
       <h4>Distance by ride (this session)</h4>
-      <div class="kv">${byMode}</div>
+      <div class="bars">${byMode}</div>
       <h4>Missions</h4>
       <div class="kv">${MISSIONS.map((m) => {
         const best = prog.best[m.id];
-        const medal = { gold: '🥇', silver: '🥈', bronze: '🥉' }[prog.medals[m.id]] || '';
+        const medal = prog.medals[m.id];
         const ok = this.game.missions?.get(m.id);
-        return `<div><span>${m.icon} ${m.title}${ok ? '' : ' <small>(unavailable)</small>'}</span><b>${best ? `${medal} ${fmtTime(best)}` : '—'}</b></div>`;
+        return `<div><span>${icon(MISSION_ICONS[m.id] || 'flag')}${m.title}${ok ? '' : ' <small>(unavailable)</small>'}</span><b>${best ? `<span class="medal ${medal || ''}">${icon('medal')}</span>${fmtTime(best)}` : '<small>—</small>'}</b></div>`;
       }).join('')}</div>`;
   }
 
@@ -240,10 +292,11 @@ export class Menu {
     const list = this.game.progress.list().sort((a, b) => b.unlocked - a.unlocked);
     const n = list.filter((a) => a.unlocked).length;
     this.pane.innerHTML = `<h2>Achievements <small>${n} / ${list.length}</small></h2>
+      <div class="achprog"><i style="width:${(n / Math.max(1, list.length)) * 100}%"></i></div>
       <div class="achgrid">${list
         .map((a) => a.unlocked
-          ? `<div class="ach on"><span class="ai">${a.icon}</span><div><b>${a.title}</b><small>${a.text}</small></div></div>`
-          : '<div class="ach"><span class="ai">🔒</span><div><b>???</b><small>Keep exploring</small></div></div>')
+          ? `<div class="ach on"><span class="ai">${emojiIcon(a.icon) || `<span class="emoji">${a.icon}</span>`}</span><div><b>${a.title}</b><small>${a.text}</small></div></div>`
+          : `<div class="ach"><span class="ai">${icon('lock')}</span><div><b>Locked</b><small>Keep exploring</small></div></div>`)
         .join('')}</div>`;
   }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, damp } from '../core/math.js';
 
 // Low-poly articulated person with procedural animation. Used for the player (and close-up NPCs).
@@ -28,6 +29,46 @@ function geos() {
   GEO.pack = new THREE.BoxGeometry(0.3, 0.38, 0.14).translate(0, 0.3, -0.17);
   GEO.hand = new THREE.IcosahedronGeometry(0.052, 0).translate(0, -0.27, 0);
   GEO.eye = new THREE.PlaneGeometry(0.075, 0.06);
+
+  // ── avatar pieces (all in the head / torso / hips joint frames) ──
+  const cap = (r, theta) => new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, theta);
+  GEO.hairCap = {
+    short: GEO.hair,
+    buzz: cap(0.129, Math.PI * 0.5).scale(1, 1.08, 1.05),
+    curly: new THREE.IcosahedronGeometry(0.152, 1).scale(1.02, 0.86, 1).translate(0, 0.045, -0.03),
+  };
+  GEO.hairExtra = {
+    long: new THREE.CapsuleGeometry(0.1, 0.16, 2, 8).scale(1.32, 1, 0.5).translate(0, -0.1, -0.085),
+    ponytail: new THREE.CapsuleGeometry(0.042, 0.15, 2, 6).rotateX(0.45).translate(0, -0.04, -0.165),
+    bun: new THREE.IcosahedronGeometry(0.066, 1).translate(0, 0.125, -0.085),
+  };
+  GEO.face = mergeGeometries([
+    new THREE.CircleGeometry(0.016, 8).translate(-0.045, 0.018, 0.122),
+    new THREE.CircleGeometry(0.016, 8).translate(0.045, 0.018, 0.122),
+  ]);
+  GEO.cap = mergeGeometries([
+    cap(0.141, Math.PI * 0.5).scale(1, 0.72, 1.04).translate(0, 0.035, 0),
+    new THREE.CylinderGeometry(0.105, 0.105, 0.014, 14).scale(1, 1, 0.82).translate(0, 0.04, 0.14),
+  ]);
+  GEO.glasses = mergeGeometries([
+    new THREE.TorusGeometry(0.03, 0.0065, 4, 12).translate(-0.046, 0.02, 0.128),
+    new THREE.TorusGeometry(0.03, 0.0065, 4, 12).translate(0.046, 0.02, 0.128),
+    new THREE.BoxGeometry(0.034, 0.007, 0.007).translate(0, 0.026, 0.13),
+    new THREE.BoxGeometry(0.007, 0.007, 0.12).translate(-0.118, 0.022, 0.07),
+    new THREE.BoxGeometry(0.007, 0.007, 0.12).translate(0.118, 0.022, 0.07),
+  ]);
+  GEO.headphones = mergeGeometries([
+    new THREE.TorusGeometry(0.146, 0.014, 5, 16, Math.PI).translate(0, 0.02, 0),
+    new THREE.CylinderGeometry(0.046, 0.046, 0.04, 12).rotateZ(Math.PI / 2).translate(-0.142, 0.01, 0),
+    new THREE.CylinderGeometry(0.046, 0.046, 0.04, 12).rotateZ(Math.PI / 2).translate(0.142, 0.01, 0),
+  ]);
+  GEO.hood = new THREE.TorusGeometry(0.12, 0.05, 6, 14).rotateX(Math.PI / 2 - 0.35).translate(0, 0.6, -0.06);
+  GEO.trim = mergeGeometries([
+    new THREE.TorusGeometry(0.085, 0.016, 4, 14).rotateX(Math.PI / 2).translate(0, 0.585, 0.01),
+    new THREE.BoxGeometry(0.15, 0.17, 0.012).translate(0, 0.33, -0.124),
+    new THREE.BoxGeometry(0.09, 0.1, 0.012).translate(0.07, 0.4, 0.122),
+  ]);
+  GEO.skirt = new THREE.CylinderGeometry(0.175, 0.255, 0.3, 14).translate(0, -0.12, 0);
   return GEO;
 }
 
@@ -35,6 +76,49 @@ export const OUTFITS = {
   student: { skin: '#e2b08a', shirt: '#b3a369', pants: '#2c3e5a', shoes: '#f2f2f2', hair: '#3b2a1e', pack: '#003057' },
   // original web-slinging suit in Tech white & gold with a navy mask
   hero: { skin: '#f3f1ea', shirt: '#f3f1ea', pants: '#b3a369', shoes: '#003057', hair: '#003057', pack: null, mask: '#003057', accent: '#b3a369' },
+};
+
+/** Everything the avatar editor can choose from. Colours are CSS hex strings. */
+export const AVATAR_OPTIONS = {
+  skin: ['#f7dcc6', '#efc4a2', '#e2b08a', '#c98f63', '#a86c45', '#7d4c2e', '#5a3520', '#3c2417'],
+  hair: ['none', 'buzz', 'short', 'curly', 'long', 'ponytail', 'bun'],
+  hairColor: ['#14100d', '#3b2a1e', '#6a4428', '#a8743f', '#e0bf7a', '#b5552f', '#a4a9ae', '#f1ede4', '#2e5fb3', '#c6418a'],
+  top: ['tee', 'longsleeve', 'hoodie', 'jersey'],
+  topColor: ['#b3a369', '#eaaa00', '#003057', '#f4f4f1', '#1d1f24', '#7c1f2c', '#2f6b4f', '#5b86c8', '#d0643c', '#7d5ba6', '#e98fae', '#8f98a3'],
+  bottom: ['jeans', 'shorts', 'skirt'],
+  bottomColor: ['#2c3e5a', '#5276a3', '#1d1f24', '#c9b48a', '#5b5f66', '#003057', '#b3a369', '#f2f2f2', '#6b3e2e'],
+  shoes: ['#f2f2f2', '#1d1f24', '#b3a369', '#eaaa00', '#003057', '#c8453b', '#6b4a2f', '#5b86c8'],
+  accColor: ['#003057', '#b3a369', '#eaaa00', '#f4f4f1', '#1d1f24', '#c8453b', '#2f6b4f', '#7d5ba6'],
+};
+
+/** The look the student outfit had before avatars existed. */
+export const DEFAULT_AVATAR = {
+  skin: '#e2b08a', hair: 'short', hairColor: '#3b2a1e',
+  top: 'tee', topColor: '#b3a369', bottom: 'jeans', bottomColor: '#2c3e5a', shoes: '#f2f2f2',
+  backpack: true, packColor: '#003057', cap: false, capColor: '#003057', glasses: false, headphones: false,
+};
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** A complete, valid avatar config from anything (missing / bad fields fall back to the default). */
+export function normalizeAvatar(cfg) {
+  const out = { ...DEFAULT_AVATAR };
+  if (!cfg || typeof cfg !== 'object') return out;
+  for (const k in DEFAULT_AVATAR) {
+    const v = cfg[k];
+    const d = DEFAULT_AVATAR[k];
+    if (typeof d === 'boolean') {
+      if (typeof v === 'boolean') out[k] = v;
+    } else if (AVATAR_OPTIONS[k] && !String(d).startsWith('#')) {
+      if (AVATAR_OPTIONS[k].includes(v)) out[k] = v;
+    } else if (typeof v === 'string' && HEX.test(v)) out[k] = v;
+  }
+  return out;
+}
+
+const darker = (hex, f) => `#${new THREE.Color(hex).multiplyScalar(f).getHexString()}`;
+const isLight = (hex) => {
+  const c = new THREE.Color(hex);
+  return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.55;
 };
 
 const JOINTS = ['hips', 'torso', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'legR', 'shinR'];
@@ -87,6 +171,24 @@ export class Character {
     }
     this.eyes.visible = false;
     J.head.add(this.eyes);
+    // avatar pieces: hidden until an avatar (or outfit) asks for them
+    const extra = (name, geo, parent) => {
+      const m = mk(geo, '#000000');
+      m.visible = false;
+      parent.add(m);
+      this.meshes[name] = m;
+    };
+    extra('hairExtra', g.hairExtra.long, J.head);
+    this.meshes.hairExtra.position.y = 0.012;
+    extra('face', g.face, J.head);
+    this.meshes.face.castShadow = false;
+    extra('cap', g.cap, J.head);
+    extra('glasses', g.glasses, J.head);
+    extra('headphones', g.headphones, J.head);
+    extra('hood', g.hood, J.torso);
+    extra('trim', g.trim, J.torso);
+    extra('skirt', g.skirt, J.hips);
+    this.avatar = null;
 
     const arm = (side) => {
       const sh = new THREE.Group();
@@ -146,13 +248,35 @@ export class Character {
     this.setOutfit(outfit);
   }
 
+  /** Customise the look (see AVATAR_OPTIONS). The 'student' outfit shows it; the hero suit is worn over it. */
+  applyAvatar(config) {
+    this.avatar = normalizeAvatar(config);
+    this.setOutfit(this.outfitName);
+    return this.avatar;
+  }
+
   setOutfit(outfit) {
     if (typeof outfit === 'string') {
       this.outfitName = outfit;
+      if (outfit === 'student' && this.avatar) {
+        this._applyAvatarLook(this.avatar);
+        return;
+      }
       outfit = OUTFITS[outfit];
     }
     const m = this.meshes;
     const set = (mesh, c) => { mesh.material = mat(c); };
+    // a plain outfit: no avatar extras, except the hairdo poking out of the hero mask
+    for (const k of ['cap', 'glasses', 'headphones', 'hood', 'trim', 'skirt']) m[k].visible = false;
+    m.face.visible = !outfit.mask;
+    set(m.face, '#1c1a1d');
+    const style = this.avatar?.hair;
+    m.hairExtra.visible = !!(outfit.mask && GEO.hairExtra[style]);
+    if (m.hairExtra.visible) {
+      m.hairExtra.geometry = GEO.hairExtra[style];
+      set(m.hairExtra, this.avatar.hairColor);
+    }
+    m.hair.geometry = GEO.hair;
     set(m.hips, outfit.pants);
     set(m.torso, outfit.shirt);
     set(m.head, outfit.mask || outfit.skin);
@@ -167,6 +291,61 @@ export class Character {
     m.pack.visible = !!outfit.pack;
     if (outfit.pack) set(m.pack, outfit.pack);
     this.eyes.visible = !!outfit.mask;
+  }
+
+  _applyAvatarLook(a) {
+    const m = this.meshes;
+    const set = (mesh, c) => { mesh.material = mat(c); };
+    const skin = a.skin;
+    // hair: a cap shape plus an optional extra piece (long / ponytail / bun); a cap squashes curls
+    const capStyle = a.hair === 'none' ? null : a.hair === 'buzz' || (a.hair === 'curly' && !a.cap) ? a.hair : 'short';
+    m.hair.visible = !!capStyle;
+    if (capStyle) {
+      m.hair.geometry = GEO.hairCap[capStyle];
+      set(m.hair, a.hairColor);
+    }
+    m.hairExtra.visible = !!GEO.hairExtra[a.hair];
+    if (m.hairExtra.visible) {
+      m.hairExtra.geometry = GEO.hairExtra[a.hair];
+      set(m.hairExtra, a.hairColor);
+    }
+    set(m.head, skin);
+    m.face.visible = true;
+    set(m.face, '#1c1a1d');
+    this.eyes.visible = false;
+    // top
+    const sleeves = a.top === 'longsleeve' || a.top === 'hoodie';
+    set(m.torso, a.topColor);
+    set(m.upperArmL, a.top === 'jersey' ? skin : a.topColor);
+    set(m.upperArmR, a.top === 'jersey' ? skin : a.topColor);
+    set(m.foreArmL, sleeves ? a.topColor : skin);
+    set(m.foreArmR, sleeves ? a.topColor : skin);
+    set(m.handL, skin);
+    set(m.handR, skin);
+    m.hood.visible = a.top === 'hoodie';
+    if (m.hood.visible) set(m.hood, darker(a.topColor, 0.86));
+    m.trim.visible = a.top === 'jersey';
+    if (m.trim.visible) set(m.trim, isLight(a.topColor) ? '#003057' : '#f4f4f1');
+    // bottoms
+    const legs = a.bottom === 'jeans' ? a.bottomColor : skin;
+    set(m.hips, a.bottomColor);
+    set(m.thighL, a.bottom === 'skirt' ? skin : a.bottomColor);
+    set(m.thighR, a.bottom === 'skirt' ? skin : a.bottomColor);
+    set(m.shinL, legs);
+    set(m.shinR, legs);
+    m.skirt.visible = a.bottom === 'skirt';
+    if (m.skirt.visible) set(m.skirt, a.bottomColor);
+    set(m.footL, a.shoes);
+    set(m.footR, a.shoes);
+    // accessories
+    m.pack.visible = a.backpack;
+    set(m.pack, a.packColor);
+    m.cap.visible = a.cap;
+    set(m.cap, a.capColor);
+    m.glasses.visible = a.glasses;
+    set(m.glasses, '#15181d');
+    m.headphones.visible = a.headphones;
+    set(m.headphones, '#22252b');
   }
 
   /** World position of a hand (for web lines / handlebars). side: 'L' | 'R'. */

@@ -1,13 +1,17 @@
 // On-screen controls for phones / tablets: a left virtual stick (input.touch.x/y), drag anywhere
 // on the right half to look (input.mouse.dx/dy), and buttons that press virtual keys.
 import { input } from '../core/input.js';
+import { icon } from './icons.js';
 
 const BUTTONS = [
-  { code: 'Space', label: '⤒', name: 'Jump', cls: 'big' },
-  { code: 'ShiftLeft', label: '⚡', name: 'Boost' },
-  { code: 'KeyE', label: 'E', name: 'Use' },
-  { code: 'KeyH', label: '📯', name: 'Horn' },
-  { code: 'Tab', label: '⇄', name: 'Ride' },
+  { code: 'Space', icon: 'jump', name: 'Jump', cls: 'big' },
+  { code: 'ShiftLeft', icon: 'boost', name: 'Boost' },
+  { code: 'KeyE', icon: 'hand', name: 'Use' },
+  { code: 'KeyV', icon: 'view', name: 'View' },
+  { code: 'Tab', icon: 'swap', name: 'Ride' },
+  { code: 'KeyH', icon: 'horn', name: 'Horn' },
+  // only shown while swinging (dive) or flying the drone (descend)
+  { code: 'KeyC', icon: 'down', name: 'Down', cls: 'ctx' },
 ];
 
 export class TouchControls {
@@ -18,8 +22,13 @@ export class TouchControls {
     root.innerHTML = `
       <div class="stickzone"><div class="stick"><i></i></div></div>
       <div class="lookzone"></div>
-      <div class="tbtns">${BUTTONS.map((b) => `<button data-code="${b.code}" class="tb ${b.cls || ''}"><span>${b.label}</span><small>${b.name}</small></button>`).join('')}</div>
-      <div class="ttop"><button class="tb sm" data-act="map">🗺️</button><button class="tb sm" data-act="pause">⏸</button></div>`;
+      <div class="tbtns">${BUTTONS.map((b) => `<button data-code="${b.code}" class="tb ${b.cls || ''}" aria-label="${b.name}">${icon(b.icon)}<small>${b.name}</small></button>`).join('')}</div>
+      <div class="ttop">
+        <button class="tb sm" data-act="map" aria-label="Map">${icon('map')}</button>
+        <button class="tb sm" data-act="bus" aria-label="Bus tracker">${icon('bus')}</button>
+        <button class="tb sm" data-act="photo" aria-label="Photo mode">${icon('camera')}</button>
+        <button class="tb sm" data-act="pause" aria-label="Pause">${icon('pause')}</button>
+      </div>`;
     hud.hud.appendChild(root);
     hud.root.classList.add('touchmode');
     this.root = root;
@@ -120,7 +129,7 @@ export class TouchControls {
       b.addEventListener('touchend', up, { passive: false });
       b.addEventListener('touchcancel', up, { passive: false });
     }
-    root.querySelector('[data-act=map]').addEventListener('click', () => game.toggleMap(true));
-    root.querySelector('[data-act=pause]').addEventListener('click', () => game.pause());
+    const acts = { map: () => game.toggleMap(true), bus: () => game.toggleTransloc(true), photo: () => game.photo(), pause: () => game.pause() };
+    for (const b of root.querySelectorAll('.ttop .tb')) b.addEventListener('click', () => acts[b.dataset.act]());
   }
 }

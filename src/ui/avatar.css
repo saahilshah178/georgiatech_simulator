@@ -1,0 +1,59 @@
+/* Avatar editor: preview stage on the left, pickers on the right (stacked on phones). */
+.avatared {
+  display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.15fr); width: min(960px, 100%); height: min(580px, 100%);
+  border-radius: var(--r-lg); overflow: hidden; pointer-events: auto;
+}
+.start .avatared {
+  background: linear-gradient(180deg, rgba(12, 36, 62, 0.96), rgba(5, 18, 34, 0.96)); border: 1px solid var(--glass-line);
+  box-shadow: 0 24px 60px rgba(0, 6, 16, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07); animation: menuIn 0.35s var(--ease) both;
+}
+.pane-avatar .avatared { width: 100%; height: 100%; border-radius: 0; }
+.av-stage {
+  position: relative; min-height: 0;
+  background: radial-gradient(60% 45% at 50% 82%, rgba(234, 170, 0, 0.22), transparent 70%), radial-gradient(90% 70% at 50% 30%, #12406b, #061a30 75%);
+}
+.av-stage::before { /* honeycomb backdrop */
+  content: ''; position: absolute; inset: 0; opacity: 0.08; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='73' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 L56 16 V48 L28 64 L0 48 V16 Z M28 64 V97' fill='none' stroke='%23EAAA00' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+.av-pad { position: absolute; left: 50%; bottom: 11%; width: 46%; aspect-ratio: 3.4; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(234, 170, 0, 0.5), rgba(234, 170, 0, 0.12) 70%, transparent); box-shadow: 0 0 0 1px rgba(234, 170, 0, 0.35); pointer-events: none; }
+.av-canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.av-canvas:active { cursor: grabbing; }
+.av-nogl { display: grid; place-items: center; height: 100%; color: var(--muted); }
+.av-drag { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; font-size: 11.5px; color: rgba(255, 255, 255, 0.55); white-space: nowrap; pointer-events: none; }
+.av-drag .ic { width: 14px; height: 14px; }
+.av-side { display: flex; flex-direction: column; gap: 14px; padding: 24px 26px 20px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.av-head h2 { margin: 0; font: 700 32px/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.av-head p { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.av-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.av-presets .rnd { border-style: dashed; }
+.av-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--glass-line); }
+.av-tabs button { flex: 1; padding: 8px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 12.5px var(--font); cursor: pointer; white-space: nowrap; }
+.av-tabs button:hover { color: #fff; }
+.av-tabs button[aria-selected='true'] { background: var(--buzz); color: var(--ink); }
+.av-body { display: flex; flex-direction: column; gap: 16px; min-height: 150px; }
+.av-row { display: flex; flex-direction: column; gap: 8px; transition: opacity 0.2s; }
+.av-row.off { opacity: 0.35; }
+.av-row label { font: 700 10.5px var(--font); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
+.av-row .styles { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw {
+  width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 -3px 6px rgba(0, 0, 0, 0.2); transition: transform 0.15s var(--pop), box-shadow 0.15s;
+}
+.sw:hover { transform: scale(1.1); }
+.sw.on { box-shadow: 0 0 0 2px var(--navy-3), 0 0 0 4px var(--buzz), inset 0 -3px 6px rgba(0, 0, 0, 0.2); transform: scale(1.06); }
+.av-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: auto; padding-top: 6px; }
+.av-foot .btn { padding: 12px 22px; font-size: 14px; }
+@media (max-width: 760px), (max-height: 520px) {
+  .avatared { grid-template-columns: 1fr; grid-template-rows: minmax(170px, 34vh) minmax(0, 1fr); height: 100%; }
+  .start .editslot { padding: 8px; }
+  .av-side { padding: 14px 14px 16px; gap: 11px; }
+  .av-head h2 { font-size: 25px; }
+  .av-head p { display: none; }
+  .av-tabs button { font-size: 11.5px; padding: 7px 2px; }
+  .sw { width: 28px; height: 28px; }
+}
+@media (max-height: 520px) {
+  .avatared { grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.3fr); grid-template-rows: 1fr; }
+}
