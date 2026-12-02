@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = {
   trafficDensity: 1,
   effects: true, // post-processing (bloom, grade); switches itself off when the frame rate struggles
   autoCenter: false, // camera eases back behind vehicles when you stop steering it
+  showControls: true, // the always-on key bindings panel (src/ui/controls.js)
 };
 
 export function readStore(key) {

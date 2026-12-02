@@ -5,7 +5,9 @@ import { MPH } from '../core/math.js';
 import facts from '../data/pois.json';
 import { AvatarEditor, loadAvatar } from './avatar.js';
 import { buildMapLayers, drawPlayerArrow, drawWaypoint, MAP_BG, paintMap } from './bigmap.js';
+import { ControlsPanel } from './controls.js';
 import { BRAND_MARK, emojiIcon, icon, MODE_ICONS, modeIcon, splitEmoji } from './icons.js';
+import { Reticle } from './reticle.js';
 
 const h = (tag, cls, html) => {
   const el = document.createElement(tag);
@@ -29,7 +31,7 @@ const START_CONTROLS = [
   ['Shift', 'Boost'],
   ['Space', 'Jump / web'],
   ['E', 'Interact · get in'],
-  ['V', 'First person'],
+  ['F', 'First person'],
   ['M', 'Map'],
   ['B', 'Bus tracker'],
   ['P', 'Photo mode'],
@@ -128,6 +130,8 @@ export class Hud {
     this.hint = h('div', 'hint panel');
     this.hud.appendChild(this.hint);
     this._hintT = 0;
+    this.controls = new ControlsPanel(this.hud);
+    this.reticle = new Reticle(this.hud);
 
     // top centre: mission direction, then the toast stack
     const tc = h('div', 'topcenter');
@@ -594,6 +598,8 @@ export class Hud {
       this._cardT -= dt;
       if (this._cardT <= 0) this.hideCard();
     }
+    this.controls.update(dt, world);
+    this.reticle.update(world);
 
     // clock + compass
     const hr = world.sky ? world.sky.hour : 12;

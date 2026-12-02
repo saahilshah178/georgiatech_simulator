@@ -24,7 +24,7 @@ export class HelpOverlay {
     const ride = MODE_HELP[m?.name] || [];
     this.el.innerHTML = `
       <div class="hc-head">${icon('keyboard')}<h4>Controls</h4><span class="hc-close"><kbd>H</kbd> close</span></div>
-      <div class="grid">${GENERAL_CONTROLS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
+      <div class="grid">${GENERAL_CONTROLS.map(([k, d]) => `<div><span>${k.split(' / ').map((p) => `<kbd>${p}</kbd>`).join(' ')}</span><span>${d}</span></div>`).join('')}</div>
       ${ride.length ? `<div class="ridehelp"><div class="rh-t">${modeIcon(m)}<b>${m.label}</b></div><ul>${ride.map((l) => `<li>${l}</li>`).join('')}</ul></div>` : ''}
       <div class="foot"><kbd>Esc</kbd> full menu with settings</div>
       <i class="life"></i>`;

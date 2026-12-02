@@ -11,9 +11,12 @@ export const GENERAL_CONTROLS = [
   ['W A S D', 'Move / steer'],
   ['Mouse', 'Look around (click to capture)'],
   ['Wheel', 'Camera zoom'],
-  ['V', 'First / third person'],
+  ['F / V', 'First / third person (any time, even mid-swing)'],
   ['Shift', 'Sprint / boost'],
   ['Space', 'Jump · hop · handbrake · web'],
+  ['Click', 'Web where you look (Swing)'],
+  ['Q / R-Click', 'Web-zip where you look (Swing)'],
+  ['G', 'Glide (Swing, hold in the air)'],
   ['1 – 6', 'Walk · Scooter · Bike · Wreck · Swing · Drone'],
   ['Tab', 'Next ride'],
   ['E', 'Interact · get on / off · cars · buses'],
@@ -34,12 +37,13 @@ export const MODE_HELP = {
   bike: ['<kbd>W</kbd> pedal · <kbd>S</kbd> brake', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> sprint (uses stamina)', '<kbd>Space</kbd> bunny hop · <kbd>H</kbd> bell'],
   wreck: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> overdrive · <kbd>Space</kbd> handbrake drift', '<kbd>H</kbd> ah-OO-gah (hold it for the fight song)'],
   swing: [
-    'Hold <kbd>Space</kbd> or click in the air: shoot a web · let go to release (release on the upswing for a boost)',
+    'Aim with the camera: the web sticks where the crosshair points (gold ring), or to the drone when nothing is there (blue ring)',
+    'Click, or hold <kbd>Space</kbd> in the air: shoot a web · let go to release (release on the upswing for a boost)',
     'On a web: <kbd>W</kbd> pump · <kbd>S</kbd> brake · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>Shift</kbd> reel in',
-    '<kbd>Q</kbd> / right click: web-zip to the marked ledge · hold <kbd>F</kbd>: glide · <kbd>C</kbd> in free fall: dive',
+    '<kbd>Q</kbd> / right click: web-zip where you look · hold <kbd>G</kbd>: glide (look to steer) · <kbd>S</kbd> / <kbd>C</kbd> in free fall: dive',
     'On the ground: tap <kbd>Space</kbd> to jump, hold to charge a super jump · run into a wall to climb it',
   ],
-  drone: ['<kbd>WASD</kbd> fly', '<kbd>Space</kbd> climb · <kbd>C</kbd> descend', '<kbd>Shift</kbd> boost', '<kbd>1</kbd> or <kbd>Tab</kbd> to land and walk'],
+  drone: ['<kbd>WASD</kbd> fly', '<kbd>Space</kbd> climb · <kbd>C</kbd> descend', '<kbd>Shift</kbd> boost · <kbd>F</kbd> gimbal camera', '<kbd>1</kbd> or <kbd>Tab</kbd> to land and walk'],
   car: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> boost · <kbd>Space</kbd> handbrake', '<kbd>E</kbd> get out · <kbd>H</kbd> horn'],
   busride: ['Ride a Stinger along its real route', '<kbd>B</kbd> tracker: next stops and arrival times', '<kbd>E</kbd> get off at a stop'],
 };
@@ -136,7 +140,7 @@ export class Menu {
             <ul>${lines.map((l) => `<li>${l}</li>`).join('')}${live ? `<li class="live">${live}</li>` : ''}</ul></div>`;
         })
         .join('')}</div>
-      ${this.world.isMobile || this.game.touch ? '<p class="note">On touch screens: the left stick moves, drag the right side to look, and the buttons on the right jump, boost, use, switch view and change ride.</p>' : ''}`;
+      ${this.world.isMobile || this.game.touch ? '<p class="note">On touch screens: the left stick moves, drag the right side to look, and the buttons on the right jump, boost, use, switch view and change ride; while swinging, Zip and Glide buttons appear.</p>' : ''}`;
   }
 
   _settings() {
@@ -208,6 +212,7 @@ export class Menu {
     row('Mouse sensitivity', slider(0.3, 2.5, 0.05, s.sensitivity, (v) => g.set('sensitivity', v), (v) => `${v.toFixed(2)}×`));
     row('Invert Y', toggle(s.invertY, (v) => g.set('invertY', v)));
     row('Auto-centre camera', toggle(!!s.autoCenter, (v) => g.set('autoCenter', v)), 'Camera eases back behind you on rides');
+    row('Controls panel', toggle(s.showControls !== false, (v) => g.set('showControls', v)), 'Keys for what you are doing, bottom right');
     section('Sound');
     row('Master volume', slider(0, 1, 0.05, s.volume, (v) => g.set('volume', v), (v) => `${Math.round(v * 100)}%`));
     row('Mute', toggle(s.muted, (v) => g.set('muted', v)), 'Shortcut: N');

@@ -9,7 +9,7 @@ import { bus } from '../core/events.js';
 import { input, requestPointerLock } from '../core/input.js';
 import { BigMap } from '../ui/bigmap.js';
 import { HelpOverlay } from '../ui/help.js';
-import { Menu, MODE_HELP } from '../ui/menu.js';
+import { Menu } from '../ui/menu.js';
 import { TouchControls } from '../ui/touch.js';
 import { Transloc } from '../ui/transloc.js';
 import { Collectibles } from './collectibles.js';
@@ -258,14 +258,13 @@ class Game {
   }
 
   // ── hints ───────────────────────────────────────────────────────────────────────────────
+  // (a ride's key bindings are on the always-on controls panel, src/ui/controls.js)
   _modeHint(e) {
     const prog = this.progress;
     const m = e.mode;
     if (!this.world.started || !m?.selectable || prog.data.seenModes[e.name]) return;
     prog.data.seenModes[e.name] = true;
     prog.save();
-    const lines = MODE_HELP[e.name];
-    if (lines && e.name !== 'walk') bus.emit('hint', { text: `${m.icon} <b>${m.label}</b> · ${lines.join(' · ')}`, time: 6 });
     if (prog.data.onboard === 1 && e.name !== 'walk') this._advanceOnboarding();
   }
 
