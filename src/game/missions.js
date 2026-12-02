@@ -24,7 +24,7 @@ export const MISSIONS = [
     color: '#eaaa00',
     blurb: 'Your 8 AM is across campus. North Avenue Apartments to Klaus — go, go, go! (No swinging.)',
     allowed: GROUND_MODES,
-    pace: [9.5, 6.5, 4.2],
+    pace: [13.8, 9.4, 6.1],
     resolve(world) {
       const home = findBuilding(world, 'North Avenue Apartments North');
       const klaus = findBuilding(world, 'Christopher W. Klaus Advanced Computing Building');
@@ -39,7 +39,7 @@ export const MISSIONS = [
     color: '#58c7ff',
     blurb: 'Slalom the gates down Skiles Walkway and the Tech Walkway to Tech Tower lawn.',
     mode: 'scooter',
-    pace: [8, 6.2, 4.4],
+    pace: [11, 8.5, 6],
     resolve(world) {
       const ped = world.graph?.ped;
       const skiles = world.data.paths.filter((p) => p.name === 'Skiles Walkway');
@@ -72,9 +72,9 @@ export const MISSIONS = [
     title: 'Tour de Tech',
     icon: '🚲',
     color: '#7dffb0',
-    blurb: 'Ferst Drive end to end, the long way round campus — a two-minute sprint. Mind the hills.',
+    blurb: 'A mile of Ferst Drive, the long way round campus — you have two minutes. Mind the hills.',
     mode: 'bike',
-    times: [85, 100, 120],
+    times: [80, 95, 110],
     limit: 120,
     resolve(world) {
       const road = world.graph?.road;
@@ -83,10 +83,10 @@ export const MISSIONS = [
       const ends = ferstEnds(road, isFerst);
       if (!ends) return null;
       const [a, b] = ends;
-      // one pass along Ferst (no ride back): about two minutes on the bike
+      // one pass along Ferst (no ride back), cut to a length the bike covers in well under two minutes
       const out = routeBetween(road, a.x, a.z, b.x, b.z, (e) => e.len * (isFerst(e) ? 1 : 30), isFerst);
       if (!out) return null;
-      const pts = out.pts;
+      const pts = trimPts(out.pts, 1500);
       const cps = resample(pts, 150).map((p) => ({ x: p.x, y: p.y, z: p.z, r: 7, air: false, h: Math.atan2(p.dx, p.dz) }));
       cps[cps.length - 1].label = 'Finish line';
       return { start: { x: pts[0], y: pts[1], z: pts[2], h: cps[0].h }, cps, length: polyLength(pts) };
@@ -100,7 +100,7 @@ export const MISSIONS = [
     blurb: 'Drive the Ramblin\' Wreck from the Reck Garage past Bobby Dodd Stadium to Tech Tower. Red lights and crashes cost time!',
     mode: 'wreck',
     penalties: true,
-    pace: [13, 9.5, 6],
+    pace: [19, 13.5, 8.5],
     resolve(world) {
       const road = world.graph?.road;
       const garage = findBuilding(world, 'Reck Garage');
@@ -219,7 +219,7 @@ export const MISSIONS = [
     blurb: 'It\'s late and you\'re starving. Tech Green to the Tech Square Waffle House and back. Night only.',
     allowed: GROUND_MODES,
     night: true,
-    pace: [10, 7, 4.5],
+    pace: [14.5, 10, 6.5],
     resolve(world) {
       const green = findArea(world, 'Tech Green');
       const wh = findPoi(world, 'Waffle House');
@@ -251,6 +251,22 @@ function orientAir(cps, s) {
 }
 
 /** The two ends of Ferst Drive (nodes touching exactly one Ferst edge, farthest apart). */
+/** The first `max` metres of a flat [x, y, z, ...] polyline. */
+function trimPts(pts, max) {
+  let len = 0;
+  for (let i = 3; i < pts.length; i += 3) {
+    const d = Math.hypot(pts[i] - pts[i - 3], pts[i + 1] - pts[i - 2], pts[i + 2] - pts[i - 1]);
+    if (len + d >= max) {
+      const t = (max - len) / d;
+      const out = Array.from(pts.slice(0, i));
+      out.push(pts[i - 3] + (pts[i] - pts[i - 3]) * t, pts[i - 2] + (pts[i + 1] - pts[i - 2]) * t, pts[i - 1] + (pts[i + 2] - pts[i - 1]) * t);
+      return out;
+    }
+    len += d;
+  }
+  return pts;
+}
+
 function ferstEnds(road, isFerst) {
   const count = new Map();
   for (const e of road.edges) {
