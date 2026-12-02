@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { makeRng } from '../core/math.js';
+import { skyEnv } from './sky.js';
+import { injectNightLight } from './nightlights.js';
 
 // Paints the ground (lawns, plazas, parking lots, sports fields, soft road/path base,
 // building contact shadows) into one big canvas that is draped over the terrain.
@@ -306,6 +308,7 @@ export function createGroundMaterial(data, terrain, renderer, lowRes = false) {
 
   const material = new THREE.MeshLambertMaterial({ map: texture });
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, skyEnv);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPosG;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldPosG = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -314,16 +317,49 @@ export function createGroundMaterial(data, terrain, renderer, lowRes = false) {
         '#include <common>',
         `#include <common>
         varying vec3 vWorldPosG;
+        uniform vec3 uSkyZenith; uniform vec3 uSkyHorizon; uniform vec3 uSunDirW; uniform vec3 uSunTint;
         float gHash(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
         float gNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
-          return mix(mix(gHash(i), gHash(i+vec2(1,0)), f.x), mix(gHash(i+vec2(0,1)), gHash(i+vec2(1,1)), f.x), f.y); }`
+          return mix(mix(gHash(i), gHash(i+vec2(1,0)), f.x), mix(gHash(i+vec2(0,1)), gHash(i+vec2(1,1)), f.x), f.y); }
+        vec3 gWater = vec3(0.0);`
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        float gd = gNoise(vWorldPosG.xz * 0.9) * 0.6 + gNoise(vWorldPosG.xz * 4.7) * 0.4;
-        diffuseColor.rgb *= 0.9 + gd * 0.2;`
-      );
+        {
+          vec2 wp = vWorldPosG.xz;
+          float px = length(fwidth(wp)); // metres per pixel: fades detail that would shimmer
+          vec3 c = diffuseColor.rgb;
+          float grass = smoothstep(0.05, 0.14, c.g - max(c.r, c.b));
+          float broad = gNoise(wp * 0.035);
+          float fine = gNoise(wp * 2.3);
+          // lawns: sun-bleached and lush patches, mowing stripes, blade grain up close
+          vec3 dry = c * vec3(1.02, 0.98, 0.8);
+          vec3 lush = c * vec3(0.78, 0.86, 0.82);
+          vec3 lawn = mix(lush, dry, smoothstep(0.3, 0.75, broad));
+          float stripe = smoothstep(-0.2, 0.2, sin(wp.x * 0.5236 + wp.y * 0.12));
+          lawn *= 1.0 + (stripe - 0.5) * 0.14 * (1.0 - smoothstep(0.25, 0.9, px));
+          lawn *= 0.93 + 0.14 * mix(0.5, fine, 1.0 - smoothstep(0.08, 0.4, px));
+          // everything else: soft mottling + grain
+          vec3 hard = c * (0.92 + 0.1 * broad + 0.08 * mix(0.5, fine, 1.0 - smoothstep(0.08, 0.4, px)));
+          diffuseColor.rgb = mix(hard, lawn, grass);
+          diffuseColor.rgb *= 1.0 - 0.38 * groundShade(vWorldPosG);
+          // pools and fountains: deep blue that mirrors the sky (added as emission below)
+          float water = smoothstep(0.52, 0.6, c.b) * step(c.r, 0.12);
+          if (water > 0.0) {
+            vec3 v = normalize(cameraPosition - vWorldPosG);
+            float ripple = gNoise(wp * 1.7 + vec2(0.0, v.y)) - 0.5;
+            float fres = 0.04 + 0.96 * pow(1.0 - clamp(v.y + ripple * 0.08, 0.0, 1.0), 5.0);
+            vec3 refl = mix(uSkyHorizon, uSkyZenith, clamp(v.y * 1.5 + 0.2, 0.0, 1.0));
+            vec3 h = normalize(v + uSunDirW);
+            float glint = pow(max(h.y + ripple * 0.02, 0.0), 300.0) * 4.0;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.12, 0.2), water);
+            gWater = (refl * (0.25 + 0.75 * fres) * 0.6 + uSunTint * glint) * water;
+          }
+        }`
+      )
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gWater;');
+    injectNightLight(shader, 'vWorldPosG');
   };
   return { material, texture, canvas };
 }

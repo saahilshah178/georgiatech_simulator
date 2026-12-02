@@ -149,8 +149,7 @@ export function createVegetation(data, terrain, collision) {
   const trunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 1, 6, 1, true);
   trunkGeo.translate(0, 0.5, 0);
   const canopyGeo = makeCanopyGeometry(rng);
-  const pineGeo = new THREE.ConeGeometry(1, 2.6, 7, 2);
-  pineGeo.translate(0, 1.3, 0);
+  const pineGeo = new THREE.ConeGeometry(1, 2.6, 7, 2); // centred: the canopy shading uses local height
   const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b5440' });
   const leafMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
   // gentle wind sway in the vertex shader
@@ -158,16 +157,21 @@ export function createVegetation(data, terrain, collision) {
   leafMat.onBeforeCompile = (shader) => {
     shader.uniforms.uWind = windUniform;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uWind;')
+      .replace('#include <common>', '#include <common>\nuniform float uWind;\nvarying float vLeafH;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+        vLeafH = position.y;
         #ifdef USE_INSTANCING
           float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.17;
           transformed.x += sin(uWind * 1.3 + ph + position.y * 0.8) * 0.06 * position.y;
           transformed.z += cos(uWind * 1.1 + ph * 1.3) * 0.05 * position.y;
         #endif`
       );
+    // canopies darken toward their undersides (self-shadowing), so the blobs read as volumes
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLeafH;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.55, 1.12, smoothstep(-0.7, 0.85, vLeafH));');
   };
 
   // far regions swap to a 20-triangle canopy and drop their trunks
@@ -188,7 +192,7 @@ export function createVegetation(data, terrain, collision) {
   const s = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   const col = new THREE.Color();
-  const leafCols = ['#4f8a3c', '#5b9645', '#467d38', '#6aa24d', '#3f7436', '#7aa850'];
+  const leafCols = ['#4f8a3c', '#5b9645', '#467d38', '#6aa24d', '#3f7436', '#7aa850', '#5d8f3a', '#86a94e', '#3d6e3a'];
   const pineCols = ['#2f5f3a', '#356b40', '#2a5533'];
   for (const [key, arr] of regions) {
     const [rx, rz] = key.split(',').map(Number);
@@ -239,7 +243,7 @@ export function createVegetation(data, terrain, collision) {
       const mesh = new THREE.InstancedMesh(pineGeo, leafMat, pines.length);
       pines.forEach((t, i) => {
         q.setFromAxisAngle(up, t.tint * 6.28);
-        m.compose(v.set(t.x, t.y + 2.2 * t.s, t.z), q, s.set(2.1 * t.s, 3.0 * t.s, 2.1 * t.s));
+        m.compose(v.set(t.x, t.y + 6.1 * t.s, t.z), q, s.set(2.1 * t.s, 3.0 * t.s, 2.1 * t.s));
         mesh.setMatrixAt(i, m);
         col.set(pineCols[Math.floor(t.tint * pineCols.length) % pineCols.length]);
         mesh.setColorAt(i, col);

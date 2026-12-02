@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { hash2, makeRng, pointInRing } from '../core/math.js';
+import { skyEnv } from './sky.js';
+import { injectNightLight } from './nightlights.js';
 
 // Extrudes every OSM footprint into walls + roof, merged into a few big chunk meshes.
 // Facades are drawn procedurally in the fragment shader (window grid per wall, lit at night),
@@ -261,25 +263,50 @@ export function createBuildings(data) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = uniforms.uNight;
+    shader.uniforms.uTime = uniforms.uTime;
+    Object.assign(shader.uniforms, skyEnv);
+    // chunk meshes keep an identity matrix, so object space is world space
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nvarying vec2 vWall;\nvarying vec2 vFuv;\nvarying vec3 vWPos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvFuv = uv;\nvWPos = position;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nvarying vec2 vWall;\nvarying vec2 vFuv;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvFuv = uv;\nvWPos = position;\nvWNrm = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         uniform float uNight;
+        uniform float uTime;
+        uniform vec3 uSkyZenith; uniform vec3 uSkyHorizon; uniform vec3 uSunDirW; uniform vec3 uSunTint;
         varying vec2 vWall;
         varying vec2 vFuv;
         varying vec3 vWPos;
+        varying vec3 vWNrm;
         float bHash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
-        vec3 gLit = vec3(0.0);`
+        vec3 gLit = vec3(0.0);
+        // sky seen in a mirror-like surface with normal n (sky gradient + sun glint)
+        vec3 skyReflect(vec3 n, vec3 v) {
+          vec3 r = reflect(-v, n);
+          vec3 sky = mix(uSkyHorizon, uSkyZenith, clamp(r.y * 1.6, 0.0, 1.0));
+          sky = mix(sky, uSkyHorizon * 0.35, clamp(-r.y * 3.0, 0.0, 1.0)); // the street below
+          return sky + uSunTint * pow(max(dot(r, uSunDirW), 0.0), 250.0) * 3.0;
+        }`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         {
           float style = floor(vWall.y + 0.5);
+          vec3 nW = normalize(vWNrm);
+          vec3 vW = normalize(cameraPosition - vWPos);
+          if (vWall.x > 0.0) {
+            // walls: grime / ambient occlusion at the foot, a touch lighter higher up
+            diffuseColor.rgb *= mix(0.66, 1.0, smoothstep(-0.3, 3.2, vFuv.y)) * (0.97 + 0.05 * smoothstep(8.0, 40.0, vFuv.y));
+          } else if (nW.y > 0.5) {
+            // roofs: weathered membrane patches + seams that fade with distance
+            float px = length(fwidth(vWPos.xz));
+            float patchN = bHash(floor(vWPos.xz * 0.12));
+            float seam = 1.0 - smoothstep(0.0, 0.06 + px, abs(fract(vWPos.x * 0.25) - 0.5) - 0.46);
+            diffuseColor.rgb *= (0.93 + 0.1 * patchN) * (1.0 - 0.06 * seam * (1.0 - smoothstep(0.1, 0.5, px)));
+          }
           if (style > 0.5 && style != 5.0) {
             // bay (horizontal) and floor (vertical) size per style
             vec2 cell = vec2(3.4, 3.7); vec2 lo = vec2(0.2, 0.28); vec2 hi = vec2(0.8, 0.78);
@@ -312,6 +339,9 @@ export function createBuildings(data) {
               float spandrel = step(f.y, 0.2) * inWall;
               diffuseColor.rgb = mix(diffuseColor.rgb * 0.82, glass, win);
               diffuseColor.rgb *= 1.0 - 0.12 * spandrel * lod;
+              // thin mullions between panes
+              float mul2 = (1.0 - smoothstep(0.0, aa.x * 1.5 + 0.01, min(f.x, 1.0 - f.x))) * inWall * lod;
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, mul2 * 0.6);
             } else {
               if (style == 1.0 || style == 6.0 || style == 3.0) {
                 // light stone surround + sill
@@ -329,10 +359,21 @@ export function createBuildings(data) {
               // brick courses: faint horizontal banding up close
               if (style == 1.0 || style == 6.0) diffuseColor.rgb *= 0.965 + 0.035 * step(0.5, fract(vFuv.y / 0.6)) * lod;
             }
-            float litChance = style == 2.0 ? 0.55 : style == 4.0 ? 0.0 : 0.38;
-            float lit = step(1.0 - litChance, bHash(id * 1.37 + floor(vWPos.xz * 0.031) + 3.1));
-            vec3 warm = mix(vec3(1.0, 0.82, 0.52), vec3(0.75, 0.88, 1.0), step(0.8, rnd));
-            gLit = warm * win * lit * uNight * (0.55 + 0.45 * rnd);
+            // glass mirrors the sky, more at grazing angles
+            float fres = pow(1.0 - max(dot(nW, vW), 0.0), 4.0);
+            float mirror = style == 2.0 ? 0.16 + 0.7 * fres : 0.06 + 0.45 * fres;
+            if (style != 4.0) gLit = skyReflect(nW, vW) * mirror * win * (1.0 - 0.7 * uNight);
+            // lit rooms after dark: warm / neutral / cool tones, ceiling-lit gradient, the odd flickering TV
+            float litChance = style == 2.0 ? 0.4 : style == 4.0 ? 0.0 : 0.3;
+            float r2 = bHash(id * 1.37 + floor(vWPos.xz * 0.031) + 3.1);
+            float lit = step(1.0 - litChance, r2);
+            float tone = bHash(id * 2.71 + 9.3);
+            vec3 room = tone < 0.5 ? vec3(1.0, 0.66, 0.34) : tone < 0.82 ? vec3(1.0, 0.84, 0.6) : vec3(0.7, 0.82, 1.0);
+            float grad = 0.55 + 0.6 * smoothstep(lo.y, hi.y, f.y);
+            float tv = step(0.93, tone) * (0.6 + 0.4 * sin(uTime * 9.0 + rnd * 40.0) * sin(uTime * 3.3 + r2 * 20.0));
+            room = mix(room, vec3(0.45, 0.6, 1.0) * (0.7 + tv), step(0.93, tone));
+            float blinds = mix(1.0, 0.75 + 0.25 * step(0.5, fract(f.y * 14.0)), step(0.7, fract(r2 * 7.3)) * lod);
+            gLit += room * win * lit * uNight * grad * blinds * (0.45 + 0.75 * rnd);
           }
         }`
       )
@@ -341,6 +382,8 @@ export function createBuildings(data) {
         `#include <emissivemap_fragment>
         totalEmissiveRadiance += gLit;`
       );
+    // street lamps light the lower few metres of facades (wall uv.y is height above the building's ground)
+    injectNightLight(shader, 'vWPos + normalize(vWNrm) * 1.5', 'vWall.x > 0.0 ? 1.0 - smoothstep(0.5, 7.0, vFuv.y) : 0.0');
   };
 
   const chunks = new Map();
