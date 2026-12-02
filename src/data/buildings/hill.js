@@ -301,11 +301,17 @@ export default {
     roof: { type: 'hip', mat: 'shingle', color: '#55595c', pitch: 30, overhang: 0.45 },
     note: 'ref: sat only (grey hip/gable roofs with a turret-like hip, flat-roofed rear wing). Walls assumed brick with white trim.',
   },
+  // Colonial Revival: red brick, white trim, white two-storey columned porch on the east (street)
+  // front, gabled dormers with round-headed windows, tall chimney; grey slopes round flat tops.
   'Phi Delta Theta': {
     style: 'greek',
-    wall: '#8a4a3b', trim: '#efece4', floorH: 3.3,
-    roof: { type: 'hip', mat: 'shingle', color: '#4f4f50', pitch: 28, overhang: 0.5 },
-    note: 'no refs captured yet: generic brick fraternity house.',
+    wall: '#8a4a3b', trim: '#efece4', floorH: 3.3, shutters: 1, accent: '#1f2a2a',
+    roof: { type: 'mansard', mat: 'shingle', color: '#5d6063', pitch: 32, rise: 2.4, overhang: 0.4 },
+    features: [
+      { type: 'portico', side: 'E', t: 0.5, w: 9, d: 3, h: 6.2, columns: 4, color: '#f4f2ec', pediment: true },
+      { type: 'chimney', at: [213, 112], w: 1.4, d: 1.0, h: 3 },
+    ],
+    note: 'ref: sv N (over a retaining wall: brick, white columns, round-headed dormer, chimney), sat (grey slopes round white flat tops).',
   },
   // ---------------------------------------------------------------------------------------------
   // Colonial Revival: one tall storey of red brick over a basement, white-framed grouped sashes on
