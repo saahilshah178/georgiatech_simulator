@@ -1,14 +1,14 @@
 import { bus } from '../../core/events.js';
 import { input } from '../../core/input.js';
 import { clamp, damp } from '../../core/math.js';
-import { VehicleMode, G, isRoadVehicle } from './vehicle.js';
+import { VehicleMode, G, isRoadVehicle, yawLimit } from './vehicle.js';
 
 /**
  * Physics shared by the scooter and the bike.
  *
  * Longitudinal: a = drive(v) - brake - Crr·g - k·v|v| - g·sin(grade)   (per unit mass)
- * Lateral: kinematic bicycle model, yaw rate = v·tan(steer)/wheelbase, with the steering angle
- * limited so lateral acceleration stays under the tyre grip (tighter at low speed, wider at speed).
+ * Lateral (arcade): yaw rate = share of yawLimit() — the kinematic bicycle model at walking pace,
+ * then a generous lateral-acceleration budget so a path corner can be made at cruising speed.
  * The rider leans into turns by atan(a_lat / g).
  *
  * Subclasses set `this.P` (tuning) and implement drive(), energy(), animate().
@@ -18,9 +18,11 @@ export class TwoWheelerMode extends VehicleMode {
     super(player, world);
     this.P = {
       wheelbase: 1,
-      steerMax: 0.5, // rad at walking pace
-      aLat: 6, // lateral grip limit (m/s²)
-      steerRate: 8,
+      steerMax: 0.6, // rad: bar angle at walking pace (sets the tightest circle)
+      aLat: 16, // lateral acceleration the steering may ask for once rolling (m/s², arcade)
+      minYaw: 0.9, // rad/s always available at full lock, however fast
+      slew: 9, // full locks per second toward lock / back to centre
+      slewBack: 12,
       crr: 0.01, // rolling resistance coefficient
       drag: 0.003, // ½ρCdA/m (1/m)
       brake: 6,
@@ -68,10 +70,7 @@ export class TwoWheelerMode extends VehicleMode {
     return 1;
   }
 
-  /** Lateral grip multiplier and handlebar wobble hooks (scooter overrides). */
-  gripFactor() {
-    return 1;
-  }
+  /** Handlebar wobble hook (rad of extra bar angle; the scooter overrides). */
   wobble() {
     return 0;
   }
@@ -137,15 +136,16 @@ export class TwoWheelerMode extends VehicleMode {
     }
     this.v = v;
 
-    // steering (bicycle model)
-    const lim = P.aLat * this.gripFactor(vs);
-    const dMax = Math.min(P.steerMax, Math.atan((P.wheelbase * lim) / Math.max(v * v, 0.01)));
-    this.steer = damp(this.steer, steerIn * dMax, P.steerRate, dt);
+    // steering: the keys ask for a share of the yaw rate available at this speed (bicycle model at
+    // walking pace, an arcade lean budget once rolling); wobble / knocks shake the bars on top
+    const amt = this.slewSteer(steerIn, dt, P.slew, P.slewBack);
+    const yMax = yawLimit(vs, P.wheelbase, P.steerMax, P.aLat, P.minYaw);
+    this.steer = amt * Math.min(P.steerMax, Math.atan((yMax * P.wheelbase) / Math.max(vs, 0.01)));
     let yawRate;
     // running someone over shakes the bars for a moment
     this.jolt = Math.max(0, this.jolt - dt * 1.6);
     const knock = this.jolt * 0.07 * Math.sin(this.world.time.elapsed * 19);
-    if (p.onGround) yawRate = (v * Math.tan(this.steer + this.wobble(vs) + knock)) / P.wheelbase;
+    if (p.onGround) yawRate = amt * yMax * Math.sign(v) + (v * Math.tan(this.wobble(vs) + knock)) / P.wheelbase;
     else yawRate = steerIn * P.airYaw;
     p.heading -= yawRate * dt;
     this.aLat = p.onGround ? v * yawRate : this.aLat * 0.9;

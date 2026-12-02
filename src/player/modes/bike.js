@@ -25,9 +25,11 @@ export class BikeMode extends TwoWheelerMode {
     this.bodyHalfLength = 0.85;
     Object.assign(this.P, {
       wheelbase: 1.04,
-      steerMax: 0.55,
-      aLat: 6.5,
-      steerRate: 7,
+      steerMax: 0.6,
+      aLat: 17,
+      minYaw: 0.9,
+      slew: 8,
+      slewBack: 11,
       crr: 0.006,
       drag: 0.0025, // CdA ≈ 0.36 m², 85 kg
       brake: 5.5,

@@ -21,6 +21,7 @@ export class VehicleMode extends Mode {
     this.model = null;
     this.v = 0; // signed speed along the heading (m/s)
     this.steer = 0; // road-wheel angle (rad), positive = right
+    this.steerAmt = 0; // the rider's hands: -1..1 of the available lock, slewed from the keys
     this.slope = 0; // smoothed grade along the heading, + = uphill
     this.pop = 1;
     this.crashed = false; // set before knockdown so exit() leaves the vehicle lying down
@@ -77,6 +78,7 @@ export class VehicleMode extends Mode {
     this.crashed = false;
     this.jolt = 0;
     this.steer = 0;
+    this.steerAmt = 0;
     this.slope = 0;
     // keep whatever momentum the player had along the heading
     this.v = clamp(p.vel.x * Math.sin(p.heading) + p.vel.z * Math.cos(p.heading), -2, this.topSpeed);
@@ -149,6 +151,19 @@ export class VehicleMode extends Mode {
     return clamp((a - b) / (2 * half), -0.45, 0.45);
   }
 
+  /**
+   * Arcade steering input: the keys move the hands toward full lock at a constant rate (no
+   * exponential lag), and back to centre / across to the other side faster still. `up` and `back`
+   * are in "full locks per second".
+   */
+  slewSteer(target, dt, up, back) {
+    const s = this.steerAmt;
+    const rate = target === 0 || target * s < 0 || Math.abs(target) < Math.abs(s) ? back : up;
+    const d = rate * dt;
+    this.steerAmt = Math.abs(target - s) <= d ? target : s + Math.sign(target - s) * d;
+    return this.steerAmt;
+  }
+
   /** H: horn / bell — scares NPCs out of the way. */
   updateHorn() {
     if (!input.pressed('KeyH')) return;
@@ -186,4 +201,14 @@ export class VehicleMode extends Mode {
   }
 }
 
-export const isRoadVehicle = (kind) => kind === 'car' || kind === 'bus' || kind === 'police' || kind === 'truck';
+/**
+ * Most yaw rate (rad/s) the steering may ask for at speed vs (m/s): the kinematic full lock at low
+ * speed, then an arcade lateral-acceleration budget aLat, but never below minYaw so a fast ride can
+ * still make a street corner.
+ */
+export function yawLimit(vs, wheelbase, lock, aLat, minYaw) {
+  const kin = (vs * Math.tan(lock)) / wheelbase;
+  return Math.min(kin, Math.max(aLat / Math.max(vs, 0.1), minYaw));
+}
+
+export const isRoadVehicle =(kind) => kind === 'car' || kind === 'bus' || kind === 'police' || kind === 'truck';

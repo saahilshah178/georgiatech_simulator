@@ -27,9 +27,12 @@ export class ScooterMode extends TwoWheelerMode {
     this.bodyHalfLength = 0.55;
     Object.assign(this.P, {
       wheelbase: 0.86,
-      steerMax: 0.5,
-      aLat: 8,
-      steerRate: 10,
+      steerMax: 0.6,
+      aLat: 17,
+      minYaw: 1.0,
+      slew: 9,
+      slewBack: 12,
+      lowSide: 12.5, // m/s² of cornering that washes the wheels out above wobble speed
       crr: 0.018,
       drag: 0.0032, // standing rider: CdA ≈ 0.55 m², 90 kg
       brake: 6.5,
@@ -97,11 +100,6 @@ export class ScooterMode extends TwoWheelerMode {
     return Math.max(0, a);
   }
 
-  gripFactor(vs) {
-    // above wobble speed the rider can (and will) ask for more than the tyres give
-    return vs > WOBBLE_SPEED ? 1.35 : 1;
-  }
-
   wobble(vs) {
     if (vs < WOBBLE_SPEED) return 0;
     const t = this.world.time.elapsed;
@@ -110,9 +108,10 @@ export class ScooterMode extends TwoWheelerMode {
 
   checkLoss(dt, vs) {
     const p = this.player;
-    if (vs > WOBBLE_SPEED - 0.5 && p.onGround && Math.abs(this.aLat) > this.P.aLat * 1.05) this.risk += dt;
+    // only a runaway downhill scooter thrown hard into a turn for a while loses it
+    if (vs > WOBBLE_SPEED - 0.5 && p.onGround && Math.abs(this.aLat) > this.P.lowSide) this.risk += dt;
     else this.risk = Math.max(0, this.risk - dt * 2);
-    if (this.risk < 0.35) return false;
+    if (this.risk < 0.45) return false;
     // low-side: the wheels wash out and the rider slides out of the turn
     const out = this.aLat > 0 ? 1 : -1;
     const rx = -Math.cos(p.heading);

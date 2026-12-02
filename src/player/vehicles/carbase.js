@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bus } from '../../core/events.js';
 import { input } from '../../core/input.js';
 import { clamp, damp } from '../../core/math.js';
-import { VehicleMode, G, isRoadVehicle } from './vehicle.js';
+import { VehicleMode, G, isRoadVehicle, yawLimit } from './vehicle.js';
 import { isSolidForCars, resolveThin } from './street.js';
 
 const GEARS = [0, 9, 18, 28, 52];
@@ -11,24 +11,34 @@ const _thin = { hit: false, nx: 0, nz: 0, circle: null, smashed: null };
 
 /**
  * Car tuning. accel / boostAccel: peak engine thrust (m/s²); vTop / vBoost: where the torque curve
- * runs out (the real top speed settles a little lower against drag); grip: lateral grip (m/s²).
+ * runs out (the real top speed settles a little lower against drag); grip: tyre grip that scrubs
+ * sideways sliding (m/s²).
+ * Steering (arcade, see update()): lock = full road-wheel angle (rad, sets the low-speed turning
+ * circle); aLat = lateral acceleration the steering may ask for at speed (m/s², well above real
+ * tyres so a fast car still turns into a campus street); minYaw = yaw rate (rad/s) always available
+ * at full lock however fast; slew / slewBack = full locks per second the hands move toward lock /
+ * back to centre. dyn = body circle offsets for moving obstacles (default: axles + centre).
  */
+const ARCADE = { lock: 0.7, aLat: 20, minYaw: 0.72, slew: 7, slewBack: 11, revAccel: 5.5 };
 export const CAR_SPECS = {
   // 1930 Model A, hot-rodded for the game: ~36 m/s, overdrive ~46 m/s
-  wreck: { wheelbase: 2.63, track: 1.44, axle: 1.25, axleR: 0.95, radius: 0.85, height: 1.7, drag: 0.00087, accel: 7, vTop: 42.5, boostAccel: 9.5, vBoost: 58, brake: 11, reverse: 7, grip: 10, runOverKeep: 0.95, mass: 1100 },
-  sedan: { wheelbase: 2.8, track: 1.55, axle: 1.45, axleR: 0.92, radius: 0.92, height: 1.45, drag: 0.0007, accel: 6.8, vTop: 42, boostAccel: 9, vBoost: 56, brake: 12, reverse: 8, grip: 10.5, runOverKeep: 0.96, mass: 1400 },
-  suv: { wheelbase: 2.9, track: 1.65, axle: 1.5, axleR: 0.98, radius: 0.98, height: 1.8, drag: 0.0008, accel: 6.2, vTop: 39, boostAccel: 8.2, vBoost: 51, brake: 11, reverse: 7, grip: 9, runOverKeep: 0.97, mass: 2000 },
-  pickup: { wheelbase: 3.5, track: 1.7, axle: 1.8, axleR: 1.0, radius: 1.0, height: 1.9, drag: 0.0009, accel: 5.8, vTop: 37, boostAccel: 7.8, vBoost: 48, brake: 10, reverse: 7, grip: 8.5, runOverKeep: 0.97, mass: 2300 },
-  van: { wheelbase: 3.3, track: 1.7, axle: 1.65, axleR: 1.0, radius: 1.0, height: 2.15, drag: 0.001, accel: 5.4, vTop: 35, boostAccel: 7.2, vBoost: 45, brake: 10, reverse: 6, grip: 8, runOverKeep: 0.97, mass: 2400 },
-  police: { wheelbase: 2.9, track: 1.6, axle: 1.45, axleR: 0.95, radius: 0.95, height: 1.5, drag: 0.0007, accel: 7.6, vTop: 46, boostAccel: 10, vBoost: 60, brake: 13, reverse: 8, grip: 11.5, runOverKeep: 0.96, mass: 1800 },
+  wreck: { ...ARCADE, wheelbase: 2.63, track: 1.44, axle: 1.25, axleR: 0.95, radius: 0.85, height: 1.7, drag: 0.00087, accel: 7, vTop: 42.5, boostAccel: 9.5, vBoost: 58, brake: 11, reverse: 7, grip: 10, runOverKeep: 0.95, mass: 1100, aLat: 19 },
+  sedan: { ...ARCADE, wheelbase: 2.8, track: 1.55, axle: 1.45, axleR: 0.92, radius: 0.92, height: 1.45, drag: 0.0007, accel: 6.8, vTop: 42, boostAccel: 9, vBoost: 56, brake: 12, reverse: 8, grip: 10.5, runOverKeep: 0.96, mass: 1400 },
+  suv: { ...ARCADE, wheelbase: 2.9, track: 1.65, axle: 1.5, axleR: 0.98, radius: 0.98, height: 1.8, drag: 0.0008, accel: 6.2, vTop: 39, boostAccel: 8.2, vBoost: 51, brake: 11, reverse: 7, grip: 9, runOverKeep: 0.97, mass: 2000, aLat: 18, minYaw: 0.68 },
+  pickup: { ...ARCADE, wheelbase: 3.5, track: 1.7, axle: 1.8, axleR: 1.0, radius: 1.0, height: 1.9, drag: 0.0009, accel: 5.8, vTop: 37, boostAccel: 7.8, vBoost: 48, brake: 10, reverse: 7, grip: 8.5, runOverKeep: 0.97, mass: 2300, aLat: 17, minYaw: 0.65, lock: 0.72 },
+  van: { ...ARCADE, wheelbase: 3.3, track: 1.7, axle: 1.65, axleR: 1.0, radius: 1.0, height: 2.15, drag: 0.001, accel: 5.4, vTop: 35, boostAccel: 7.2, vBoost: 45, brake: 10, reverse: 6, grip: 8, runOverKeep: 0.97, mass: 2400, aLat: 16, minYaw: 0.65 },
+  police: { ...ARCADE, wheelbase: 2.9, track: 1.6, axle: 1.45, axleR: 0.95, radius: 0.95, height: 1.5, drag: 0.0007, accel: 7.6, vTop: 46, boostAccel: 10, vBoost: 60, brake: 13, reverse: 8, grip: 11.5, runOverKeep: 0.96, mass: 1800, aLat: 22, minYaw: 0.78 },
+  // a 12 m Stinger: slow, heavy, a wide but usable turning circle, slower hands on a big wheel
+  bus: { wheelbase: 7.4, track: 2.3, axle: 4.3, axleR: 1.3, radius: 1.35, height: 3.2, drag: 0.0012, accel: 2.8, vTop: 21, boostAccel: 3.4, vBoost: 24, brake: 7.5, reverse: 5, revAccel: 2.6, grip: 9, runOverKeep: 0.99, mass: 12000, lock: 0.72, aLat: 8.5, minYaw: 0.32, slew: 3.2, slewBack: 5, dyn: [-4.3, -2.15, 0, 2.15, 4.3] },
 };
 CAR_SPECS.truck = CAR_SPECS.pickup;
 CAR_SPECS.cruiser = CAR_SPECS.police;
 
 /**
  * Four-wheeled driving shared by the Wreck and any car the player takes.
- * Bicycle-model car: kinematic yaw from the front wheels, lateral grip that removes sideways
- * velocity up to the tyres' friction limit (so it can slide), handbrake drops rear grip for drifts.
+ * Arcade bicycle-model car: the keys set a yaw rate (kinematic at low speed, a generous lateral-g
+ * budget at speed), lateral grip removes sideways velocity so the car follows its nose, and the
+ * handbrake drops grip for drifts.
  * A centre circle (integrate) plus two axle circles collide with the world so the long body bounces
  * off walls; thin street furniture gives way with a jolt; pedestrians go over the bonnet.
  * Subclasses provide the model and animate(dt, throttle, handbrake, stalled, overdrive).
@@ -61,7 +71,7 @@ export class CarBase extends VehicleMode {
     this.radius = spec.radius;
     this.bodyHalfWidth = spec.track * 0.5 + 0.15;
     this.bodyHalfLength = spec.wheelbase * 0.5 + 0.7;
-    this.dynOffsets = [-spec.axle, 0, spec.axle];
+    this.dynOffsets = spec.dyn || [-spec.axle, 0, spec.axle];
     this.runOverKeep = spec.runOverKeep;
   }
 
@@ -126,7 +136,7 @@ export class CarBase extends VehicleMode {
         if (vf > 0.5) {
           a -= S.brake * brake;
           braking = true;
-        } else if (!stalled && vf > -S.reverse) a -= 4 * brake;
+        } else if (!stalled && vf > -S.reverse) a -= S.revAccel * brake;
       }
       if (handbrake && Math.abs(vf) > 0.3) {
         a -= 4 * Math.sign(vf);
@@ -144,16 +154,18 @@ export class CarBase extends VehicleMode {
     }
     const vs = Math.abs(vf);
 
-    // steering: lock shrinks with speed so the car stays under its grip limit
-    const lim = (this.offroad ? S.grip * 0.7 : S.grip) * (handbrake ? 1.7 : 1);
-    const dMax = Math.min(0.62, Math.atan((L * lim) / Math.max(vf * vf, 0.01)));
-    // quicker hands at low speed, smoother at high speed (no twitching at 40+ m/s)
-    this.steer = damp(this.steer, steerIn * dMax, vs > 25 ? 4.5 : 6.5, dt);
+    // steering: the keys ask for a share of the yaw rate available at this speed (full lock when
+    // slow, an arcade lateral-g budget when fast); the car follows within a few hundredths of a
+    // second, so it goes where it is pointed. Hands are a touch calmer at motorway speeds.
+    const amt = this.slewSteer(steerIn, dt, S.slew * (vs > 25 ? 0.75 : 1), S.slewBack);
+    const lim = (this.offroad ? S.aLat * 0.8 : S.aLat) * (handbrake ? 1.4 : 1);
+    const yMax = yawLimit(vs, L, S.lock, lim, S.minYaw);
+    this.steer = amt * Math.min(S.lock, Math.atan((yMax * L) / Math.max(vs, 0.01)));
     if (p.onGround) {
-      let target = (vf * Math.tan(this.steer)) / L;
+      let target = amt * yMax * Math.sign(vf);
       if (handbrake && vs > 4) target *= 1.35; // the tail steps out
-      this.yawRate = damp(this.yawRate, target, handbrake ? 3.5 : 9, dt);
-      this.grip = damp(this.grip, handbrake ? 0.3 : this.offroad ? 0.75 : 1, handbrake ? 10 : 3.5, dt);
+      this.yawRate = damp(this.yawRate, target, handbrake ? 4 : 20, dt);
+      this.grip = damp(this.grip, handbrake ? 0.3 : this.offroad ? 0.8 : 1, handbrake ? 10 : 3.5, dt);
     } else this.yawRate *= Math.exp(-dt);
     h -= this.yawRate * dt;
     p.heading = h;
@@ -168,7 +180,9 @@ export class CarBase extends VehicleMode {
       rz = Math.sin(h);
       vf = wx * fx + wz * fz;
       vl = wx * rx + wz * rz;
-      const remove = Math.min(Math.abs(vl) * (1 - Math.exp(-14 * this.grip * dt)), S.grip * 1.1 * this.grip * dt + 0.02);
+      // enough grip for anything the steering asks for, so only the handbrake makes it slide
+      const cap = Math.max(S.grip, lim * 1.25, vs * S.minYaw * 1.25) * this.grip;
+      const remove = Math.min(Math.abs(vl) * (1 - Math.exp(-20 * this.grip * dt)), cap * dt + 0.02);
       vl -= Math.sign(vl) * remove;
       p.vel.x = fx * vf + rx * vl;
       p.vel.z = fz * vf + rz * vl;
