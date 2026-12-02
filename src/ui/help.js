@@ -1,4 +1,5 @@
 // Quick controls card (H on foot / F1 / ?). Doesn't pause; fades after a few seconds.
+import { icon, modeIcon } from './icons.js';
 import { GENERAL_CONTROLS, MODE_HELP } from './menu.js';
 
 export class HelpOverlay {
@@ -22,10 +23,11 @@ export class HelpOverlay {
     const m = this.world.player.mode;
     const ride = MODE_HELP[m?.name] || [];
     this.el.innerHTML = `
-      <h4>Controls</h4>
+      <div class="hc-head">${icon('keyboard')}<h4>Controls</h4><span class="hc-close"><kbd>H</kbd> close</span></div>
       <div class="grid">${GENERAL_CONTROLS.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div>
-      ${ride.length ? `<h4>${m.icon} ${m.label}</h4><div class="ridehelp">${ride.join(' · ')}</div>` : ''}
-      <div class="foot">Press <kbd>H</kbd> / <kbd>F1</kbd> to close · <kbd>Esc</kbd> for the full menu</div>`;
+      ${ride.length ? `<div class="ridehelp"><div class="rh-t">${modeIcon(m)}<b>${m.label}</b></div><ul>${ride.map((l) => `<li>${l}</li>`).join('')}</ul></div>` : ''}
+      <div class="foot"><kbd>Esc</kbd> full menu with settings</div>
+      <i class="life"></i>`;
     this.el.classList.remove('hidden');
     this._t = 10;
   }
