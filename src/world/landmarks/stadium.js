@@ -1,13 +1,16 @@
 import { addSolid, addText } from './kit.js';
 
 // Bobby Dodd Stadium at Historic Grant Field. OSM already extrudes the grandstands as plain
-// 18 m blocks around the sunken field; this dresses them: a bowl of seat rows climbing each
-// stand wall, gold-and-white seating terraces on top (tall upper decks on the north and east),
-// "GEORGIA TECH" header walls, a press box, light towers, a video board and goal posts.
+// 18 m blocks around the sunken field; this dresses them: a bowl of silver aluminium seat rows
+// climbing each stand wall, gold-seated upper decks on top (tall on the north and east, as in
+// photos), navy fascias, "GEORGIA TECH" header walls, the west press box, light banks on masts
+// along the stand rims, the video board over the south end zone and goal posts.
 // The corners stay open so the field can be entered.
 
 const GOLD = '#B3A369';
-const WHITE = '#e9e6dc';
+const GOLD_DARK = '#9d8f58';
+const SILVER = '#c7cacd';
+const SILVER_DARK = '#a9adb2';
 const NAVY = '#003057';
 
 export function buildStadium(ctx) {
@@ -74,8 +77,7 @@ export function buildStadium(ctx) {
         for (let k = 0; k < nSec; k++) {
           const u = -half + (k + 0.5) * secLen;
           const [px, pz] = s.at(d, u);
-          const col = (k + (r > n * 0.55 ? 1 : 0)) % 2 ? GOLD : WHITE;
-          S.boxUp(px, baseY, pz, secLen - 0.9, y - baseY, depth, col, yaw);
+          S.boxUp(px, baseY, pz, secLen - 0.9, y - baseY, depth, r % 2 ? GOLD : GOLD_DARK, yaw);
         }
       }
       return y0 + n * depth * slope;
@@ -93,8 +95,7 @@ export function buildStadium(ctx) {
       const y = fy + 0.3 + (r + 1) * (rise / nRows);
       for (let k = 0; k < nSec; k++) {
         const [px, pz] = s.at((d0 + d1) / 2 + 0.2, -s.half + (k + 0.5) * secLen);
-        const col = (k + (r > nRows * 0.45 ? 1 : 0)) % 2 ? GOLD : WHITE;
-        S.boxUp(px, fy - 0.5, pz, secLen - 0.9, y - fy + 0.5, d1 - d0 + 0.4, col, yaw);
+        S.boxUp(px, fy - 0.5, pz, secLen - 0.9, y - fy + 0.5, d1 - d0 + 0.4, r % 2 ? SILVER : SILVER_DARK, yaw);
       }
     }
     for (let k = 0; k < 3; k++) {
@@ -136,6 +137,23 @@ export function buildStadium(ctx) {
       G.boxUp(gx, upTop + 3.0, gz, uHalf * 1.35, 2.6, 0.1, '#9fb9d0', yaw);
       addSolid(collision, s.ring(backD - 1, backD + 4, -uHalf * 0.7, uHalf * 0.7), upTop + 0.2, upTop + 7.2, 'Bobby Dodd Stadium press box');
     }
+    // light banks on masts along the back rim, facing the field
+    if (!s.board) {
+      for (const u of [-uHalf * 0.55, uHalf * 0.55]) {
+        const [lx, lz] = s.at(backD + (s.press ? 5 : 0.8), u);
+        const by = upTop + (s.press ? 7.2 : s.header ? 6.2 : 0);
+        S.cyl(lx, by, lz, 0.35, 12, '#8d949b', 'cyl6');
+        S.boxUp(lx, by + 12, lz, 8, 4, 0.7, '#3b4148', yaw);
+        const [gx, gz] = s.at(backD + (s.press ? 5 : 0.8) - 0.4, u);
+        G.boxUp(gx, by + 12.3, gz, 7.4, 3.4, 0.1, '#fff6dc', yaw);
+        collision.addCircle(lx, lz, 0.35, by + 16, 'pole');
+      }
+    }
+    // navy wall around the field
+    {
+      const [wx, wz] = s.at(1.3, 0);
+      S.boxUp(wx, fy - 0.2, wz, s.half * 2 - 6, 1.5, 0.35, NAVY, yaw);
+    }
     if (s.board) {
       // video board behind the south end zone, on two legs, facing the field
       const [bx, bz] = s.at(backD + 4, 0);
@@ -151,21 +169,6 @@ export function buildStadium(ctx) {
       addText(G, 'TECH', tx, by + 15.2, tz, -s.oz, s.ox, 4.2, '#EAAA00', 0.2);
       addSolid(collision, s.ring(backD + 3.2, backD + 4.8, -15, 15), by + 12, by + 25, 'Bobby Dodd Stadium video board');
     }
-  }
-
-  // light towers on the four corners
-  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const x = cx + sx * ((fx1 - fx0) / 2 + 30);
-    const z = cz + sz * ((fz1 - fz0) / 2 + 12);
-    const by = collision.groundAt(x, z, Infinity);
-    const h = Math.max(30, fy + 62 - by);
-    S.cyl(x, by, z, 0.6, h, '#8d949b', 'cyl6');
-    const yaw = Math.atan2(cx - x, cz - z);
-    S.boxUp(x, by + h, z, 7.5, 4.5, 0.8, '#3b4148', yaw);
-    // lamp bank faces the field
-    const fx = x + Math.sin(yaw) * 0.45, fz = z + Math.cos(yaw) * 0.45;
-    G.boxUp(fx, by + h + 0.4, fz, 7, 3.7, 0.1, '#fff6dc', yaw);
-    collision.addCircle(x, z, 0.6, by + h, 'pole');
   }
 
   // goal posts at both end lines

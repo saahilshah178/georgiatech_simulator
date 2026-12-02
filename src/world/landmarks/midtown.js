@@ -148,6 +148,7 @@ function techSquareSign(ctx) {
     }
   }
   if (!best || bd > 25) best = [694, -133];
+  glassProws(ctx, best);
   // on the south-east corner (Tech Square side), facing the intersection
   const [x, z] = freeSpot(world, best[0] + 14, best[1] + 12);
   const g = terrain.heightAt(x, z);
@@ -165,6 +166,47 @@ function techSquareSign(ctx) {
     addText(site.glow, 'TECH SQUARE', x + nx * s * 0.36, g + 1.25, z + nz * s * 0.36, s * nz, -s * nx, size, '#EAAA00', 0.08);
   }
   world.collision.addCircle(x, z, 1.2, g + 3.3, 'sign');
+}
+
+/**
+ * Tech Square's signature: tall curved-glass "prows" on the brick buildings' corners at 5th & Spring
+ * (photos), each rising a few metres past the roof with a raked top.
+ */
+function glassProws(ctx, [ix, iz]) {
+  const site = ctx.site('tech-square-prows', { shadow: false });
+  const S = site.solid, G = site.glow;
+  for (const name of ['Scheller College of Business', 'Georgia Tech Hotel & Conference Center']) {
+    const [b] = ctx.buildings(name);
+    if (!b) continue;
+    // the footprint corner nearest the intersection
+    let cx = b.x, cz = b.z, bd = Infinity;
+    for (let i = 0; i < b.ring.length; i += 2) {
+      const d = Math.hypot(b.ring[i] - ix, b.ring[i + 1] - iz);
+      if (d < bd) {
+        bd = d;
+        cx = b.ring[i];
+        cz = b.ring[i + 1];
+      }
+    }
+    if (bd > 60) continue;
+    // pull the prow inside the corner a little and face it at the intersection
+    const dx = ix - cx, dz = iz - cz, dl = Math.hypot(dx, dz) || 1;
+    const x = cx - (dx / dl) * 3.5, z = cz - (dz / dl) * 3.5;
+    const yaw = Math.atan2(dx, dz);
+    const y0 = b.base, top = b.top + 7;
+    const W = 11, D = 7;
+    for (let k = 0; k < 3; k++) {
+      // three stacked glass slabs, each narrower: a cheap curve
+      const w = W - k * 2.6, d = D - k * 1.2, h = top - y0 - k * 2.2;
+      S.boxUp(x + (dx / dl) * k * 0.9, y0, z + (dz / dl) * k * 0.9, w, h, d, k ? '#9cc4cd' : '#86adb9', yaw);
+    }
+    for (let y = y0 + 4; y < top - 3; y += 3.6) S.box(x + (dx / dl) * 2.0, y, z + (dz / dl) * 2.0, W - 4.6, 0.18, D - 1.4, '#eef2f2', yaw);
+    // raked white blade on top
+    S.box(x, top + 1.2, z, W + 0.6, 0.4, D + 0.6, '#f1f2f0', yaw, -0.32);
+    // lit glass edge at night
+    G.box(x + (dx / dl) * (D / 2 + 0.05), top - 1.5, z + (dz / dl) * (D / 2 + 0.05), W - 1, 0.3, 0.1, '#eaf6ff', yaw);
+    addSolid(ctx.collision, rectRing(x, z, W / 2, D / 2, yaw), -Infinity, top + 1, `${name} glass prow`, y0);
+  }
 }
 
 function scheller(ctx) {
@@ -218,25 +260,29 @@ function bankOfAmerica(ctx) {
   const G = site.glow, S = site.solid;
   const GOLD = '#d9ad48';
   const x = b.x, z = b.z;
-  const half = Math.min(b.maxX - b.minX, b.maxZ - b.minZ) / 2 + 0.6;
+  // the tower is a square set at 45 degrees (a diamond in plan), so the crown is too
+  const half = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2 / Math.SQRT2 + 0.4;
+  const c = Math.SQRT1_2;
+  const px = (u, w) => x + (u - w) * c, pz = (u, w) => z + (u + w) * c;
   const y0 = b.top;
   const rh = b.roofHeight || 27;
   const apex = y0 + rh;
-  // open lattice over the pyramid: horizontal rings + ribs converging on the apex
+  // open gold lattice over the pyramid: horizontal rings + ribs converging on the apex
   const levels = 9;
   for (let i = 0; i < levels; i++) {
     const t = i / levels;
     const h = half * (1 - t) + 0.3;
     const y = y0 + rh * t;
-    for (const [sx, sz, lx, lz] of [[0, -1, h * 2, 0.35], [0, 1, h * 2, 0.35], [-1, 0, 0.35, h * 2], [1, 0, 0.35, h * 2]]) {
-      G.box(x + sx * h, y, z + sz * h, lx, 0.35, lz, GOLD);
+    for (const [u, w] of [[0, -h], [0, h], [-h, 0], [h, 0]]) {
+      const along = u === 0; // ring side runs along u
+      G.box(px(u, w), y, pz(u, w), along ? h * 2 : 0.35, 0.35, along ? 0.35 : h * 2, GOLD, -Math.PI / 4);
     }
   }
   const ribs = 6;
   for (let k = 0; k <= ribs; k++) {
-    const u = -half + (2 * half * k) / ribs;
-    for (const [ax, az] of [[u, -half], [u, half], [-half, u], [half, u]]) {
-      G.beam(x + ax, y0, z + az, x + ax * 0.04, apex, z + az * 0.04, 0.35, GOLD);
+    const v = -half + (2 * half * k) / ribs;
+    for (const [u, w] of [[v, -half], [v, half], [-half, v], [half, v]]) {
+      G.beam(px(u, w), y0, pz(u, w), px(u * 0.04, w * 0.04), apex, pz(u * 0.04, w * 0.04), 0.35, GOLD);
     }
   }
   // obelisk spire on the apex
@@ -258,7 +304,14 @@ function biltmore(ctx) {
     const y = ctx.collision.groundAt(x, z, Infinity);
     const H = 24, r = 1.1;
     const pts = [0, 1, 2].map((k) => [x + Math.cos((k * 2 * Math.PI) / 3) * r, z + Math.sin((k * 2 * Math.PI) / 3) * r]);
-    for (const [px, pz] of pts) S.beam(px, y, pz, x + (px - x) * 0.25, y + H, z + (pz - z) * 0.25, 0.16, '#b4372f');
+    // legs taper toward the top, painted in red/white aviation bands (photos from 5th Street)
+    const bands = 8;
+    for (const [px, pz] of pts) {
+      for (let i = 0; i < bands; i++) {
+        const k0 = 1 - (i / bands) * 0.75, k1 = 1 - ((i + 1) / bands) * 0.75;
+        S.beam(x + (px - x) * k0, y + (H * i) / bands, z + (pz - z) * k0, x + (px - x) * k1, y + (H * (i + 1)) / bands, z + (pz - z) * k1, 0.16, i % 2 ? '#f2f0ea' : '#c8342b');
+      }
+    }
     for (let h = 2; h < H; h += 2.6) {
       const k1 = 1 - (h / H) * 0.75;
       for (let k = 0; k < 3; k++) {
