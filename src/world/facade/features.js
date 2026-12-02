@@ -103,7 +103,7 @@ export function buildFeatures(cb, b, f, ctx) {
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
 }
 
-const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel };
+const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis };
 
 // ---- classical portico: steps, a row of columns, entablature, optional pediment
 function portico(cb, b, f, ft, { yFloor }) {
@@ -543,6 +543,77 @@ function bay(cb, b, f, ft, { yFloor, H, table }) {
     const [mx, mz] = P(0, d * 0.32);
     cb.box(mx, yb - 0.3, mz, w * 0.72, 0.3, d * 0.64, trimC, stone, a.yaw);
     cb.box(mx - a.nx * d * 0.12, yb - 0.6, mz - a.nz * d * 0.12, w * 0.44, 0.3, d * 0.4, trimC, stone, a.yaw);
+  }
+}
+
+// ---- a stretch of wall with a different face: a curtain-wall bay in a brick front, a blank panel,
+// another window rhythm. Storeys line up with the wall it sits on.
+function patch(cb, b, f, ft, { yFloor, H, table }) {
+  const a = anchor(b, ft);
+  let w = ft.w ?? a.len;
+  const d = ft.d ?? 0.07;
+  const y = ft.y ?? 0;
+  const yb = y > 0 ? yFloor + y : Math.min(yFloor, b.groundMin) - 0.6;
+  const yt = yFloor + (ft.h !== undefined ? y + ft.h : H);
+  const style = ft.style && STYLES[ft.style] ? STYLES[ft.style] : null;
+  const tf = { ...FACADE_DEFAULTS, ...f, ...(style || {}), ...ft };
+  if (ft.h !== undefined || y > 0) tf.cornice = ft.cornice ?? 0;
+  const wallC = col(tf.wall);
+  const row = table.row(tf);
+  const x0 = a.x - a.tx * w / 2 + a.nx * d, z0 = a.z - a.tz * w / 2 + a.nz * d;
+  const x1 = a.x + a.tx * w / 2 + a.nx * d, z1 = a.z + a.tz * w / 2 + a.nz * d;
+  let len = w;
+  const nbay = len / tf.bay + 0.4;
+  if (Math.abs(nbay - Math.round(nbay)) < 0.02) len *= 1.01;
+  cb.g = y > 0 ? 0 : b.groundMin - yFloor;
+  const i0 = cb.vert(x0, yb, z0, a.nx, 0, a.nz, wallC, 0, yb - yFloor, KIND.FACADE, row, len, H);
+  const i1 = cb.vert(x1, yb, z1, a.nx, 0, a.nz, wallC, len, yb - yFloor, KIND.FACADE, row, len, H);
+  const i2 = cb.vert(x1, yt, z1, a.nx, 0, a.nz, wallC, len, yt - yFloor, KIND.FACADE, row, len, H);
+  const i3 = cb.vert(x0, yt, z0, a.nx, 0, a.nz, wallC, 0, yt - yFloor, KIND.FACADE, row, len, H);
+  cb.idx.push(i0, i1, i2, i0, i2, i3, i0, i2, i1, i0, i3, i2);
+  cb.g = 0;
+  if (d > 0.1) {
+    // it stands proud of the wall: close the ends and the top
+    const layer = materialIndex(tf.mat);
+    for (const sg of [-1, 1]) cb.box(a.x + a.tx * sg * (w / 2 - 0.02) + a.nx * d / 2, yb, a.z + a.tz * sg * (w / 2 - 0.02) + a.nz * d / 2, 0.04, yt - yb, d, wallC, layer, a.yaw);
+    cb.box(a.x + a.nx * d / 2, yt - 0.04, a.z + a.nz * d / 2, w, 0.04, d, col(tf.trim), materialIndex('plain'), a.yaw);
+  }
+}
+
+// ---- an open lattice of slats on beams: a roof trellis, a pergola, a solar canopy
+function trellis(cb, b, f, ft, { yFloor, yEave }) {
+  const ob = orientedBox(b.ring);
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const yaw = ft.yaw !== undefined ? ft.yaw * D2R : ob ? Math.atan2(ob.ax, ob.az) : 0;
+  const w = ft.w ?? 10, d = ft.d ?? 6;
+  const base = ft.on === 'ground' ? yFloor : yEave;
+  const y = base + (ft.y ?? 3);
+  const slat = ft.slat ?? 0.14, th = ft.th ?? 0.2;
+  const every = Math.max(ft.every ?? 0.8, w / 260);
+  const c = col(ft.color || '#d9d6cf');
+  const layer = materialIndex(ft.mat || 'plain');
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const L = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs];
+  // slats run across the depth, spaced along the width
+  const n = Math.max(2, Math.round(w / every) + 1);
+  for (let i = 0; i < n; i++) {
+    const [px, pz] = L((i / (n - 1) - 0.5) * w, 0);
+    cb.box(px, y, pz, slat, th, d, c, layer, yaw);
+  }
+  // two carrying beams under the slats, and posts down to the roof or the ground
+  const bc = col(ft.beam || ft.color || '#d9d6cf');
+  const inset = Math.min(d * 0.22, 1.2);
+  for (const sg of [-1, 1]) {
+    const [px, pz] = L(0, sg * (d / 2 - inset));
+    cb.box(px, y - th * 1.4, pz, w, th * 1.4, th, bc, layer, yaw);
+  }
+  const posts = ft.posts === true ? Math.max(2, Math.round(w / 6) + 1) : ft.posts || 0;
+  for (let i = 0; i < posts; i++) {
+    for (const sg of [-1, 1]) {
+      const [px, pz] = L(posts > 1 ? (i / (posts - 1) - 0.5) * (w - 0.6) : 0, sg * (d / 2 - inset));
+      const y0 = ft.on === 'ground' ? Math.min(base, b.groundMin) - 0.3 : base;
+      cb.box(px, y0, pz, ft.postW ?? 0.22, y - th * 1.4 - y0, ft.postW ?? 0.22, bc, layer, yaw);
+    }
   }
 }
 
