@@ -119,7 +119,7 @@ class Buses {
     const next = this._nextAfter(b);
     events.emit('bus:board', { route: b.route, stop: b.veh.atStop });
     events.emit('sfx', { name: 'beep', volume: 0.6 });
-    events.emit('toast', { text: `On the <b style="color:${b.route.color}">${b.route.name}</b> route · next stop <b>${next?.name ?? '—'}</b>`, icon: '🚌', time: 3.4 });
+    events.emit('toast', { text: `On the ${routeTag(b.route)} route · next stop <b>${next?.name ?? '—'}</b>`, icon: '🚌', time: 3.4 });
   }
 
   /** Get off now. keepPos: the player was moved away (fast travel) — leave them where they are. */
@@ -227,13 +227,12 @@ class Buses {
     if (spot) {
       spot.x = p.pos.x;
       spot.z = p.pos.z;
-      const c = b.route.color;
       const next = this._nextAfter(b);
       spot.label = stop
         ? `Get off at <b>${stop.name}</b>`
         : this.requested
-          ? `<b style="color:${c}">${b.route.name}</b> · stopping at <b>${next?.name ?? 'the next stop'}</b>`
-          : `Request stop · <b style="color:${c}">${b.route.name}</b> → <b>${next?.name ?? '—'}</b>`;
+          ? `${routeTag(b.route)} · stopping at <b>${next?.name ?? 'the next stop'}</b>`
+          : `Request stop · ${routeTag(b.route)} → <b>${next?.name ?? '—'}</b>`;
     }
   }
 
@@ -263,7 +262,7 @@ class Buses {
       stop.board = found;
       if (found && stop.spot) {
         const next = this._nextAfter(found);
-        stop.spot.label = `Board the <b style="color:${found.route.color}">${found.route.name}</b> bus → <b>${next?.name ?? ''}</b>`;
+        stop.spot.label = `Board the ${routeTag(found.route)} bus → <b>${next?.name ?? ''}</b>`;
         // hold it while the player is right there
         const v = found.veh;
         if (d < BOARD_R * BOARD_R && v.dwell + v.hold < MAX_HOLD) v.hold = Math.max(v.hold, 0.3);
@@ -274,10 +273,15 @@ class Buses {
     if (near && !near.board && this._hintT <= 0) {
       this._hintT = 0.5;
       const list = this.arrivals(near, 3);
-      const txt = list.map((a) => `<b style="color:${a.route.color}">${a.route.name}</b> ${fmtEta(a.eta)}`).join(' · ');
+      const txt = list.map((a) => `${routeTag(a.route)} ${fmtEta(a.eta)}`).join(' · ');
       events.emit('hint', { text: `🚏 <b>${near.name}</b> · ${txt || 'no buses'} · <kbd>B</kbd> TransLoc`, time: 0.7 });
     }
   }
+}
+
+/** A route name for hints and toasts: a dot in the route colour (some are too dark to read as text) + the name. */
+function routeTag(route) {
+  return `<span style="display:inline-block;width:.62em;height:.62em;border-radius:50%;background:${route.color};box-shadow:0 0 0 1.5px rgba(255,255,255,.7);margin-right:.4em"></span><b>${route.name}</b>`;
 }
 
 export function fmtEta(t) {
