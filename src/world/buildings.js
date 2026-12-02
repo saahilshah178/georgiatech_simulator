@@ -1,409 +1,218 @@
 import * as THREE from 'three';
-import { hash2, makeRng, pointInRing } from '../core/math.js';
-import { skyEnv } from './sky.js';
-import { injectNightLight } from './nightlights.js';
+import { makeRng, pointInRing } from '../core/math.js';
+import { createMaterialAtlas, materialIndex } from './facade/materials.js';
+import { patchFacadeShader } from './facade/shader.js';
+import { ChunkBuilder, KIND, offsetRing, signedArea, wallRuns } from './facade/mesh.js';
+import { FacadeTable, STYLES, resolveBuilding, sideFacade, sideOf } from './facade/spec.js';
+import { buildPitchedRoof, creaseSplits, roofProfile } from './facade/roofs.js';
+import { buildFeatures } from './facade/features.js';
+import { authoredFor } from './facade/authored.js';
 
-// Extrudes every OSM footprint into walls + roof, merged into a few big chunk meshes.
-// Facades are drawn procedurally in the fragment shader (window grid per wall, lit at night),
-// so 1,600 buildings cost a handful of draw calls and no textures.
+// Every building in the map, meshed into a few big chunks drawn with one material.
+//
+// For each footprint: resolve its look (facade/spec.js: an archetype guessed from the map data, or
+// the hand-authored spec for that building), then build walls whose windows, trim and materials are
+// drawn by the facade shader, a parapet or a pitched roof, roof-top plant, and any authored features
+// (porticos, towers, canopies...). 1,600 buildings come to a handful of draw calls.
 
 const CHUNK = 260;
-
-// facade styles (must match the shader)
-export const STYLE = { ROOF: 0, BRICK: 1, GLASS: 2, HOUSE: 3, DECK: 4, BLANK: 5, DORM: 6, STONE: 7 };
-
-const PALETTE = {
-  brick: ['#8a5444', '#925a48', '#7f4e40', '#98634f', '#86594a', '#8d5040'],
-  brickLight: ['#bfa48c', '#b59a82', '#c7ae96'],
-  glass: ['#7f97ab', '#8aa2b5', '#6f8a9f', '#93a8b8', '#7890a0'],
-  concrete: ['#b9b6ae', '#c4c0b7', '#aeaba3', '#cfcabf'],
-  house: ['#e6dccb', '#d9cdb8', '#c9d3d6', '#e3d2c0', '#b8c4b0', '#d6c7c7', '#ead9b9', '#c5b8a5', '#f0e8dc'],
-  stone: ['#d8d0c0', '#cfc7b6'],
-  roofFlat: ['#8d8c88', '#99978f', '#84837f', '#a19f97', '#7e7d7a'],
-  roofHouse: ['#5a5350', '#6a5b52', '#4f4c4b', '#6e625a', '#58514a'],
-  tan: ['#c4a983', '#bba07a', '#cdb491', '#b89c78'],
-  metal: ['#c9cdd1', '#bcc2c8', '#d4d7da'],
-  wood: ['#a9845d', '#9d7a54', '#b38d63'],
-};
-
-// baked facade material class (tools/build_campus.py) -> facade style + palette
-const WALL_CLASS = {
-  brick: [STYLE.BRICK, PALETTE.brick],
-  tan: [STYLE.BRICK, PALETTE.tan],
-  concrete: [STYLE.BRICK, PALETTE.concrete],
-  glass: [STYLE.GLASS, PALETTE.glass],
-  metal: [STYLE.GLASS, PALETTE.metal],
-  stone: [STYLE.BRICK, PALETTE.stone],
-  siding: [STYLE.BRICK, PALETTE.wood],
-};
-
-const CAMPUS_MODERN = /Klaus|Clough|Kendeda|Krone|Engineered Biosystems|Marcus Nanotechnology|CODA|Scheller|George Tower|Technology Square Research|Centergy|Student Center|Crosland|Price Gilbert|Ford Motor|Petit|Whitaker|Molecular|Carbon Neutral|Campus Recreation|McCamish|Zelnak|Dalney|High Performance Computing|Global Learning|Hotel/i;
-
-function isOnCampus(b) {
-  // main campus sits west of the Downtown Connector, between North Ave and 10th St
-  return b.x < 560 && b.x > -1000 && b.z > -640 && b.z < 520;
-}
-
-function pick(list, seed) {
-  return list[Math.floor(seed * list.length) % list.length];
-}
-
-export function classifyBuilding(b) {
-  const seed = hash2(b.id & 0xffff, (b.id >> 16) & 0xffff);
-  const k = b.kind;
-  let style = STYLE.BRICK;
-  let wall;
-  let roof = pick(PALETTE.roofFlat, seed);
-  const name = b.name || '';
-  if (b.colour && /^#|^[a-z]+$/i.test(b.colour)) {
-    wall = b.colour;
-  }
-  if (k === 'roof' || k === 'carport') {
-    style = STYLE.BLANK;
-    wall = wall || '#d7d4cc';
-    roof = '#c9c6bd';
-  } else if (k === 'parking' || k === 'garage' && b.area > 400 || /Parking|Deck$/i.test(name)) {
-    style = STYLE.DECK;
-    wall = wall || pick(PALETTE.concrete, seed);
-    roof = '#77787b';
-  } else if (['house', 'detached', 'semidetached_house', 'static_caravan'].includes(k) || (k === 'residential' && b.area < 420 && b.height < 10)) {
-    style = STYLE.HOUSE;
-    wall = wall || pick(PALETTE.house, seed);
-    roof = pick(PALETTE.roofHouse, seed * 7.13 % 1);
-  } else if (['garage', 'garages', 'shed', 'hut', 'kiosk', 'guardhouse', 'service', 'industrial'].includes(k)) {
-    style = STYLE.BLANK;
-    wall = wall || pick(PALETTE.concrete, seed);
-  } else if (WALL_CLASS[b.wallMaterial]) {
-    const [st, pal] = WALL_CLASS[b.wallMaterial];
-    const residential = k === 'dormitory' || k === 'apartments' || k === 'residential';
-    style = st === STYLE.BRICK && residential ? STYLE.DORM : st;
-    wall = wall || pick(pal, seed);
-  } else if (b.height > 42 || ['office', 'hotel'].includes(k) && b.height > 22) {
-    style = STYLE.GLASS;
-    wall = wall || pick(PALETTE.glass, seed);
-  } else if (k === 'dormitory') {
-    style = STYLE.DORM;
-    wall = wall || pick(PALETTE.brick, seed);
-  } else if (k === 'apartments' || k === 'residential') {
-    style = STYLE.DORM;
-    wall = wall || pick(seed < 0.5 ? PALETTE.brickLight : PALETTE.concrete, seed);
-  } else if (k === 'church') {
-    style = STYLE.STONE;
-    wall = wall || pick(PALETTE.stone, seed);
-  } else if (k === 'grandstand' || /Stadium|Stand/i.test(name)) {
-    style = STYLE.BLANK;
-    wall = wall || '#b5b0a6';
-  } else if (isOnCampus(b)) {
-    if (CAMPUS_MODERN.test(name)) {
-      style = STYLE.GLASS;
-      wall = wall || pick(['#8fa3b0', '#9aaab3', '#a8a39a', '#86a0ad'], seed);
-    } else if (b.area < 90) {
-      style = STYLE.BLANK;
-      wall = wall || pick(PALETTE.concrete, seed);
-    } else {
-      style = STYLE.BRICK;
-      wall = wall || pick(PALETTE.brick, seed);
-    }
-  } else if (['retail', 'commercial', 'supermarket'].includes(k)) {
-    style = b.height > 16 ? STYLE.GLASS : STYLE.BRICK;
-    wall = wall || pick(b.height > 16 ? PALETTE.glass : PALETTE.brickLight.concat(PALETTE.concrete), seed);
-  } else {
-    style = b.height > 26 ? STYLE.GLASS : b.area < 80 ? STYLE.BLANK : STYLE.BRICK;
-    wall = wall || pick(b.height > 26 ? PALETTE.glass : PALETTE.brickLight.concat(PALETTE.brick, PALETTE.concrete), seed);
-  }
-  if (b.roofColour && /^#|^[a-z]+$/i.test(b.roofColour)) roof = b.roofColour;
-  return { style, wall, roof, seed };
-}
-
-class ChunkBuilder {
-  constructor() {
-    this.pos = [];
-    this.nor = [];
-    this.col = [];
-    this.uv = [];
-    this.wall = []; // (wallLength, style)
-    this.idx = [];
-    this.n = 0;
-  }
-  vert(x, y, z, nx, ny, nz, c, u, v, wl, style) {
-    this.pos.push(x, y, z);
-    this.nor.push(nx, ny, nz);
-    this.col.push(c.r, c.g, c.b);
-    this.uv.push(u, v);
-    this.wall.push(wl, style);
-    return this.n++;
-  }
-  tri(a, b, c) {
-    this.idx.push(a, b, c);
-  }
-  build(material) {
-    if (!this.n) return null;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    geo.setAttribute('aWall', new THREE.Float32BufferAttribute(this.wall, 2));
-    geo.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
-    geo.computeBoundingSphere();
-    geo.computeBoundingBox();
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    return mesh;
-  }
-}
-
-function signedArea(ring) {
-  let a = 0;
-  const n = ring.length;
-  for (let i = 0, j = n - 2; i < n; j = i, i += 2) a += ring[j] * ring[i + 1] - ring[i] * ring[j + 1];
-  return a / 2;
-}
-
 const _c = new THREE.Color();
-const _c2 = new THREE.Color();
+/** Nudge x away from a whole number, where floor() in the shader could go either way per pixel. */
+function offTie(x) {
+  const fr = x - Math.floor(x);
+  return fr < 0.02 || fr > 0.98 ? Math.floor(x + 0.5) + 0.02 : x;
+}
 
-function addWalls(cb, ring, yBot, yTop, vBase, color, style, flip, seedU) {
+/**
+ * Walls for one ring. `rowFor(run)` picks the facade row. Tops follow a pitched roof where there is
+ * one. `gnd(x, z)` gives the ground height at a point: walls carry it so storeys and the plinth can
+ * follow a falling site (long walls are cut into pieces so it stays close to the real ground).
+ */
+function addWalls(cb, ring, flip, yBot, yEave, parapet, vBase, hTrue, rowFor, prof, gnd, overrides) {
+  const { runs, outward } = wallRuns(ring, flip);
+  let H = hTrue;
+  // authored per-wall overrides claim the run nearest their `at` point
+  for (const o of overrides || []) {
+    let best = null, bd = 6 * 6;
+    for (const run of runs) {
+      for (const e of run.edges) {
+        const t = Math.max(0, Math.min(1, ((o.at[0] - e.ax) * e.dx + (o.at[1] - e.az) * e.dz) / e.len));
+        const d = (o.at[0] - e.ax - e.dx * e.len * t) ** 2 + (o.at[1] - e.az - e.dz * e.len * t) ** 2;
+        if (d < bd) { bd = d; best = run; }
+      }
+    }
+    if (best) best.over = o;
+  }
+  const yTop = yEave + parapet;
+  for (const run of runs) {
+    const { row, f } = rowFor(run);
+    const color = new THREE.Color(f.wall); // a side or a single wall may have its own colour
+    const E = run.edges;
+    // the shader counts bays and storeys from these two numbers; keep them off the rounding edge so
+    // every pixel of the wall arrives at the same count
+    run.len = offTie(run.len / f.bay + 0.4) * f.bay - 0.4 * f.bay;
+    H = offTie((hTrue - f.cornice - (f.groundH || 0)) / f.floorH + 0.5) * f.floorH - 0.5 * f.floorH + f.cornice + (f.groundH || 0);
+    for (let k = 0; k < E.length; k++) {
+      const e = E[k];
+      // smooth the shading round a curve
+      let n0x = e.nx, n0z = e.nz, n1x = e.nx, n1z = e.nz;
+      if (run.curved || run.closed) {
+        const p = E[k - 1] || (run.closed ? E[E.length - 1] : null), q = E[k + 1] || (run.closed ? E[0] : null);
+        if (p) { n0x += p.nx; n0z += p.nz; const l = Math.hypot(n0x, n0z) || 1; n0x /= l; n0z /= l; }
+        if (q) { n1x += q.nx; n1z += q.nz; const l = Math.hypot(n1x, n1z) || 1; n1x /= l; n1z /= l; }
+      }
+      const pieces = gnd ? Math.max(1, Math.ceil(e.len / 14)) : 1;
+      let gA = gnd ? gnd(e.ax, e.az) - vBase : 0;
+      for (let s = 0; s < pieces; s++) {
+        const t0 = s / pieces, t1 = (s + 1) / pieces;
+        const xa = e.ax + (e.bx - e.ax) * t0, za = e.az + (e.bz - e.az) * t0;
+        const xb = e.ax + (e.bx - e.ax) * t1, zb = e.az + (e.bz - e.az) * t1;
+        const gB = gnd ? gnd(xb, zb) - vBase : 0;
+        const u0 = e.u0 + e.len * t0, u1 = e.u0 + e.len * t1;
+        const na = [n0x + (n1x - n0x) * t0, n0z + (n1z - n0z) * t0], nb = [n0x + (n1x - n0x) * t1, n0z + (n1z - n0z) * t1];
+        cb.gs = (gB - gA) / (u1 - u0);
+        cb.g = gA;
+        const a0 = cb.vert(xa, yBot, za, na[0], 0, na[1], color, u0, yBot - vBase, KIND.FACADE, row, run.len, H);
+        const a1 = cb.vert(xa, yTop, za, na[0], 0, na[1], color, u0, yTop - vBase, KIND.FACADE, row, run.len, H);
+        cb.g = gB;
+        const b0 = cb.vert(xb, yBot, zb, nb[0], 0, nb[1], color, u1, yBot - vBase, KIND.FACADE, row, run.len, H);
+        const b1 = cb.vert(xb, yTop, zb, nb[0], 0, nb[1], color, u1, yTop - vBase, KIND.FACADE, row, run.len, H);
+        if (outward) cb.idx.push(a0, b1, b0, a0, a1, b1);
+        else cb.idx.push(a0, b0, b1, a0, b1, a1);
+        gA = gB;
+      }
+      // under a pitched roof the wall climbs to meet it (gable ends, notched plans)
+      if (prof && (prof.lines.length || prof.field)) {
+        cb.g = -50;
+        cb.gs = 0;
+        const u0 = e.u0;
+        const ts = [0, ...creaseSplits(prof, e.ax, e.az, e.bx, e.bz), 1];
+        // a curved or mono-pitch roof has no creases to split at: follow it in short steps
+        if (prof.field) for (let q = 1, nq = Math.ceil(e.len / 1.5); q < nq; q++) ts.splice(q, 0, q / nq);
+        for (let s = 0; s < ts.length - 1; s++) {
+          const xa = e.ax + (e.bx - e.ax) * ts[s], za = e.az + (e.bz - e.az) * ts[s];
+          const xb = e.ax + (e.bx - e.ax) * ts[s + 1], zb = e.az + (e.bz - e.az) * ts[s + 1];
+          const ra = Math.max(0, prof.rise(xa, za)), rb = Math.max(0, prof.rise(xb, zb));
+          if (ra < 0.03 && rb < 0.03) continue;
+          const ua = u0 + e.len * ts[s], ub = u0 + e.len * ts[s + 1];
+          const i0 = cb.vert(xa, yEave, za, e.nx, 0, e.nz, color, ua, yEave - vBase, KIND.FACADE, row, run.len, H);
+          const i1 = cb.vert(xb, yEave, zb, e.nx, 0, e.nz, color, ub, yEave - vBase, KIND.FACADE, row, run.len, H);
+          const i2 = cb.vert(xb, yEave + rb, zb, e.nx, 0, e.nz, color, ub, yEave + rb - vBase, KIND.FACADE, row, run.len, H);
+          const i3 = cb.vert(xa, yEave + ra, za, e.nx, 0, e.nz, color, ua, yEave + ra - vBase, KIND.FACADE, row, run.len, H);
+          if (outward) cb.idx.push(i0, i2, i1, i0, i3, i2);
+          else cb.idx.push(i0, i1, i2, i0, i2, i3);
+        }
+      }
+    }
+  }
+  cb.g = 0;
+  cb.gs = 0;
+}
+
+/** The inside face and top of a parapet: a ring inset from the wall line, standing on the roof. */
+function addParapet(cb, ring, flip, yRoof, h, thick, wallColor, capColor, layer) {
+  const sgnOut = flip ? thick : -thick;
+  const inner = offsetRing(ring, sgnOut);
   const n = ring.length;
   const area = signedArea(ring);
-  // outward normal is (ez,-ex) for positive area rings; holes are passed with flip=true
   const outward = area > 0 !== flip;
+  const plain = materialIndex('plain');
+  const y1 = yRoof + h;
   for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
-    const ax = ring[j], az = ring[j + 1], bx = ring[i], bz = ring[i + 1];
-    const ex = bx - ax, ez = bz - az;
-    const len = Math.hypot(ex, ez);
-    if (len < 0.05) continue;
-    let nx = ez / len, nz = -ex / len;
-    if (!outward) { nx = -nx; nz = -nz; }
-    // subtle per-wall shade variation gives some life before lighting
-    const shade = 0.94 + 0.1 * hash2(Math.round(ax * 3 + seedU), Math.round(az * 3));
-    _c2.copy(color).multiplyScalar(shade);
-    const v0 = yBot - vBase, v1 = yTop - vBase;
-    const a0 = cb.vert(ax, yBot, az, nx, 0, nz, _c2, 0, v0, len, style);
-    const b0 = cb.vert(bx, yBot, bz, nx, 0, nz, _c2, len, v0, len, style);
-    const b1 = cb.vert(bx, yTop, bz, nx, 0, nz, _c2, len, v1, len, style);
-    const a1 = cb.vert(ax, yTop, az, nx, 0, nz, _c2, 0, v1, len, style);
+    const A = [inner[j], yRoof, inner[j + 1]], B = [inner[i], yRoof, inner[i + 1]];
+    const C = [inner[i], y1, inner[i + 1]], D = [inner[j], y1, inner[j + 1]];
+    const oA = [ring[j], y1, ring[j + 1]], oB = [ring[i], y1, ring[i + 1]];
+    if (Math.hypot(B[0] - A[0], B[2] - A[2]) < 0.05) continue;
+    // inner face looks back across the roof; the coping joins it to the outer wall
     if (outward) {
-      cb.tri(a0, b1, b0);
-      cb.tri(a0, a1, b1);
+      cb.face(A, B, C, D, wallColor, layer);
+      cb.face(D, C, oB, oA, capColor, plain);
     } else {
-      cb.tri(a0, b0, b1);
-      cb.tri(a0, b1, a1);
+      cb.face(B, A, D, C, wallColor, layer);
+      cb.face(C, D, oA, oB, capColor, plain);
     }
   }
 }
 
-function triangulate(ring, holes) {
-  const contour = [];
-  for (let i = 0; i < ring.length; i += 2) contour.push(new THREE.Vector2(ring[i], ring[i + 1]));
-  const hs = holes.map((h) => {
-    const arr = [];
-    for (let i = 0; i < h.length; i += 2) arr.push(new THREE.Vector2(h[i], h[i + 1]));
-    return arr;
-  });
-  let tris;
-  try {
-    tris = THREE.ShapeUtils.triangulateShape(contour, hs);
-  } catch {
-    tris = [];
-  }
-  const verts = contour.concat(...hs);
-  return { tris, verts };
-}
-
-function addFlatCap(cb, ring, holes, y, color, up = true) {
-  const { tris, verts } = triangulate(ring, holes);
-  const base = cb.n;
-  for (const v of verts) cb.vert(v.x, y, v.y, 0, up ? 1 : -1, 0, color, v.x, v.y, 0, STYLE.ROOF);
-  for (const t of tris) {
-    const a = verts[t[0]], b = verts[t[1]], c = verts[t[2]];
-    // orientation in x/z: positive cross => normal points -y in a right-handed frame
-    const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    const ccwUp = cross < 0;
-    if (ccwUp === up) cb.tri(base + t[0], base + t[1], base + t[2]);
-    else cb.tri(base + t[0], base + t[2], base + t[1]);
-  }
-}
-
-function addPointedRoof(cb, ring, y, apexY, color, cx, cz, inset = 0) {
-  // fan of sloped faces from the eaves toward a (possibly truncated) apex
+/** A projecting cornice: the top of the wall steps out and casts a real shadow line. */
+function addCornice(cb, ring, flip, yTop, h, proj, color, layer) {
+  const outer = offsetRing(ring, flip ? -proj : proj);
   const n = ring.length;
-  const area = signedArea(ring);
-  const top = [];
-  for (let i = 0; i < n; i += 2) top.push(cx + (ring[i] - cx) * inset, cz + (ring[i + 1] - cz) * inset);
+  const outward = signedArea(ring) > 0 !== flip;
+  const y0 = yTop - h;
   for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
-    const ax = ring[j], az = ring[j + 1], bx = ring[i], bz = ring[i + 1];
-    const tx0 = top[j], tz0 = top[j + 1], tx1 = top[i], tz1 = top[i + 1];
-    const ex = bx - ax, ez = bz - az;
-    const len = Math.hypot(ex, ez) || 1;
-    let nx = ez / len, nz = -ex / len;
-    if (area <= 0) { nx = -nx; nz = -nz; }
-    const run = Math.hypot((ax + bx) / 2 - (tx0 + tx1) / 2, (az + bz) / 2 - (tz0 + tz1) / 2) || 1;
-    const rise = apexY - y;
-    const il = 1 / Math.hypot(run, rise);
-    const NX = nx * rise * il, NY = run * il, NZ = nz * rise * il;
-    const shade = 0.9 + 0.2 * (0.5 + 0.5 * nx);
-    _c2.copy(color).multiplyScalar(shade);
-    const a = cb.vert(ax, y, az, NX, NY, NZ, _c2, 0, 0, 0, STYLE.ROOF);
-    const b = cb.vert(bx, y, bz, NX, NY, NZ, _c2, 0, 0, 0, STYLE.ROOF);
-    const c = cb.vert(tx1, apexY, tz1, NX, NY, NZ, _c2, 0, 0, 0, STYLE.ROOF);
-    const d = cb.vert(tx0, apexY, tz0, NX, NY, NZ, _c2, 0, 0, 0, STYLE.ROOF);
-    if (area > 0) {
-      cb.tri(a, c, b);
-      cb.tri(a, d, c);
+    if (Math.hypot(ring[i] - ring[j], ring[i + 1] - ring[j + 1]) < 0.05) continue;
+    const iA = [ring[j], y0, ring[j + 1]], iB = [ring[i], y0, ring[i + 1]];
+    const A = [outer[j], y0, outer[j + 1]], B = [outer[i], y0, outer[i + 1]];
+    const C = [outer[i], yTop, outer[i + 1]], D = [outer[j], yTop, outer[j + 1]];
+    const tA = [ring[j], yTop, ring[j + 1]], tB = [ring[i], yTop, ring[i + 1]];
+    if (outward) {
+      cb.face(B, A, D, C, color, layer); // face
+      cb.face(iB, iA, A, B, color, layer); // soffit
+      cb.face(C, D, tA, tB, color, layer); // top
     } else {
-      cb.tri(a, b, c);
-      cb.tri(a, c, d);
+      cb.face(A, B, C, D, color, layer);
+      cb.face(iA, iB, B, A, color, layer);
+      cb.face(D, C, tB, tA, color, layer);
     }
   }
-  if (inset > 0.02) addFlatCap(cb, new Float32Array(top), [], apexY, color, true);
 }
 
-function addBox(cb, x, z, y0, y1, hx, hz, yaw, color) {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const ring = new Float32Array([
-    x + (-hx * c - -hz * s), z + (-hx * s + -hz * c),
-    x + (hx * c - -hz * s), z + (hx * s + -hz * c),
-    x + (hx * c - hz * s), z + (hx * s + hz * c),
-    x + (-hx * c - hz * s), z + (-hx * s + hz * c),
-  ]);
-  addWalls(cb, ring, y0, y1, y0, color, STYLE.BLANK, false, 0);
-  addFlatCap(cb, ring, [], y1, color, true);
+/** Plant on a flat roof: a penthouse on big roofs, a scatter of units and vents. */
+function addRoofPlant(cb, b, yRoof, rng) {
+  const ribbed = materialIndex('ribbed'), plain = materialIndex('plain');
+  const inside = (x, z, hx, hz) => {
+    for (const [ox, oz] of [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz], [0, 0]]) {
+      if (!pointInRing(x + ox * 1.35, z + oz * 1.35, b.ring)) return false;
+      for (const h of b.holes) if (pointInRing(x + ox * 1.35, z + oz * 1.35, h)) return false;
+    }
+    return true;
+  };
+  const w = b.maxX - b.minX, d = b.maxZ - b.minZ;
+  if (b.area > 1100) {
+    // louvred mechanical penthouse, set well back from the edge
+    for (let tries = 0; tries < 6; tries++) {
+      const hx = Math.min(w * 0.18, 4 + rng() * 6), hz = Math.min(d * 0.18, 3 + rng() * 5);
+      const x = b.minX + w * (0.3 + 0.4 * rng()), z = b.minZ + d * (0.3 + 0.4 * rng());
+      if (!inside(x, z, hx + 1.5, hz + 1.5)) continue;
+      _c.set('#9a9c9b').multiplyScalar(0.85 + rng() * 0.25);
+      cb.box(x, yRoof, z, hx * 2, 2.6 + rng() * 1.4, hz * 2, _c.clone(), ribbed);
+      break;
+    }
+  }
+  const count = Math.min(7, 1 + Math.floor(b.area / 650));
+  for (let i = 0; i < count; i++) {
+    const x = b.minX + w * (0.15 + 0.7 * rng()), z = b.minZ + d * (0.15 + 0.7 * rng());
+    const hx = 0.7 + rng() * 1.6, hz = 0.6 + rng() * 1.3;
+    if (!inside(x, z, hx, hz)) continue;
+    _c.set('#a9aaa8').multiplyScalar(0.8 + rng() * 0.3);
+    const col = _c.clone();
+    if (rng() < 0.25) {
+      // exhaust stack / vent
+      cb.cyl(x, yRoof, z, 0.25 + rng() * 0.2, 0.9 + rng() * 1.2, col, plain, 'cyl8');
+    } else {
+      cb.box(x, yRoof, z, hx * 2, 0.9 + rng() * 1.3, hz * 2, col, rng() < 0.5 ? ribbed : plain);
+    }
+  }
 }
 
 /**
  * Build all building meshes.
- * @returns {{group: THREE.Group, material: THREE.Material, uniforms: {uNight:{value:number}}}}
+ * `terrain` lets walls follow the ground (storeys below the floor line on falling sites).
+ * @returns {{group: THREE.Group, material: THREE.Material, uniforms: object}}
  */
-export function createBuildings(data) {
-  const uniforms = { uNight: { value: 0 }, uTime: { value: 0 } };
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uNight = uniforms.uNight;
-    shader.uniforms.uTime = uniforms.uTime;
-    Object.assign(shader.uniforms, skyEnv);
-    // chunk meshes keep an identity matrix, so object space is world space
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nvarying vec2 vWall;\nvarying vec2 vFuv;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvFuv = uv;\nvWPos = position;\nvWNrm = normal;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uNight;
-        uniform float uTime;
-        uniform vec3 uSkyZenith; uniform vec3 uSkyHorizon; uniform vec3 uSunDirW; uniform vec3 uSunTint;
-        varying vec2 vWall;
-        varying vec2 vFuv;
-        varying vec3 vWPos;
-        varying vec3 vWNrm;
-        float bHash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
-        vec3 gLit = vec3(0.0);
-        // sky seen in a mirror-like surface with normal n (sky gradient + sun glint)
-        vec3 skyReflect(vec3 n, vec3 v) {
-          vec3 r = reflect(-v, n);
-          vec3 sky = mix(uSkyHorizon, uSkyZenith, clamp(r.y * 1.6, 0.0, 1.0));
-          sky = mix(sky, uSkyHorizon * 0.35, clamp(-r.y * 3.0, 0.0, 1.0)); // the street below
-          return sky + uSunTint * pow(max(dot(r, uSunDirW), 0.0), 250.0) * 3.0;
-        }`
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        {
-          float style = floor(vWall.y + 0.5);
-          vec3 nW = normalize(vWNrm);
-          vec3 vW = normalize(cameraPosition - vWPos);
-          if (vWall.x > 0.0) {
-            // walls: grime / ambient occlusion at the foot, a touch lighter higher up
-            diffuseColor.rgb *= mix(0.66, 1.0, smoothstep(-0.3, 3.2, vFuv.y)) * (0.97 + 0.05 * smoothstep(8.0, 40.0, vFuv.y));
-          } else if (nW.y > 0.5) {
-            // roofs: weathered membrane patches + seams that fade with distance
-            float px = length(fwidth(vWPos.xz));
-            float patchN = bHash(floor(vWPos.xz * 0.12));
-            float seam = 1.0 - smoothstep(0.0, 0.06 + px, abs(fract(vWPos.x * 0.25) - 0.5) - 0.46);
-            diffuseColor.rgb *= (0.93 + 0.1 * patchN) * (1.0 - 0.06 * seam * (1.0 - smoothstep(0.1, 0.5, px)));
-          }
-          if (style > 0.5 && style != 5.0) {
-            // bay (horizontal) and floor (vertical) size per style
-            vec2 cell = vec2(3.4, 3.7); vec2 lo = vec2(0.2, 0.28); vec2 hi = vec2(0.8, 0.78);
-            if (style == 2.0) { cell = vec2(1.9, 3.7); lo = vec2(0.06, 0.1); hi = vec2(0.94, 0.86); }
-            else if (style == 3.0) { cell = vec2(3.1, 2.9); lo = vec2(0.3, 0.38); hi = vec2(0.7, 0.78); }
-            else if (style == 4.0) { cell = vec2(60.0, 3.0); lo = vec2(-1.0, 0.42); hi = vec2(2.0, 0.86); }
-            else if (style == 6.0) { cell = vec2(2.8, 3.15); lo = vec2(0.26, 0.3); hi = vec2(0.74, 0.76); }
-            else if (style == 7.0) { cell = vec2(4.2, 6.0); lo = vec2(0.36, 0.2); hi = vec2(0.64, 0.8); }
-            float bays = max(1.0, floor(vWall.x / cell.x));
-            float margin = (vWall.x - bays * cell.x) * 0.5;
-            float u = (vFuv.x - margin) / cell.x;
-            float v = (vFuv.y - 0.25) / cell.y;
-            vec2 id = vec2(floor(u), floor(v));
-            vec2 f = vec2(fract(u), fract(v));
-            float inWall = step(0.0, u) * step(u, bays) * step(0.0, v);
-            if (style == 4.0) inWall = step(0.0, v);
-            vec2 aa = fwidth(vec2(u, v)) * 1.2 + 0.001;
-            float win = smoothstep(lo.x - aa.x, lo.x + aa.x, f.x) * smoothstep(hi.x + aa.x, hi.x - aa.x, f.x)
-                      * smoothstep(lo.y - aa.y, lo.y + aa.y, f.y) * smoothstep(hi.y + aa.y, hi.y - aa.y, f.y) * inWall;
-            // fade the pattern out when it gets sub-pixel (prevents shimmering far away)
-            float lod = clamp(1.4 - max(aa.x, aa.y) * 2.2, 0.0, 1.0);
-            win *= lod;
-            float rnd = bHash(id + floor(vWPos.xz * 0.05));
-            vec3 glass = style == 4.0 ? vec3(0.05, 0.05, 0.06) : mix(vec3(0.10, 0.15, 0.22), vec3(0.30, 0.42, 0.55), f.y * 0.6 + rnd * 0.3);
-            // towers pick up more sky the higher you look
-            glass = mix(glass, vec3(0.50, 0.66, 0.82), clamp((vWPos.y - 30.0) / 220.0, 0.0, 0.3) * (1.0 - uNight));
-            if (style == 2.0) {
-              // curtain wall: mostly glass, tinted by the building colour, with spandrel bands
-              glass = mix(glass, diffuseColor.rgb * 0.75, 0.45);
-              float spandrel = step(f.y, 0.2) * inWall;
-              diffuseColor.rgb = mix(diffuseColor.rgb * 0.82, glass, win);
-              diffuseColor.rgb *= 1.0 - 0.12 * spandrel * lod;
-              // thin mullions between panes
-              float mul2 = (1.0 - smoothstep(0.0, aa.x * 1.5 + 0.01, min(f.x, 1.0 - f.x))) * inWall * lod;
-              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, mul2 * 0.6);
-            } else {
-              if (style == 1.0 || style == 6.0 || style == 3.0) {
-                // light stone surround + sill
-                vec2 fr = vec2(0.045, 0.05);
-                float frame = smoothstep(lo.x - fr.x - aa.x, lo.x - fr.x + aa.x, f.x) * smoothstep(hi.x + fr.x + aa.x, hi.x + fr.x - aa.x, f.x)
-                            * smoothstep(lo.y - fr.y * 1.6 - aa.y, lo.y - fr.y * 1.6 + aa.y, f.y) * smoothstep(hi.y + fr.y + aa.y, hi.y + fr.y - aa.y, f.y) * inWall * lod;
-                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.83, 0.76), frame * 0.85);
-                // mullion cross
-                float mull = (1.0 - smoothstep(0.0, 0.012 + aa.x, abs(f.x - 0.5))) + (1.0 - smoothstep(0.0, 0.012 + aa.y, abs(f.y - (lo.y + hi.y) * 0.5)));
-                glass = mix(glass, vec3(0.86, 0.83, 0.76), clamp(mull, 0.0, 1.0) * 0.7 * lod);
-              }
-              diffuseColor.rgb = mix(diffuseColor.rgb, glass, win);
-              // floor band / lintel shading
-              diffuseColor.rgb *= 1.0 - 0.07 * step(0.93, f.y) * inWall * lod;
-              // brick courses: faint horizontal banding up close
-              if (style == 1.0 || style == 6.0) diffuseColor.rgb *= 0.965 + 0.035 * step(0.5, fract(vFuv.y / 0.6)) * lod;
-            }
-            // glass mirrors the sky, more at grazing angles
-            float fres = pow(1.0 - max(dot(nW, vW), 0.0), 4.0);
-            float mirror = style == 2.0 ? 0.16 + 0.7 * fres : 0.06 + 0.45 * fres;
-            if (style != 4.0) gLit = skyReflect(nW, vW) * mirror * win * (1.0 - 0.7 * uNight);
-            // lit rooms after dark: warm / neutral / cool tones, ceiling-lit gradient, the odd flickering TV
-            float litChance = style == 2.0 ? 0.4 : style == 4.0 ? 0.0 : 0.3;
-            float r2 = bHash(id * 1.37 + floor(vWPos.xz * 0.031) + 3.1);
-            float lit = step(1.0 - litChance, r2);
-            float tone = bHash(id * 2.71 + 9.3);
-            vec3 room = tone < 0.5 ? vec3(1.0, 0.66, 0.34) : tone < 0.82 ? vec3(1.0, 0.84, 0.6) : vec3(0.7, 0.82, 1.0);
-            float grad = 0.55 + 0.6 * smoothstep(lo.y, hi.y, f.y);
-            float tv = step(0.93, tone) * (0.6 + 0.4 * sin(uTime * 9.0 + rnd * 40.0) * sin(uTime * 3.3 + r2 * 20.0));
-            room = mix(room, vec3(0.45, 0.6, 1.0) * (0.7 + tv), step(0.93, tone));
-            float blinds = mix(1.0, 0.75 + 0.25 * step(0.5, fract(f.y * 14.0)), step(0.7, fract(r2 * 7.3)) * lod);
-            gLit += room * win * lit * uNight * grad * blinds * (0.45 + 0.75 * rnd);
-          }
-        }`
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        totalEmissiveRadiance += gLit;`
-      );
-    // street lamps light the lower few metres of facades (wall uv.y is height above the building's ground)
-    injectNightLight(shader, 'vWPos + normalize(vWNrm) * 1.5', 'vWall.x > 0.0 ? 1.0 - smoothstep(0.5, 7.0, vFuv.y) : 0.0');
+export function createBuildings(data, { lowres = false, anisotropy = 8, terrain = null } = {}) {
+  const atlas = createMaterialAtlas({ size: lowres ? 256 : 512, anisotropy });
+  const table = new FacadeTable();
+  const uniforms = {
+    uNight: { value: 0 },
+    uTime: { value: 0 },
+    uMatTex: { value: atlas.texture },
+    uMatScale: { value: atlas.scales },
+    uFacadeTex: { value: null },
   };
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.onBeforeCompile = (shader) => patchFacadeShader(shader, uniforms);
 
   const chunks = new Map();
   const getChunk = (x, z) => {
@@ -412,70 +221,79 @@ export function createBuildings(data) {
     if (!cb) chunks.set(key, (cb = new ChunkBuilder()));
     return cb;
   };
+  const plain = materialIndex('plain');
 
   for (const b of data.buildings) {
     if (b.hidden) continue;
-    const cls = classifyBuilding(b);
-    b.style = cls.style;
-    b.wallColor = cls.wall;
+    const f = resolveBuilding(b, authoredFor(b));
+    b.look = f;
+    b.wallColor = f.wall;
     const cb = getChunk(b.x, b.z);
-    _c.set(cls.wall);
-    // small deterministic tint so identical neighbours differ
-    const tint = 0.93 + cls.seed * 0.14;
-    _c.multiplyScalar(tint);
-    const wallColor = _c.clone();
-    const roofColor = new THREE.Color(cls.roof);
+    const rng = makeRng((b.id & 0x7fffffff) ^ 0x2545);
+    const wallColor = new THREE.Color(f.wall);
+    const trimColor = new THREE.Color(f.trim);
+    const roofColor = new THREE.Color(f.roof.color);
     const floating = b.bottom !== -Infinity;
+    const yFloor = floating ? b.bottom : b.ground;
     const yBot = floating ? b.bottom : b.groundMin - 1.5;
-    const yTop = b.top;
-    const vBase = floating ? b.bottom : b.groundMin;
-    addWalls(cb, b.ring, yBot, yTop, vBase, wallColor, cls.style, false, b.id);
-    for (const h of b.holes) addWalls(cb, h, yBot, yTop, vBase, wallColor, cls.style, true, b.id);
-    if (floating) addFlatCap(cb, b.ring, b.holes, yBot, wallColor.clone().multiplyScalar(0.7), false);
-
-    const rs = b.roofShape;
-    const nVerts = b.ring.length / 2;
-    if ((rs === 'pyramidal' || rs === 'cone' || rs === 'dome' || rs === 'onion') && !b.holes.length) {
-      const rh = b.roofHeight || Math.min(b.radius * 0.7, 9);
-      addPointedRoof(cb, b.ring, yTop, yTop + rh, roofColor, b.x, b.z, 0);
-      b.roofApex = rh; // collision follows the slope (see Collision.roofRise)
-      b.roofInset = 0;
-    } else if (cls.style === STYLE.HOUSE && !b.holes.length && nVerts <= 12) {
-      const rise = Math.min(2.6, 0.9 + Math.sqrt(b.area) * 0.11);
-      addPointedRoof(cb, b.ring, yTop, yTop + rise, roofColor, b.x, b.z, 0.28);
-      b.roofApex = rise;
-      b.roofInset = 0.28;
-    } else if ((rs === 'gabled' || rs === 'hipped') && !b.holes.length && nVerts <= 14) {
-      addPointedRoof(cb, b.ring, yTop, yTop + (b.roofHeight || 3), roofColor, b.x, b.z, 0.3);
-      b.roofApex = b.roofHeight || 3;
-      b.roofInset = 0.3;
-    } else {
-      addFlatCap(cb, b.ring, b.holes, yTop, roofColor, true);
-      // rooftop mechanical units: cheap detail that reads well from the air
-      if (b.area > 420 && !floating && cls.style !== STYLE.DECK && b.kind !== 'roof') {
-        const rng = makeRng(b.id & 0x7fffffff);
-        const count = Math.min(5, 1 + Math.floor(b.area / 900));
-        const unitColor = new THREE.Color('#a9aaa8');
-        for (let i = 0; i < count; i++) {
-          const px = b.minX + (b.maxX - b.minX) * (0.2 + 0.6 * rng());
-          const pz = b.minZ + (b.maxZ - b.minZ) * (0.2 + 0.6 * rng());
-          const hx = 1.2 + rng() * 2.6, hz = 1.0 + rng() * 2.2;
-          let ok = true;
-          for (const [ox, oz] of [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz], [0, 0]]) {
-            if (!pointInRing(px + ox * 1.5, pz + oz * 1.5, b.ring)) ok = false;
-            for (const h of b.holes) if (pointInRing(px + ox * 1.5, pz + oz * 1.5, h)) ok = false;
-          }
-          if (ok) addBox(cb, px, pz, yTop, yTop + 1.2 + rng() * 1.6, hx, hz, 0, unitColor.clone().multiplyScalar(0.85 + rng() * 0.3));
-        }
+    const yEave = b.top;
+    const H = Math.max(0.5, yEave - yFloor);
+    // anything hanging in the air (bridges, canopies' edges) has no plinth or shopfront
+    const fb = floating ? { ...f, baseH: 0, ground: 'same', groundH: 0 } : f;
+    const tiny = b.area < 45 || H < 2.6;
+    const prof = tiny ? null : roofProfile(b, f.roof);
+    const parapet = prof || tiny || floating ? 0 : Math.min(f.parapet, 1.6);
+    const rowCache = new Map();
+    const rowFor = (run) => {
+      const side = run.curved || run.closed ? '*' : sideOf(run.nx, run.nz);
+      if (run.over) {
+        const { at, style, ...o } = run.over;
+        const sf = { ...(side === '*' ? fb : sideFacade(fb, side)), ...(style && STYLES[style] ? STYLES[style] : {}), ...o };
+        return { row: table.row({ ...sf, parapet }), f: sf };
       }
+      let r = rowCache.get(side);
+      if (r === undefined) {
+        const sf = side === '*' ? fb : sideFacade(fb, side);
+        r = { row: table.row({ ...sf, parapet }), f: sf };
+        rowCache.set(side, r);
+      }
+      return r;
+    };
+    // where the ground is along each wall; anything floating has none under it
+    const gnd = floating ? null : terrain ? (x, z) => terrain.heightAt(x, z) : () => b.groundMin;
+    addWalls(cb, b.ring, false, yBot, yEave, parapet, yFloor, H, rowFor, prof, gnd, f.walls);
+    for (const h of b.holes) addWalls(cb, h, true, yBot, yEave, parapet, yFloor, H, rowFor, prof, gnd, f.walls);
+    if (floating) cb.cap(b.ring, b.holes, yBot, wallColor.clone().multiplyScalar(0.7), plain, false, KIND.SOLID);
+
+    if (prof) {
+      buildPitchedRoof(cb, b, prof, { ...f.roof, trim: f.trim }, yEave);
+      b.roofFn = prof.rise;
+      b.roofApex = prof.apex;
+    } else {
+      const roofLayer = materialIndex(f.roof.mat);
+      cb.cap(b.ring, b.holes, yEave, roofColor, roofLayer, true, KIND.ROOF, f.roof.deck ? 1 : 0);
+      if (parapet > 0.2 && !tiny) {
+        const inner = wallColor.clone().multiplyScalar(0.82);
+        const wallLayer = materialIndex(f.mat === 'panel' ? 'plain' : f.mat);
+        addParapet(cb, b.ring, false, yEave, parapet, 0.3, inner, trimColor, wallLayer);
+        for (const h of b.holes) addParapet(cb, h, true, yEave, parapet, 0.3, inner, trimColor, wallLayer);
+      }
+      if (b.area > 420 && !floating && !f.roof.deck && f.style !== 'canopy' && f.roofPlant !== false) addRoofPlant(cb, b, yEave, rng);
     }
+    // a cornice that really projects, where the style has a proper one
+    const proj = f.corniceProj ?? (f.cornice >= 0.6 && !floating ? 0.3 : 0);
+    if (proj > 0.05 && !tiny) {
+      addCornice(cb, b.ring, false, yEave, Math.min(f.cornice, 1.2) * 0.55, proj, trimColor, materialIndex(f.trimMat));
+    }
+    buildFeatures(cb, b, f, { yFloor, yEave, H, prof, table, rng });
   }
 
+  uniforms.uFacadeTex.value = table.texture();
   const group = new THREE.Group();
   group.name = 'buildings';
   for (const cb of chunks.values()) {
     const mesh = cb.build(material);
     if (mesh) group.add(mesh);
   }
-  return { group, material, uniforms };
+  return { group, material, uniforms, facades: table.rows.length };
 }

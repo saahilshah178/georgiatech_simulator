@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Building viewer (dev only)</title>
+    <style>
+      html, body { margin: 0; background: #20242a; color: #dde; font: 13px/1.4 system-ui, sans-serif; }
+      #gl { display: block; }
+      #msg { position: fixed; left: 8px; top: 8px; white-space: pre; }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div id="msg">loading…</div>
+    <script type="module" src="/src/dev/viewer.js"></script>
+  </body>
+</html>

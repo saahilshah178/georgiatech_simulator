@@ -74,19 +74,16 @@ export async function loadCampusData(onProgress = () => {}) {
 
   for (let i = 0; i < json.buildings.length; i++) {
     const b = json.buildings[i];
-    const ring = toMetres(b.p);
-    const info = ringInfo(ring);
-    const holes = (b.holes || []).map(toMetres);
-    const gMin = b.g[0], gAvg = b.g[1], gMax = b.g[2];
     // OSM "height" includes a tagged roof: walls stop at the eaves
     const pointed = b.rs === 'pyramidal' || b.rs === 'cone' || b.rs === 'dome' || b.rs === 'onion';
     const eaves = pointed && b.rh && b.rh < b.h - 2 ? b.h - b.rh : b.h;
-    data.buildings.push({
+    data.buildings.push(makeBuilding({
       index: i,
       id: b.id,
       name: b.n || null,
       kind: b.k,
       height: b.h,
+      eaves,
       minHeight: b.mh || 0,
       levels: b.lv || 0,
       roofShape: b.rs || 'flat',
@@ -95,19 +92,10 @@ export async function loadCampusData(onProgress = () => {}) {
       roofColour: b.rc || null, // sampled from aerial imagery where available
       wallMaterial: b.wm || null, // brick | tan | concrete | glass | metal | stone | siding
       hidden: !!b.hid, // outline replaced by building:part pieces — not rendered or collided
-      ring,
-      holes,
-      x: info.cx,
-      z: info.cz,
-      area: info.area,
-      minX: info.minX, minZ: info.minZ, maxX: info.maxX, maxZ: info.maxZ,
-      radius: 0.5 * Math.hypot(info.maxX - info.minX, info.maxZ - info.minZ),
-      groundMin: gMin,
-      groundMax: gMax,
-      base: gMin, // y of the lowest ground under the footprint
-      bottom: b.mh ? gAvg + b.mh : -Infinity, // y of the underside (floating parts / canopies)
-      top: gAvg + eaves, // y of the roof (eaves)
-    });
+      ring: toMetres(b.p),
+      holes: (b.holes || []).map(toMetres),
+      ground: b.g,
+    }));
   }
 
   const way = (w) => ({
@@ -130,4 +118,40 @@ export async function loadCampusData(onProgress = () => {}) {
   data.areas = json.areas.map((a) => ({ kind: a.k, name: a.n || null, sport: a.sp || null, surface: a.sf || null, ring: toMetres(a.p) }));
   data.lines = json.lines.map((l) => ({ kind: l.k, height: l.h || 0, bridge: !!l.br, pts: toMetres(l.p) }));
   return data;
+}
+
+/**
+ * One building record. `ground` is [lowest, average, highest] terrain height under the footprint;
+ * `eaves` the wall height above the average ground (defaults to `height`).
+ */
+export function makeBuilding({ ring, holes = [], ground, height, eaves = height, minHeight = 0, ...rest }) {
+  const info = ringInfo(ring);
+  const [gMin, gAvg, gMax] = ground;
+  return {
+    name: null,
+    kind: 'yes',
+    levels: 0,
+    roofShape: 'flat',
+    roofHeight: 0,
+    colour: null,
+    roofColour: null,
+    wallMaterial: null,
+    hidden: false,
+    ...rest,
+    height,
+    minHeight,
+    ring,
+    holes,
+    x: info.cx,
+    z: info.cz,
+    area: info.area,
+    minX: info.minX, minZ: info.minZ, maxX: info.maxX, maxZ: info.maxZ,
+    radius: 0.5 * Math.hypot(info.maxX - info.minX, info.maxZ - info.minZ),
+    groundMin: gMin,
+    groundMax: gMax,
+    ground: gAvg, // the floor line: storeys and windows are measured up from here
+    base: gMin, // y of the lowest ground under the footprint
+    bottom: minHeight ? gAvg + minHeight : -Infinity, // y of the underside (floating parts / canopies)
+    top: gAvg + eaves, // y of the roof (eaves)
+  };
 }

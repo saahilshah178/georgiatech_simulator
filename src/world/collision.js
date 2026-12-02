@@ -141,10 +141,12 @@ export class Collision {
 
   /**
    * Height of a pitched / pyramidal roof above the eaves at (x,z) (0 for flat roofs).
-   * The roof rises linearly from the footprint edge toward the centroid, optionally to a flat top.
+   * Buildings meshed by world/buildings.js carry the exact surface (`roofFn`); anything else rises
+   * linearly from the footprint edge toward the centroid, optionally to a flat top.
    */
   static roofRise(b, x, z) {
     if (!b.roofApex) return 0;
+    if (b.roofFn) return Math.max(0, b.roofFn(x, z)); // the mesher's own roof surface
     const dx = x - b.x;
     const dz = z - b.z;
     if (dx * dx + dz * dz < 1e-6) return b.roofApex;

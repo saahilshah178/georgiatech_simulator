@@ -1,0 +1,498 @@
+import * as THREE from 'three';
+import { KIND, offsetRing, orientedBox, signedArea, wallRuns } from './mesh.js';
+import { materialIndex } from './materials.js';
+import { FACADE_DEFAULTS, STYLES, sideOf } from './spec.js';
+
+// Authored extras that give a building its silhouette and its front door: porticos, canopies,
+// entrances, colonnades, towers, fins, chimneys, roof screens... Each is a few boxes and cylinders in
+// the same chunk mesh as the walls. docs/BUILDINGS.md describes every type and its fields.
+//
+// Placement: `at: [x, z]` (world metres) snaps to the nearest wall and faces out from it; or
+// `side: 'N'|'E'|'S'|'W'` + `t` (0..1 along the longest wall on that side, default centre).
+// `face` (compass degrees the feature looks toward) overrides the facing; `y` is height above the
+// building's floor line unless a type says otherwise.
+
+const _c = new THREE.Color();
+const col = (hex) => new THREE.Color(hex);
+const D2R = Math.PI / 180;
+
+/** Nearest point on the outer ring to (x, z), with that wall's outward normal. */
+function snapToWall(b, x, z) {
+  const ring = b.ring;
+  const n = ring.length;
+  const out = signedArea(ring) > 0 ? 1 : -1;
+  let best = null;
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const ax = ring[j], az = ring[j + 1];
+    const dx = ring[i] - ax, dz = ring[i + 1] - az;
+    const l2 = dx * dx + dz * dz;
+    if (l2 < 0.01) continue;
+    let t = ((x - ax) * dx + (z - az) * dz) / l2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + dx * t, qz = az + dz * t;
+    const d = (x - qx) ** 2 + (z - qz) ** 2;
+    if (!best || d < best.d) {
+      const l = Math.sqrt(l2);
+      best = { d, x: qx, z: qz, nx: (dz / l) * out, nz: (-dx / l) * out, len: l };
+    }
+  }
+  return best;
+}
+
+/** The longest straight wall facing a compass side; point at fraction t along it. */
+function wallOnSide(b, side, t = 0.5) {
+  const ring = b.ring;
+  const n = ring.length;
+  const out = signedArea(ring) > 0 ? 1 : -1;
+  let best = null;
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const ax = ring[j], az = ring[j + 1];
+    const dx = ring[i] - ax, dz = ring[i + 1] - az;
+    const l = Math.hypot(dx, dz);
+    if (l < 0.5) continue;
+    const nx = (dz / l) * out, nz = (-dx / l) * out;
+    if (sideOf(nx, nz) !== side) continue;
+    // prefer long walls that sit on the outside of the plan on that side
+    const mx = ax + dx * 0.5, mz = az + dz * 0.5;
+    const reach = mx * nx + mz * nz;
+    const score = l + reach * 0.15;
+    if (!best || score > best.score) {
+      // run the fraction left-to-right as seen from outside (west->east on N/S walls, north->south on E/W)
+      const fwd = side === 'N' || side === 'S' ? dx > 0 : dz > 0;
+      const tt = fwd ? t : 1 - t;
+      best = { score, x: ax + dx * tt, z: az + dz * tt, nx, nz, len: l };
+    }
+  }
+  return best;
+}
+
+function anchor(b, ft) {
+  let a = null;
+  if (ft.at) a = snapToWall(b, ft.at[0], ft.at[1]);
+  else if (ft.side) a = wallOnSide(b, ft.side, ft.t ?? 0.5);
+  if (!a) {
+    const s = ft.side || 'S';
+    const nx = s === 'E' ? 1 : s === 'W' ? -1 : 0, nz = s === 'S' ? 1 : s === 'N' ? -1 : 0;
+    a = { x: b.x + nx * (b.maxX - b.minX) / 2, z: b.z + nz * (b.maxZ - b.minZ) / 2, nx, nz, len: 10 };
+  }
+  if (ft.face !== undefined) {
+    a.nx = Math.sin(ft.face * D2R);
+    a.nz = -Math.cos(ft.face * D2R);
+  }
+  if (ft.free && ft.at) { a.x = ft.at[0]; a.z = ft.at[1]; }
+  a.tx = -a.nz;
+  a.tz = a.nx;
+  a.yaw = Math.atan2(a.nx, a.nz);
+  return a;
+}
+
+export function buildFeatures(cb, b, f, ctx) {
+  const list = f.features || [];
+  for (const ft of list) {
+    const fn = TYPES[ft.type];
+    if (!fn) {
+      console.warn(`[buildings] unknown feature type "${ft.type}" on ${b.name}`);
+      continue;
+    }
+    try {
+      fn(cb, b, f, ft, ctx);
+    } catch (err) {
+      console.warn(`[buildings] feature ${ft.type} on ${b.name} failed`, err);
+    }
+  }
+  if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
+}
+
+const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge };
+
+// ---- classical portico: steps, a row of columns, entablature, optional pediment
+function portico(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 12, d = ft.d ?? 3.5, h = ft.h ?? 7;
+  const n = Math.max(2, ft.columns ?? 4);
+  const r = ft.colR ?? Math.max(0.28, h * 0.045);
+  const c = col(ft.color || f.trim);
+  const stone = materialIndex(ft.mat || 'plain');
+  const y0 = yFloor + (ft.y ?? 0);
+  const cx = a.x + a.nx * d * 0.5, cz = a.z + a.nz * d * 0.5;
+  // stylobate and steps down to the ground
+  const drop = Math.max(0.6, yFloor - b.groundMin + 0.4);
+  cb.box(cx, y0 - drop, cz, w + 0.6, drop, d + 0.4, c.clone().multiplyScalar(0.92), materialIndex('stone'), a.yaw);
+  const nSteps = ft.steps ?? Math.min(6, Math.max(2, Math.round((yFloor - b.groundMin) / 0.17)));
+  for (let i = 0; i < nSteps; i++) {
+    const out = d + 0.2 + (i + 1) * 0.32;
+    cb.box(a.x + a.nx * out, y0 - drop, a.z + a.nz * out, w + 0.6 - 0.0, drop - (i + 1) * 0.16, 0.34, c.clone().multiplyScalar(0.86), materialIndex('stone'), a.yaw);
+  }
+  // columns along the front edge
+  const fx = a.x + a.nx * (d - r - 0.15), fz = a.z + a.nz * (d - r - 0.15);
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * (w - 2 * r - 0.3);
+    const x = fx + a.tx * t, z = fz + a.tz * t;
+    if (ft.square) cb.box(x, y0, z, r * 2, h, r * 2, c, stone, a.yaw);
+    else {
+      cb.cyl(x, y0 + 0.25, z, r, h - 0.5, c, stone);
+      cb.box(x, y0, z, r * 2.7, 0.25, r * 2.7, c, stone, a.yaw);
+      cb.box(x, y0 + h - 0.25, z, r * 2.7, 0.25, r * 2.7, c, stone, a.yaw);
+    }
+  }
+  // entablature and roof slab
+  const eh = ft.entab ?? Math.max(0.6, h * 0.12);
+  cb.box(cx, y0 + h, cz, w, eh, d, c, stone, a.yaw);
+  if (ft.pediment) {
+    const rise = typeof ft.pediment === 'number' ? ft.pediment : w * 0.16;
+    prismGable(cb, cx, y0 + h + eh, cz, w + 0.4, d + 0.2, rise, a, c, col(ft.roofColor || f.roof.color || '#555'), stone);
+  } else {
+    cb.box(cx, y0 + h + eh, cz, w + 0.5, 0.18, d + 0.3, c.clone().multiplyScalar(0.9), stone, a.yaw);
+  }
+}
+
+/** A triangular-section roof block: gable faces along the tangent ends... i.e. ridge runs out from the wall. */
+function prismGable(cb, cx, y, cz, w, d, rise, a, wallC, roofC, layer) {
+  const hx = w / 2, hd = d / 2;
+  const P = (s, u, v) => [cx + a.tx * s + a.nx * u, y + v, cz + a.tz * s + a.nz * u];
+  // front and back triangles
+  for (const u of [hd, -hd]) {
+    const A = P(-hx, u, 0), B = P(hx, u, 0), C = P(0, u, rise);
+    const nx = a.nx * Math.sign(u), nz = a.nz * Math.sign(u);
+    const i0 = cb.vert(A[0], A[1], A[2], nx, 0, nz, wallC, 0, 0, KIND.SOLID, layer, 0, 0);
+    const i1 = cb.vert(B[0], B[1], B[2], nx, 0, nz, wallC, 0, 0, KIND.SOLID, layer, 0, 0);
+    const i2 = cb.vert(C[0], C[1], C[2], nx, 0, nz, wallC, 0, 0, KIND.SOLID, layer, 0, 0);
+    cb.idx.push(i0, i1, i2, i0, i2, i1);
+  }
+  const shingle = materialIndex('shingle');
+  cb.face(P(-hx, hd, 0), P(0, hd, rise), P(0, -hd, rise), P(-hx, -hd, 0), roofC, shingle, KIND.ROOF);
+  cb.face(P(0, hd, rise), P(hx, hd, 0), P(hx, -hd, 0), P(0, -hd, rise), roofC, shingle, KIND.ROOF);
+  cb.face(P(-hx, -hd, 0), P(0, -hd, rise), P(0, hd, rise), P(-hx, hd, 0), roofC, shingle, KIND.ROOF);
+  cb.face(P(0, -hd, rise), P(hx, -hd, 0), P(hx, hd, 0), P(0, hd, rise), roofC, shingle, KIND.ROOF);
+}
+
+// ---- flat canopy over a door, optionally on posts
+function canopy(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 6, d = ft.d ?? 2.5, th = ft.th ?? 0.28;
+  const y = yFloor + (ft.y ?? 3.2);
+  const c = col(ft.color || f.trim);
+  const layer = materialIndex(ft.mat || 'plain');
+  const cx = a.x + a.nx * d * 0.5, cz = a.z + a.nz * d * 0.5;
+  cb.box(cx, y, cz, w, th, d, c, layer, a.yaw);
+  if (ft.glass) cb.box(cx, y + th, cz, w - 0.3, 0.05, d - 0.3, col('#6f8794'), 0, a.yaw, KIND.GLASS, 0);
+  const posts = ft.posts ?? 0;
+  for (let i = 0; i < posts; i++) {
+    const t = posts === 1 ? 0 : (i / (posts - 1) - 0.5) * (w - 0.5);
+    const x = a.x + a.nx * (d - 0.25) + a.tx * t, z = a.z + a.nz * (d - 0.25) + a.tz * t;
+    const y0 = Math.min(yFloor, b.groundMin) - 0.3;
+    cb.box(x, y0, z, ft.postW ?? 0.22, y - y0, ft.postW ?? 0.22, col(ft.postColor || ft.color || f.trim), layer, a.yaw);
+  }
+}
+
+// ---- glazed entrance set in a frame
+function entrance(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 3.6, h = ft.h ?? 2.7;
+  const y0 = yFloor + (ft.y ?? 0);
+  const frame = col(ft.frame || '#2b2f34');
+  const plain = materialIndex('plain');
+  const ox = a.x + a.nx * 0.08, oz = a.z + a.nz * 0.08;
+  cb.box(ox, y0, oz, w, h, 0.06, col(ft.glass || '#2a3a45'), 0, a.yaw, KIND.GLASS, 1);
+  // frame, transom bar and door stiles
+  cb.box(ox, y0 + h, oz, w + 0.3, 0.16, 0.22, frame, plain, a.yaw);
+  for (const s of [-1, 1]) cb.box(ox + a.tx * s * (w / 2 + 0.07), y0, oz + a.tz * s * (w / 2 + 0.07), 0.14, h, 0.22, frame, plain, a.yaw);
+  const leaves = Math.max(2, Math.round(w / 1.0));
+  for (let i = 1; i < leaves; i++) {
+    const t = (i / leaves - 0.5) * w;
+    cb.box(ox + a.tx * t, y0, oz + a.tz * t, 0.07, h, 0.12, frame, plain, a.yaw);
+  }
+  cb.box(ox, y0 + 2.15, oz, w, 0.07, 0.12, frame, plain, a.yaw);
+  if (ft.surround) {
+    const sc = col(ft.surround === true ? f.trim : ft.surround);
+    const sw = ft.surroundW ?? 0.5;
+    const stone = materialIndex('stone');
+    cb.box(ox, y0 + h + 0.16, oz, w + 2 * sw + 0.3, sw, 0.3, sc, stone, a.yaw);
+    for (const s of [-1, 1]) cb.box(ox + a.tx * s * (w / 2 + 0.14 + sw / 2), y0, oz + a.tz * s * (w / 2 + 0.14 + sw / 2), sw, h + 0.16, 0.3, sc, stone, a.yaw);
+  }
+  if (ft.canopy) canopy(cb, b, f, { at: ft.at, side: ft.side, t: ft.t, face: ft.face, w: w + 1.6, d: 2.2, y: h + 0.35, ...(ft.canopy === true ? {} : ft.canopy) }, { yFloor });
+}
+
+// ---- a row of columns carrying a beam (arcade, pergola, covered walk)
+function colonnade(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? a.len, d = ft.d ?? 3, h = ft.h ?? 4;
+  const spacing = ft.spacing ?? 4;
+  const n = Math.max(2, Math.round(w / spacing) + 1);
+  const r = ft.colR ?? 0.25;
+  const c = col(ft.color || f.trim);
+  const layer = materialIndex(ft.mat || 'plain');
+  const y0 = yFloor + (ft.y ?? 0);
+  const yg = Math.min(yFloor, b.groundMin) - 0.3;
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1) - 0.5) * w;
+    const x = a.x + a.nx * d + a.tx * t, z = a.z + a.nz * d + a.tz * t;
+    if (ft.square) cb.box(x, yg, z, r * 2, y0 + h - yg, r * 2, c, layer, a.yaw);
+    else cb.cyl(x, yg, z, r, y0 + h - yg, c, layer);
+  }
+  cb.box(a.x + a.nx * d, y0 + h, a.z + a.nz * d, w + r * 2, ft.beam ?? 0.45, r * 2 + 0.1, c, layer, a.yaw);
+  if (ft.roof !== false) cb.box(a.x + a.nx * d * 0.5, y0 + h + (ft.beam ?? 0.45), a.z + a.nz * d * 0.5, w + r * 2, 0.18, d + r * 2, col(ft.roofColor || '#8f8d88'), layer, a.yaw);
+}
+
+// ---- a tower or raised block: its own walls (with windows) and roof
+function tower(cb, b, f, ft, ctx) {
+  const { yFloor, yEave, table } = ctx;
+  const ob = orientedBox(b.ring);
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const yaw = ft.yaw !== undefined ? ft.yaw * D2R : ob ? Math.atan2(ob.ax, ob.az) : 0;
+  const w = ft.w ?? 6, d = ft.d ?? w;
+  const fromGround = ft.from === 'ground';
+  const y0 = fromGround ? b.groundMin - 1 : yEave + (ft.y ?? 0);
+  const y1 = (fromGround ? yFloor : yEave) + (ft.h ?? 8);
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const ring = [];
+  const pts = ft.sides && ft.sides > 4 ? ft.sides : 4;
+  if (pts === 4) {
+    for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]) ring.push(x + lx * cs + lz * sn, z - lx * sn + lz * cs);
+  } else {
+    for (let i = 0; i < pts; i++) {
+      const an = (i / pts) * Math.PI * 2 + yaw;
+      ring.push(x + Math.cos(an) * w / 2, z + Math.sin(an) * d / 2);
+    }
+  }
+  const style = ft.style && STYLES[ft.style] ? STYLES[ft.style] : null;
+  const tf = { ...FACADE_DEFAULTS, ...f, ...(style || {}), ...ft, parapet: ft.parapet ?? 0.4 };
+  if (!fromGround) { tf.baseH = 0; tf.ground = 'same'; tf.groundH = 0; }
+  const wallC = col(tf.wall);
+  const row = table.row(tf);
+  const vBase = fromGround ? yFloor : y0;
+  let H = y1 - vBase;
+  // keep the storey count off a rounding edge (see addWalls in buildings.js)
+  const fl = (H - tf.cornice - (tf.groundH || 0)) / tf.floorH + 0.5;
+  if (Math.abs(fl - Math.round(fl)) < 0.02) H += 0.03 * tf.floorH;
+  const out = signedArea(ring) > 0;
+  const n = ring.length;
+  const flatTop = !ft.roof || ft.roof.type === 'flat' || !ft.roof.type;
+  const top = y1 + (flatTop ? tf.parapet : 0);
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const ax = ring[j], az = ring[j + 1], bx = ring[i], bz = ring[i + 1];
+    let len = Math.hypot(bx - ax, bz - az);
+    let nx = (bz - az) / len, nz = -(bx - ax) / len;
+    if (!out) { nx = -nx; nz = -nz; }
+    const nbay = len / tf.bay + 0.4;
+    if (Math.abs(nbay - Math.round(nbay)) < 0.02) len *= 1.01;
+    cb.g = fromGround ? b.groundMin - vBase : 0;
+    const a0 = cb.vert(ax, y0, az, nx, 0, nz, wallC, 0, y0 - vBase, KIND.FACADE, row, len, H);
+    const b0 = cb.vert(bx, y0, bz, nx, 0, nz, wallC, len, y0 - vBase, KIND.FACADE, row, len, H);
+    const b1 = cb.vert(bx, top, bz, nx, 0, nz, wallC, len, top - vBase, KIND.FACADE, row, len, H);
+    const a1 = cb.vert(ax, top, az, nx, 0, nz, wallC, 0, top - vBase, KIND.FACADE, row, len, H);
+    if (out) cb.idx.push(a0, b1, b0, a0, a1, b1);
+    else cb.idx.push(a0, b0, b1, a0, b1, a1);
+  }
+  cb.g = 0;
+  const r = ft.roof || {};
+  const rc = col(r.color || f.roof.color || '#777');
+  const rl = materialIndex(r.mat || (flatTop ? 'membrane' : 'slate'));
+  if (flatTop) {
+    cb.cap(ring, [], y1, rc, rl, true, KIND.ROOF);
+  } else if (r.type === 'dome') {
+    cb.prim('dome', x, y1, z, w * 1.02, (r.h ?? w * 0.5) * 2, d * 1.02, rc, rl);
+  } else {
+    // pyramid / spire: four (or n) sloped faces to an apex
+    const rh = r.h ?? w * 0.6;
+    const o = r.overhang ?? 0.25;
+    const er = offsetRing(ring, o);
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+      const A = [er[j], y1, er[j + 1]], B = [er[i], y1, er[i + 1]], C = [x, y1 + rh, z];
+      if (out) cb.face(B, A, C, C, rc, rl, KIND.ROOF);
+      else cb.face(A, B, C, C, rc, rl, KIND.ROOF);
+    }
+    cb.cap(Array.from(er), [], y1 - 0.02, col(tf.trim), materialIndex('plain'), false, KIND.SOLID);
+  }
+}
+
+// ---- generic solids
+function box(cb, b, f, ft, { yFloor, yEave }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const ob = orientedBox(b.ring);
+  const yaw = ft.yaw !== undefined ? ft.yaw * D2R : ob ? Math.atan2(ob.ax, ob.az) : 0;
+  const y0 = ft.on === 'ground' ? yFloor + (ft.y ?? 0) : yEave + (ft.y ?? 0);
+  const glass = ft.mat === 'glass';
+  cb.box(x, y0, z, ft.w ?? 4, ft.h ?? 3, ft.d ?? 4, col(ft.color || (glass ? '#5f7886' : '#9a9c9b')), glass ? 0 : materialIndex(ft.mat || 'ribbed'), yaw, glass ? KIND.GLASS : KIND.SOLID, glass ? 0.6 : 0);
+}
+
+function cylinder(cb, b, f, ft, { yFloor, yEave }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const y0 = ft.on === 'ground' ? yFloor + (ft.y ?? 0) : yEave + (ft.y ?? 0);
+  cb.cyl(x, y0, z, ft.r ?? 2, ft.h ?? 3, col(ft.color || '#9a9c9b'), materialIndex(ft.mat || 'plain'));
+}
+
+function dome(cb, b, f, ft, { yEave }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const r = ft.r ?? 6;
+  cb.prim('dome', x, yEave + (ft.y ?? 0), z, r * 2, (ft.h ?? r * 0.6) * 2, r * 2, col(ft.color || '#9fb0bf'), materialIndex(ft.mat || 'seam'));
+}
+
+function spire(cb, b, f, ft, { yEave }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const w = ft.w ?? 3;
+  cb.prim(ft.round ? 'cone' : 'pyr', x, yEave + (ft.y ?? 0) + (ft.h ?? 8) / 2, z, w, ft.h ?? 8, w, col(ft.color || '#5f6a63'), materialIndex(ft.mat || 'slate'), (ft.yaw ?? 0) * D2R);
+}
+
+// ---- vertical fins / sunshade blades standing off a wall
+function fins(cb, b, f, ft, { yFloor, H }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? a.len;
+  const spacing = ft.spacing ?? 1.5;
+  const n = Math.max(2, Math.round(w / spacing) + 1);
+  const d = ft.d ?? 0.6, th = ft.th ?? 0.12;
+  const y0 = yFloor + (ft.y ?? 4.5);
+  const h = ft.h ?? Math.max(2, H - (ft.y ?? 4.5) - 0.5);
+  const c = col(ft.color || f.trim);
+  const layer = materialIndex(ft.mat || 'plain');
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1) - 0.5) * w;
+    cb.box(a.x + a.nx * d * 0.5 + a.tx * t, y0, a.z + a.nz * d * 0.5 + a.tz * t, th, h, d, c, layer, a.yaw);
+  }
+}
+
+// ---- horizontal projecting bands (sunshades, balcony slabs) along a wall
+function bands(cb, b, f, ft, { yFloor, H }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? a.len;
+  const d = ft.d ?? 0.8, th = ft.th ?? 0.15;
+  const every = ft.every ?? f.floorH;
+  const y0 = ft.y ?? every;
+  const c = col(ft.color || f.trim);
+  const layer = materialIndex(ft.mat || 'plain');
+  for (let y = y0; y < (ft.top ?? H) - 0.2; y += every) cb.box(a.x + a.nx * d * 0.5, yFloor + y, a.z + a.nz * d * 0.5, w, th, d, c, layer, a.yaw);
+}
+
+function chimney(cb, b, f, ft, { yEave, prof }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const w = ft.w ?? 0.9, d = ft.d ?? 0.7;
+  const rise = prof ? Math.max(0, prof.rise(x, z)) : 0;
+  const h = (ft.h ?? 1.6) + rise + 0.5;
+  const ob = orientedBox(b.ring);
+  const yaw = ob ? Math.atan2(ob.ax, ob.az) : 0;
+  cb.box(x, yEave - 0.5, z, w, h, d, col(ft.color || f.wall), materialIndex(ft.mat || 'brick'), yaw);
+  cb.box(x, yEave - 0.5 + h, z, w + 0.16, 0.12, d + 0.16, col('#8a8680'), materialIndex('plain'), yaw);
+}
+
+function steps(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 6;
+  const n = ft.n ?? Math.max(2, Math.round((yFloor - b.groundMin) / 0.17));
+  const c = col(ft.color || '#bdb7aa');
+  const layer = materialIndex('concrete');
+  for (let i = 0; i < n; i++) {
+    const out = 0.17 + i * 0.32;
+    cb.box(a.x + a.nx * out, yFloor - (i + 1) * 0.17 - 1.2, a.z + a.nz * out, w, 1.2, 0.34, c, layer, a.yaw);
+  }
+}
+
+// ---- sloped fabric / metal awning
+function awning(cb, b, f, ft, { yFloor }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 4, d = ft.d ?? 1.2;
+  const y = yFloor + (ft.y ?? 2.9);
+  const c = col(ft.color || '#2f4a3a');
+  const drop = ft.drop ?? 0.5;
+  const P = (s, u, v) => [a.x + a.tx * s + a.nx * u, y + v, a.z + a.tz * s + a.nz * u];
+  const plain = materialIndex('plain');
+  cb.face(P(-w / 2, d, -drop), P(w / 2, d, -drop), P(w / 2, 0.02, 0), P(-w / 2, 0.02, 0), c, plain);
+  cb.face(P(w / 2, d, -drop), P(-w / 2, d, -drop), P(-w / 2, 0.02, 0), P(w / 2, 0.02, 0), c, plain);
+  cb.face(P(w / 2, d, -drop - 0.25), P(-w / 2, d, -drop - 0.25), P(-w / 2, d, -drop), P(w / 2, d, -drop), c, plain);
+  cb.face(P(-w / 2, d, -drop - 0.25), P(w / 2, d, -drop - 0.25), P(w / 2, d, -drop), P(-w / 2, d, -drop), c, plain);
+}
+
+// ---- a wall gable rising above the eaves (cross-gable, pediment over an entrance bay)
+function gablet(cb, b, f, ft, { yEave }) {
+  const a = anchor(b, ft);
+  const w = ft.w ?? 8, rise = ft.h ?? w * 0.3, d = ft.d ?? Math.min(6, w * 0.6);
+  const wallC = col(ft.color || f.wall);
+  // sits flush with the wall and runs back into the roof
+  const cx = a.x - a.nx * (d / 2 - 0.05), cz = a.z - a.nz * (d / 2 - 0.05);
+  prismGable(cb, cx, yEave + (ft.y ?? 0), cz, w, d, rise, a, wallC, col(ft.roofColor || f.roof.color || '#555'), materialIndex(f.mat));
+}
+
+// ---- roof-top screen wall hiding plant, set back from the edge
+function screen(cb, b, f, s, { yEave }) {
+  const setback = s.setback ?? 3;
+  const inner = offsetRing(b.ring, -setback);
+  if (Math.abs(signedArea(inner)) < 40) return;
+  // an inset that turned inside out (narrow wings) is not worth drawing
+  if (Math.sign(signedArea(inner)) !== Math.sign(signedArea(b.ring))) return;
+  _c.set(s.color || '#a5a8a8');
+  const c = _c.clone();
+  const layer = materialIndex(s.mat || 'ribbed');
+  const h = s.h ?? 2.8;
+  const n = inner.length;
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const A = [inner[j], yEave, inner[j + 1]], B = [inner[i], yEave, inner[i + 1]];
+    const C = [inner[i], yEave + h, inner[i + 1]], D = [inner[j], yEave + h, inner[j + 1]];
+    cb.face(A, B, C, D, c, layer);
+    cb.face(B, A, D, C, c, layer);
+  }
+}
+
+// ---- a slab projecting from the wall and following it round corners and curves: sunshades,
+//      continuous balconies, a roof that oversails, a canopy along a whole front
+function ledge(cb, b, f, ft, { yFloor, H }) {
+  const { runs } = wallRuns(b.ring, false);
+  let picked = runs;
+  if (ft.at) {
+    let best = null, bd = Infinity;
+    for (const run of runs) {
+      for (const e of run.edges) {
+        const t = Math.max(0, Math.min(1, ((ft.at[0] - e.ax) * e.dx + (ft.at[1] - e.az) * e.dz) / e.len));
+        const d = (ft.at[0] - e.ax - e.dx * e.len * t) ** 2 + (ft.at[1] - e.az - e.dz * e.len * t) ** 2;
+        if (d < bd) { bd = d; best = run; }
+      }
+    }
+    picked = best ? [best] : [];
+  } else if (ft.side) {
+    picked = runs.filter((r) => !r.curved && sideOf(r.nx, r.nz) === ft.side);
+  }
+  const d = ft.d ?? 1, th = ft.th ?? 0.2;
+  const c = col(ft.color || f.trim);
+  const layer = materialIndex(ft.mat || 'plain');
+  const glass = ft.mat === 'glass';
+  const kind = glass ? KIND.GLASS : KIND.SOLID;
+  const every = ft.every ?? 0;
+  const y0 = ft.y ?? H;
+  const top = ft.top ?? H + 0.01;
+  for (const run of picked) {
+    const E = run.edges;
+    // outer line: each vertex pushed out along the averaged normal of the walls meeting there
+    const P = [];
+    for (let k = 0; k <= E.length; k++) {
+      const p = E[k - 1] || (run.closed ? E[E.length - 1] : null), q = E[k] || (run.closed ? E[0] : null);
+      const e = q || p;
+      const x = q ? q.ax : p.bx, z = q ? q.az : p.bz;
+      let nx = (p ? p.nx : 0) + (q ? q.nx : 0), nz = (p ? p.nz : 0) + (q ? q.nz : 0);
+      const l = Math.hypot(nx, nz) || 1;
+      nx /= l; nz /= l;
+      // keep the projection true where two walls meet at an angle
+      const k2 = 1 / Math.max(0.5, nx * e.nx + nz * e.nz);
+      P.push([x, z, x + nx * d * k2, z + nz * d * k2]);
+    }
+    for (let y = y0; y <= top; y += every || Infinity) {
+      const ya = yFloor + y - th, yb = yFloor + y;
+      for (let k = 0; k < E.length; k++) {
+        const a = P[k], q = P[k + 1];
+        both(cb, [a[2], yb, a[3]], [q[2], yb, q[3]], [q[0], yb, q[1]], [a[0], yb, a[1]], c, layer, kind); // top
+        both(cb, [a[0], ya, a[1]], [q[0], ya, q[1]], [q[2], ya, q[3]], [a[2], ya, a[3]], c, layer, kind); // soffit
+        both(cb, [a[2], ya, a[3]], [q[2], ya, q[3]], [q[2], yb, q[3]], [a[2], yb, a[3]], c, layer, kind); // edge
+      }
+      // close the two ends of an open run
+      if (!run.closed && E.length) {
+        const a = P[0], q = P[E.length];
+        both(cb, [a[0], ya, a[1]], [a[2], ya, a[3]], [a[2], yb, a[3]], [a[0], yb, a[1]], c, layer, kind);
+        both(cb, [q[2], ya, q[3]], [q[0], ya, q[1]], [q[0], yb, q[1]], [q[2], yb, q[3]], c, layer, kind);
+      }
+      if (!every) break;
+    }
+  }
+}
+
+/** A quad visible from both sides (thin slabs, whichever way the wall runs). */
+function both(cb, a, b, c, d, color, layer, kind) {
+  cb.face(a, b, c, d, color, layer, kind);
+  cb.face(d, c, b, a, color, layer, kind);
+}

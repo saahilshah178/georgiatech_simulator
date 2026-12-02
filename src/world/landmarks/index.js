@@ -7,6 +7,7 @@ import { buildMidtown } from './midtown.js';
 import { buildCampus } from './campus.js';
 import { buildSkyline } from './skyline.js';
 import { buildFurniture } from './furniture.js';
+import { authoredFor } from '../facade/authored.js';
 
 // Hand-built hero landmarks + street furniture layered on top of the extruded OSM buildings.
 // Each landmark "site" merges into one solid (Lambert) and one glow (unlit, night-boosted) mesh,
@@ -35,9 +36,14 @@ export function createLandmarks(world) {
     onUpdate(fn) {
       updaters.push(fn);
     },
-    /** Find data buildings by exact OSM name. */
+    /**
+     * Find data buildings by exact OSM name. A building with an authored spec (src/data/buildings)
+     * has its whole look there, so the add-ons in this folder step aside unless the spec says `legacy: true`.
+     */
     buildings(name) {
-      return world.data.buildings.filter((b) => b.name === name);
+      const list = world.data.buildings.filter((b) => b.name === name && !b.partOf);
+      const spec = list.length ? authoredFor(list[0]) : null;
+      return spec && !spec.legacy ? [] : list;
     },
     poi(name) {
       return world.data.pois.find((p) => p.name === name) || null;

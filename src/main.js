@@ -8,6 +8,7 @@ import { Collision } from './world/collision.js';
 import { Dynamics } from './world/dynamics.js';
 import { createGroundMaterial } from './world/ground.js';
 import { createBuildings } from './world/buildings.js';
+import { applyAuthoredMassing } from './world/facade/authored.js';
 import { createRoads } from './world/roads.js';
 import { createVegetation } from './world/vegetation.js';
 import { buildGraphs } from './world/graph.js';
@@ -46,6 +47,7 @@ async function boot() {
   await nextFrame();
 
   const terrain = new Terrain(data.meta, data.heights);
+  applyAuthoredMassing(data, terrain);
   const collision = new Collision(terrain, data.bounds);
   const dynamics = new Dynamics();
   for (const b of data.buildings) collision.addBuilding(b);
@@ -88,7 +90,7 @@ async function boot() {
   hud.setLoading(0.5, 'Laying brick');
   await nextFrame();
 
-  const buildings = createBuildings(data);
+  const buildings = createBuildings(data, { lowres: isMobile || params.has('lowres'), anisotropy: renderer.capabilities.getMaxAnisotropy(), terrain });
   scene.add(buildings.group);
   world.buildingUniforms = buildings.uniforms;
   hud.setLoading(0.62, 'Paving Ferst Drive');
