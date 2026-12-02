@@ -100,6 +100,12 @@ const TTS_POD = {
   pierEvery: 0, glassType: 2, glass: '#0d0f11', ground: 'storefront', groundH: 5, frame: '#1d2126',
   roof: { type: 'flat', mat: 'membrane', color: '#4a4d50' },
 };
+// 1075 Peachtree parking podium: grey granite piers and spandrels, aluminium louvre screens
+const PEACHTREE_POD = {
+  style: 'deck', mat: 'stone', wall: '#8f9091', accent: '#8f9091', frame: '#c9ccce', glassType: 0, glass: '#b9bcbe', reflect: 0.2,
+  bay: 4.2, floorH: 3.2, winW: 3.0, winH: 2.2, sill: 0.6, mullX: 1, mullY: 8, pierEvery: 1, pierW: 0.9, ground: 'storefront', groundH: 5,
+  roof: { type: 'flat', mat: 'concrete', color: '#8b8c8d', deck: true },
+};
 
 export default {
   // ============================================================ North Avenue Apartments
@@ -241,11 +247,11 @@ export default {
       { type: 'tower', from: 'ground', at: [3, -735], w: 12, d: 12, sides: 12, h: 23.5, mat: 'brick', wall: '#b77a58',
         trim: '#dedad0', frame: '#5a4b3d', bay: 3.0, floorH: 3.15, groundH: 4.0, winW: 1.5, winH: 1.45, sill: 0.9, mullX: 2, mullY: 2,
         band: 0.25, cornice: 1.0, baseH: 0, parapet: 1.6, roof: { type: 'flat', color: '#a9a8a3' } },
-      { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.2, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', coping: '#d8c9a8', side: 'N', t: 0.55, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.3, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', coping: '#d8c9a8', side: 'S', t: 0.75, w: 11, h: 3.5, d: 3, color: '#a8603f' },
-      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.5, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#e6e3dc', side: 'N', t: 0.2, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#e6e3dc', side: 'N', t: 0.55, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#e6e3dc', side: 'S', t: 0.3, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#e6e3dc', side: 'S', t: 0.75, w: 11, h: 3.5, d: 3, color: '#a8603f' },
+      { type: 'gablet', coping: '#e6e3dc', side: 'E', t: 0.5, w: 11, h: 3.5, d: 3, color: '#a8603f' },
     ],
     note: 'ref: housing.gatech.edu photo of the 10th St corner: orange-red brick, white precast cornices and stepped-gable parapets, a lighter-brick round corner drum with a diamond brick pattern and open top storey, bronze frames, recessed ground-floor loggia. Drum approximated by a 12-sided tower; diamond pattern not expressible.',
   },
@@ -283,6 +289,72 @@ export default {
     ],
     note: 'ref: sv_02_w / sv_04_sw: low cream stucco block with a band of green-tinted glazing, a rust-red stucco tower piece and a tall entry; granite walls and parking round it. Tower position approximate.',
   },
+  // ============================================================ Turner campus (Techwood Dr / 10th St)
+  'Turner Broadcasting System': {
+    style: 'brick-modern', mat: 'brick', wall: '#9a5038', trim: '#e4e0d6', trimMat: 'concrete', base: '#d9d4c8', baseMat: 'concrete', baseH: 4,
+    frame: '#3b4046', glass: '#2a3842', bay: 3.4, floorH: 3.9, winW: 2.6, winH: 1.9, mullX: 2, mullY: 1, band: 0.2, cornice: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#e4e3df' },
+    note: 'ref: sat.jpg (white membrane roofs), sv_03_s (10-storey office: red brick with buff precast base and bands, a glazed top storey under a thin projecting roof), sv_04_w (blank red-brick studio walls with ductwork).',
+  },
+  '#2210036192': {
+    style: 'brick-modern', mat: 'brick', wall: '#9a5038', trim: '#e4e0d6', trimMat: 'concrete', base: '#d9d4c8', baseMat: 'concrete', baseH: 7.5,
+    frame: '#3b4046', glass: '#2a3842', bay: 3.2, floorH: 3.7, groundH: 4.2, winW: 2.2, winH: 1.8, mullX: 2, mullY: 1, band: 0.25, cornice: 0.5,
+    roof: { type: 'flat', mat: 'membrane', color: '#e4e3df' },
+    features: [{ type: 'ledge', d: 2.2, th: 0.35, color: '#e9e8e4' }],
+    note: 'sv_03_s: Turner office slab, brick with precast base, glassy top floor and thin projecting roof slab.',
+  },
+  'TBS': {
+    style: 'blank', mat: 'brick', wall: '#9a5038', trim: '#d9d4c8', trimMat: 'concrete', baseH: 0, cornice: 0.4, parapet: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#e4e3df' },
+    note: 'sv_04_w (Turner Broadcasting): studio block in plain red brick, almost windowless, louvres and ducts; white roof (sat).',
+  },
+  'Turner Studios': {
+    style: 'blank', mat: 'brick', wall: '#9a5038', trim: '#d9d4c8', trimMat: 'concrete', baseH: 0, cornice: 0.4, parapet: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#e4e3df' },
+    features: [{ type: 'panel', side: 'W', t: 0.3, w: 5, h: 5, y: 0, color: '#6c6f72' }],
+    note: 'Studio box: windowless red brick like the TBS studios (sv_04_w of Turner Broadcasting System); loading door assumed.',
+  },
+  // ============================================================ small GT-related and Midtown buildings
+  'R. Kirk Landon Learning Center': {
+    style: 'greek', mat: 'brick', wall: '#91523f', trim: '#efece4', frame: '#ecebe5', shutters: 0, height: 4.6, floorH: 4.6,
+    winW: 1.4, winH: 1.8, bay: 3.2, roof: { type: 'hip', mat: 'shingle', color: '#58585a', pitch: 24, overhang: 0.6 },
+    features: [{ type: 'gablet', side: 'S', w: 7, h: 2.8, d: 4, color: '#91523f' }, { type: 'entrance', side: 'S', w: 2.2, h: 2.4, canopy: true }],
+    note: 'ref: sv_01_n: GT child-care centre, a low one-storey red-brick building under a grey hipped shingle roof with gabled entry pavilions. Map height 16 m is wrong.',
+  },
+  'Residence Inn Atlanta Midtown/Georgia Tech': {
+    style: 'brick-modern', mat: 'brick', wall: '#a0533c', trim: '#ddd4c0', trimMat: 'stone', base: '#d2c6ad', baseMat: 'stone', baseH: 3.8,
+    frame: '#ecebe5', glass: '#26313a', bay: 3.2, floorH: 2.9, groundH: 3.8, winW: 1.3, winH: 1.6, mullX: 2, mullY: 2, band: 0, cornice: 0.7, balcony: 1,
+    roof: { type: 'flat', mat: 'membrane', color: '#b5b3ad' },
+    features: [{ type: 'gablet', side: 'E', t: 0.2, w: 7, h: 3.5, d: 4, coping: '#ddd4c0' }, { type: 'awning', side: 'N', t: 0.8, w: 8, d: 2, y: 3, color: '#1f4a3a' }],
+    note: 'ref: sv_01_n / sv_02_e: 8-storey red-brick hotel (former apartments) with small balconies, cast-stone base, stepped brick gable at the corner, green awning.',
+  },
+  'Burge Parking Deck': {
+    style: 'deck', wall: '#bdb8ad', accent: '#b2ada2', bay: 8, floorH: 3.0, height: 9,
+    note: 'ref: sv_01_n: plain grey concrete deck with continuous open tiers and a pedestrian bridge.',
+  },
+  // ============================================================ Coca-Cola headquarters (North Ave at Luckie St)
+  'One Coca-Cola Plaza': {
+    style: 'precast', mat: 'concrete', wall: '#ddd3c1', trim: '#e3dacb', trimMat: 'concrete', base: '#bdb4a4', baseMat: 'stone', baseH: 0,
+    frame: '#3a3b3a', glass: '#1d2328', reflect: 0.45, bay: 2.3, floorH: 3.9, groundH: 7.5, ground: 'arcade', winW: 1.5, winH: 2.3, sill: 0.8,
+    mullX: 1, mullY: 1, band: 0.25, cornice: 1.2, lintel: 0, sillH: 0, parapet: 1.5, lit: 0.45,
+    roof: { type: 'flat', mat: 'membrane', color: '#cfcac0' },
+    features: [{ type: 'panel', side: 'S', y: 113, w: 14, h: 4.5, color: '#c8102e' }],
+    note: 'ref: sv_01..04: 29-storey tower in buff precast, a deep egg-crate grid of small square windows, solid flush corners, tall recessed ground storey behind piers; red Coca-Cola script near the top of the S face (sv_03). sat: glazed pyramids on the roof (not modelled).',
+  },
+  'Coca-Cola USA Building': {
+    style: 'curtain', mat: 'panel', wall: '#8b949a', frame: '#a3abb0', glass: '#4c5a64', reflect: 0.7, accent: '#5c6a74',
+    bay: 1.55, floorH: 3.9, winW: 9, winH: 9, sill: 0, spandrel: 2, band: 0.15, cornice: 0.6, parapet: 1.2, mullX: 1, mullY: 2,
+    base: '#a9a49a', baseMat: 'concrete', baseH: 8,
+    roof: { type: 'flat', mat: 'gravel', color: '#6e6f6c' },
+    note: 'ref: sv_01/sv_03: 20-storey slab of grey-tinted glass in a light grey mullion grid; base of board-formed concrete decks and granite (sv_02/sv_04). sat: stepped glazed terraces at the S end (not modelled).',
+  },
+  // ============================================================ 1075 Peachtree (2008 office) and Loews
+  '1075 Peachtree': {
+    ...GLASS_TOWER, glass: '#3d6a8f', frame: '#9aa6ae', bay: 1.5, floorH: 4.0, balcony: 0, band: 0.3,
+    note: 'ref: sv_01/sv_02: blue reflective glass office tower; podium of grey granite and aluminium louvred parking screens with storefront (Post Office).',
+  },
+  '#5739930292': PEACHTREE_POD, '#5739930296': PEACHTREE_POD,
+  '1065-1075 Peachtree St. NE Parking Garage': { ...PEACHTREE_POD, note: 'same podium as 1075 Peachtree (sv of 1075): granite and louvred screens.' },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */

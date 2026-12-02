@@ -14,6 +14,16 @@ const BIOQUAD = {
   roof: { type: 'flat', mat: 'membrane', color: '#9b9d9e' },
 };
 
+// facilities yard sheds off Hemphill: low brick buildings with flat roofs, and metal-roofed sheds
+const SHED_FLAT = {
+  style: 'midcentury', wall: '#8a4d3d', accent: '#8a4d3d', floorH: 4.5, bay: 6, winW: 1.4, winH: 1.3, sill: 1.6, mullX: 2, pierEvery: 0,
+  roof: { type: 'flat', mat: 'membrane', color: '#5f605f' }, roofPlant: false,
+};
+const SHED_METAL = {
+  style: 'warehouse', wall: '#b9bab4', floorH: 4.5,
+  roof: { type: 'gable', pitch: 8, mat: 'seam', color: '#c2c4c1', overhang: 0.4 }, roofPlant: false,
+};
+
 export default {
   'Christopher W. Klaus Advanced Computing Building': {
     style: 'brick-modern',
@@ -42,7 +52,10 @@ export default {
       // stair/lift core at the NE corner with a flat shade roof on posts
       { type: 'tower', at: [-329, -510], from: 'ground', w: 6, d: 6, h: 17.5, style: 'precast', wall: '#d3cab8', winW: 1.2, winH: 1.2,
         roof: { type: 'flat', color: '#c9c0ae' } },
-      { type: 'box', at: [-329, -510], y: 4.0, w: 8.5, d: 7.5, h: 0.5, color: '#e6e2da', mat: 'plain' },
+      { type: 'box', at: [-329, -510], y: 5.2, w: 8.5, d: 7.5, h: 0.5, color: '#e6e2da', mat: 'plain' },
+      // horizontal louvre screens across the upper part of each level's openings
+      ...['N', 'E', 'W'].flatMap((side) => [0, 1, 2, 3].map((k) => (
+        { type: 'louvres', side, y: k * 3.1 + 1.55, h: 1.0, d: 0.12, blade: 0.18, every: 0.24, mullion: 7.5, color: '#e8e1d2' }))),
     ],
     note: 'refs: sat + 4 street views (2025). Beige precast deck, 4 levels, horizontal louvre screens in the openings (approximated as multi-pane voids). Entry from the E side.',
   },
@@ -139,6 +152,7 @@ export default {
       { type: 'tower', at: [-174.5, -573], yaw: 0, from: 'ground', w: 32, d: 3, h: 22.5, style: 'curtain', glass: '#3f5866', frame: '#9aa3a8', spandrel: 0, bay: 1.6 },
       // grey metal-panel bays with louvre sunshades at the west end and east end
       { type: 'tower', at: [-226, -562], yaw: 0, from: 'ground', w: 2, d: 12, h: 21, style: 'metal', wall: '#6d7376', winW: 9, winH: 2.2, glass: '#2e4652' },
+      ...[0, 1, 2, 3].map((k) => ({ type: 'louvres', at: [-227, -562], w: 11, y: 5.0 + k * 4.6 + 2.0, h: 1.2, d: 0.6, every: 0.3, color: '#c4c9cb' })),
       { type: 'tower', at: [-124, -550], yaw: 0, from: 'ground', w: 2, d: 10, h: 21, style: 'metal', wall: '#6d7376', winW: 9, winH: 2.2, glass: '#2e4652' },
       { type: 'ledge', at: [-174, -573], y: 22, d: 2.2, th: 0.25, color: '#b9bec0' },
       { type: 'box', at: [-175, -556], yaw: 0, w: 30, d: 8, h: 3.5, color: '#b7b9b8' },
@@ -265,6 +279,84 @@ export default {
       { type: 'canopy', side: 'S', t: 0.25, w: 16, d: 3, y: 3.4, color: '#eeece6' },
     ],
     note: 'refs: sat + 4 street views. Light precast spandrels between red brick piers, brick stair pavilions with white trim, round concrete stair tower at NE. Pavilion positions approximate.',
+  },
+
+  'Baker Building': {
+    // GTRI lab block: red brick, thin white precast bands at each floor, grouped deep-set windows
+    style: 'brick-modern', height: 13.8,
+    wall: '#9c5642', trim: '#e3ded3', base: '#bdb6a8', frame: '#3a3f44', glass: '#1d2a33',
+    floorH: 4.4, bay: 7.0, winW: 0.95, winH: 1.9, sill: 1.0, group: 4, gap: 0.25, mullX: 1, mullY: 2, band: 0.35, cornice: 0.6,
+    pierEvery: 3, pierW: 1.4, accent: '#94503e',
+    roof: { type: 'flat', mat: 'gravel', color: '#77736d' },
+    features: [
+      { type: 'canopy', side: 'W', t: 0.15, w: 14, d: 4, y: 4.2, color: '#efeeea', posts: 3 },
+      { type: 'panel', side: 'W', t: 0.6, w: 4, h: 4, color: '#3d4247' },
+      { type: 'box', at: [-277, -500], w: 8, d: 12, h: 2.5, color: '#8f908e' },
+    ],
+    note: 'refs: sat + 4 street views (2025). Three storeys of red brick, white bands at floor lines, grouped windows, white loading canopy on W.',
+  },
+
+  'Centennial Research Building': {
+    // buff precast frame, ribbon windows over red-brick spandrel bands on the curved E and W
+    // faces, full-height red-brick stair towers
+    style: 'precast', height: 22,
+    wall: '#dcd1bd', trim: '#e2d9c6', accent: '#a5523b', base: '#a5523b', baseMat: 'brick', baseH: 1.2,
+    frame: '#8b9196', glass: '#304452', reflect: 0.55,
+    floorH: 3.6, bay: 3.2, winW: 9, winH: 1.5, sill: 1.0, mullX: 3, spandrel: 1, band: 0.25, cornice: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#e3e3df' },
+    sides: {
+      N: { winW: 1.7, winH: 1.5, spandrel: 0 },
+      S: { winW: 1.7, winH: 1.5, spandrel: 0 },
+    },
+    features: [
+      { type: 'tower', at: [-374, -558], yaw: 0, from: 'ground', w: 5, d: 5, h: 22.5, style: 'blank', mat: 'brick', wall: '#a5523b' },
+      { type: 'tower', at: [-343, -558], yaw: 0, from: 'ground', w: 5, d: 5, h: 22.5, style: 'blank', mat: 'brick', wall: '#a5523b' },
+      { type: 'tower', at: [-374, -615], yaw: 0, from: 'ground', w: 5, d: 5, h: 22.5, style: 'blank', mat: 'brick', wall: '#a5523b' },
+      { type: 'tower', at: [-342, -615], yaw: 0, from: 'ground', w: 5, d: 5, h: 22.5, style: 'blank', mat: 'brick', wall: '#a5523b' },
+    ],
+    note: 'refs: sat + 4 street views (2025). Six storeys; buff precast with red brick spandrels on the bowed E/W faces, brick stair towers at the corners (positions from the footprint notches).',
+  },
+
+  "Veteran's Resource Center": {
+    style: 'brick-modern', height: 9,
+    wall: '#984f3b', frame: '#3d4246', glass: '#3c5b5c', floorH: 4.2, winW: 2.6, winH: 2.6, mullX: 3,
+    roof: { type: 'shed', high: 'E', pitch: 8, mat: 'seam', color: '#9aa1a6' },
+    features: [{ type: 'entrance', side: 'S', w: 4, canopy: true }],
+    note: 'refs: sat (grey standing-seam monopitch roof) + street views that mostly show the neighbouring MoSE loading dock. Walls assumed brick like its neighbours; low confidence.',
+  },
+
+  'Machine Shop': {
+    style: 'loft', height: 5.5,
+    wall: '#8c4c3c', frame: '#2f3337', floorH: 5.5, bay: 4.5, winW: 1.6, winH: 1.9, sill: 1.4, mullX: 3, mullY: 3, parapet: 0,
+    roof: { type: 'sawtooth', span: 7, mat: 'seam', color: '#b4b2aa' },
+    note: 'refs: sat (ribbed metal north-light roof) + street view of the brick W wall with steel windows.',
+  },
+
+  "President's House": {
+    // Georgian-revival residence behind a stone wall on Tenth Street
+    style: 'greek', height: 7.2,
+    wall: '#e4dac6', mat: 'brick', trim: '#f2efe8', frame: '#f4f2ec', accent: '#2b3530', base: '#b9b0a0',
+    floorH: 3.4, bay: 3.2, winW: 1.15, winH: 1.9,
+    roof: { type: 'hip', mat: 'slate', color: '#4d5257', pitch: 30, overhang: 0.4 },
+    features: [
+      { type: 'portico', side: 'S', w: 7, d: 2.8, h: 6.6, columns: 4, pediment: true, color: '#f2efe8' },
+      { type: 'chimney', at: [60, -584], h: 2 },
+      { type: 'chimney', at: [69, -578], h: 2 },
+    ],
+    note: 'refs: sat (grey hipped roof, pale walls) only; street views show just the stone boundary wall. Wall colour and portico are assumptions.',
+  },
+
+  'Solid Waste & Recycling': { ...SHED_FLAT, height: 5.0, note: 'refs: sat (dark flat roof) + street view of the facilities yard gate.' },
+  'Landscape & Construction': { ...SHED_FLAT, height: 4.5, note: 'refs: sat (dark flat roof) + gate street view.' },
+  'Old Area 2': { ...SHED_METAL, height: 4.8, note: 'refs: sat (light ribbed metal roof) + yard street views (fenced, building barely visible).' },
+  'Landscape Offices': { ...SHED_METAL, style: 'midcentury', height: 4.2, wall: '#7f4637', winW: 1.2, winH: 1.3, pierEvery: 0, mullX: 2,
+    note: 'refs: sat (light ribbed roof) + W street view (dark red brick, small barred windows).' },
+  'Facilities Waste Storage': { ...SHED_METAL, height: 4.5, roof: { type: 'gable', pitch: 8, mat: 'seam', color: '#8e9294' }, note: 'refs: sat (darker ribbed roof) + gate street view.' },
+  'Facilities Motor Pool': { ...SHED_METAL, height: 4.5, note: 'refs: sat (light ribbed roof) + gate street view.' },
+  'President"s Cottage': {
+    style: 'house', height: 3.2, mat: 'brick', wall: '#8c5a46', trim: '#efece4',
+    roof: { type: 'hip', mat: 'shingle', color: '#5a5048', pitch: 26 },
+    note: 'refs: sat (roof hidden by trees) + street views of the stone gate piers. Small brick cottage assumed; low confidence.',
   },
 };
 

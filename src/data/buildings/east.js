@@ -69,10 +69,10 @@ export default {
         bay: 5.4, floorH: 7.9, winW: 2.6, winH: 5.6, sill: 0.9, arch: 0.12, mullX: 4, mullY: 4, baseH: 0, band: 0.3, cornice: 0.5, lintel: 0.3,
         glass: '#2c3238', reflect: 0.35, roof: { type: 'hip', mat: 'slate', color: '#7d776f', pitch: 36 }, roofPlant: false },
       // kitchen / service wing behind
-      { ring: [489, 338, 499, 338, 499, 353, 496, 353, 496, 374, 488, 374, 488, 381, 489, 381], height: 9, ...SLAB_DORM,
-        wall: '#7f3f30', trim: '#cfc6b2', frame: '#e8e4da', bay: 3.4, floorH: 4.4, winW: 1.4, winH: 2.2, roofPlant: true },
+      { ring: [489, 338, 499, 338, 499, 353, 496, 353, 496, 374, 488, 374, 488, 381, 489, 381], height: 6.5, ...SLAB_DORM,
+        wall: '#7f3f30', trim: '#cfc6b2', frame: '#e8e4da', bay: 3.0, floorH: 6.0, winW: 1.6, winH: 3.4, sill: 1.0, mullX: 3, mullY: 4, roofPlant: true },
     ],
-    note: 'ref: news.gatech.edu photo of the W front after the 2026 renovation. Loggia + hall split into two parts so the arcade and the tall windows can have different bays. Tower lancets and oriel approximated by tall arched windows. E side not in refs: service wing assumed.',
+    note: 'ref: news.gatech.edu photo of the W front after the 2026 renovation. Loggia + hall split into two parts so the arcade and the tall windows can have different bays. Tower lancets and oriel approximated by tall arched windows. sv_02 from the E: one-storey brick service wing with tall white-framed windows, the hall roof behind.',
   },
   // ============================================================ Peters Parking Deck (1989)
   // Long low deck dug into the slope between Fowler St and Techwood Dr. From the streets it shows
@@ -133,7 +133,7 @@ export default {
   'North Avenue Dining Hall': {
     style: 'curtain',
     height: 8.5, mat: 'panel', wall: '#e4e3de', trim: '#ecebe6', trimMat: 'panel', base: '#97503b', baseMat: 'brick', baseH: 0.9,
-    frame: '#c9ccce', glass: '#3a4d58', reflect: 0.6, bay: 1.7, floorH: 7.6, winW: 9, winH: 5.6, sill: 0.4, mullX: 1, mullY: 2, spandrel: 0,
+    frame: '#c9ccce', glass: '#3a4d58', reflect: 0.6, bay: 1.7, floorH: 8.0, winW: 9, winH: 6.4, sill: 0.3, mullX: 1, mullY: 2, spandrel: 0,
     cornice: 0.2, parapet: 0.4, roof: { type: 'flat', mat: 'sedum', color: '#6f7458' }, roofPlant: false,
     sides: { S: { mat: 'brick', wall: '#9c5741', winW: 1.4, winH: 2.2, bay: 4, floorH: 4 } },
     note: 'ref: sv_01 from North Ave (glass curtain wall on brick sill, white panel band), sv_03 (S terrace against the apartment towers), sat (planted roof). Map height 12.9 is too tall from the street side: set 8.5.',
@@ -269,15 +269,25 @@ export default {
   // ============================================================ 1960s brick slabs N of Glenn/Towers
   'Floyd Field Residence Hall': {
     ...SLAB_DORM,
+    bay: 4.3, floorH: 3.0, winW: 3.4, winH: 0.95, sill: 1.15, mullX: 4, mullY: 1, glass: '#15191d', frame: '#2a2a2a', reflect: 0.3,
     sides: { N: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' }, S: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' } },
-    features: [{ type: 'canopy', side: 'S', t: 0.5, w: 6, d: 5, y: 3.2, posts: 2, color: '#e4e1da' }],
-    note: 'ref: housing.gatech.edu photo: plain orange-red brick slab, flat roof, blank end wall with a single vertical strip of stair windows, flat white entrance canopy.',
+    features: [
+      { type: 'canopy', side: 'S', t: 0.5, w: 6, d: 5, y: 3.2, posts: 2, color: '#e4e1da' },
+      { type: 'ledge', side: 'E', y: 2.3, every: 3.0, top: 14, d: 0.6, th: 0.2, color: '#8f4b35', mat: 'brick' },
+      { type: 'ledge', side: 'W', y: 2.3, every: 3.0, top: 14, d: 0.6, th: 0.2, color: '#8f4b35', mat: 'brick' },
+    ],
+    note: 'ref: housing.gatech.edu photo + sv_01..04: hooded window strips on the long sides like Hopkins; plain orange-red brick slab, flat roof, blank end wall with a single vertical strip of stair windows, flat white entrance canopy.',
   },
   'Arthur Hanson Residence Hall': {
     ...SLAB_DORM,
+    bay: 4.3, floorH: 3.0, winW: 3.4, winH: 0.95, sill: 1.15, mullX: 4, mullY: 1, glass: '#15191d', frame: '#2a2a2a', reflect: 0.3,
     sides: { N: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' }, S: { bay: 99, winW: 1.1, winH: 2.6, sill: 0.25, mullX: 1, mullY: 2, frame: '#2e3033' } },
-    features: [{ type: 'canopy', side: 'S', t: 0.3, w: 6, d: 5, y: 3.2, posts: 2, color: '#e4e1da' }],
-    note: 'ref: housing.gatech.edu photo: twin of Field.',
+    features: [
+      { type: 'canopy', side: 'S', t: 0.3, w: 6, d: 5, y: 3.2, posts: 2, color: '#e4e1da' },
+      { type: 'ledge', side: 'E', y: 2.3, every: 3.0, top: 14, d: 0.6, th: 0.2, color: '#8f4b35', mat: 'brick' },
+      { type: 'ledge', side: 'W', y: 2.3, every: 3.0, top: 14, d: 0.6, th: 0.2, color: '#8f4b35', mat: 'brick' },
+    ],
+    note: 'ref: housing.gatech.edu photo: twin of Field (blank end with stair-window slot, hooded strips on the long sides).',
   },
   'Isaac Stiles Hopkins Residence Hall': {
     ...SLAB_DORM,
@@ -413,6 +423,56 @@ export default {
     roof: { type: 'hip', mat: 'shingle', color: '#5c5753', pitch: 26, overhang: 0.5 },
     features: [{ type: 'box', on: 'ground', at: [364, 50], w: 7, d: 4, h: 6.2, yaw: -45, mat: 'glass', color: '#dfe2e0' }],
     note: 'ref: sv_02 (long two-storey red-brick house, white glazed sun-porch bay at the front), alpha-delta-chi/sv_02 (letters, white balcony). Sun-porch position estimated.',
+  },
+  'Kappa Alpha': {
+    ...GREEK_BRICK, wall: '#9a4a39', shutters: 0, floorH: 3.6, height: 8,
+    roof: { type: 'hip', mat: 'shingle', color: '#4f4f52', pitch: 24, overhang: 0.4 },
+    features: [{ type: 'portico', side: 'W', t: 0.5, w: 13, d: 3.8, h: 7.2, columns: 6, pediment: 2.4, color: '#f4f2ec' }],
+    note: 'ref: sv_custom_01 from Techwood Dr: two-storey red-brick Georgian, big white pedimented portico of six columns with the letters in the tympanum, facing W.',
+  },
+  'Phi Mu': {
+    ...GREEK_BRICK, wall: '#9c4b3a', accent: '#1d1f22', shutters: 1, floorH: 3.5, height: 7.5, winW: 1.15,
+    roof: { type: 'hip', mat: 'shingle', color: '#4b4c50', pitch: 24, overhang: 0.4 },
+    features: [{ type: 'portico', side: 'N', t: 0.5, w: 9, d: 3, h: 6.8, columns: 4, color: '#f4f2ec' }],
+    note: 'ref: sv_custom_01 from 5th St: two-storey red-brick house, black shutters, white four-column portico with a flat entablature, French doors below.',
+  },
+  'Sigma Alpha Epsilon': {
+    ...GREEK_BRICK, wall: '#9a5a44', shutters: 0, floorH: 3.3,
+    roof: { type: 'hip', mat: 'shingle', color: '#585653', pitch: 28, overhang: 0.4 },
+    note: 'ref: sv_custom_01 only shows the back across a parking lot: brick, hipped roof, rear deck. Front not verified.',
+  },
+  'Delta Sigma Phi': {
+    ...GREEK_BRICK, wall: '#9a503d', shutters: 0, floorH: 3.2, height: 9.6, base: '#a99d8b', baseMat: 'stone', baseH: 1.1, winW: 1.0,
+    roof: { type: 'hip', mat: 'shingle', color: '#55565a', pitch: 38, overhang: 0.35 },
+    features: [
+      { type: 'gablet', side: 'S', t: 0.3, w: 7, h: 4, d: 5, coping: true },
+      { type: 'gablet', side: 'W', t: 0.5, w: 7, h: 4, d: 5, coping: true },
+      { type: 'gablet', side: 'E', t: 0.5, w: 7, h: 4, d: 5, coping: true },
+    ],
+    note: 'ref: sv_02/03/04: 2000s three-storey red-brick house, steep grey roof with several front gables, stone plinth, granite retaining walls and steps to the street.',
+  },
+  'Theta Xi': {
+    ...GREEK_BRICK, mat: 'timber', wall: '#ebe6d8', trim: '#4a3c30', frame: '#2f2a26', accent: '#4a3c30', shutters: 0,
+    base: '#a69683', baseMat: 'rubble', baseH: 3.4, floorH: 3.2, winW: 1.1, mullX: 2, mullY: 3,
+    roof: { type: 'hip', mat: 'shingle', color: '#5c5e62', pitch: 46, overhang: 0.4 },
+    features: [
+      { type: 'gablet', side: 'W', t: 0.3, w: 8, h: 5.5, d: 6, color: '#ebe6d8' },
+      { type: 'gablet', side: 'W', t: 0.75, w: 6, h: 4.5, d: 5, color: '#ebe6d8' },
+      { type: 'gablet', side: 'E', t: 0.5, w: 8, h: 5.5, d: 6, color: '#ebe6d8' },
+      { type: 'portal', side: 'W', t: 0.45, w: 3.2, h: 3.2, d: 1.6, arch: 1, color: '#a69683', mat: 'rubble' },
+    ],
+    note: 'ref: sv_03 (W front) and sv_01: Tudor revival, fieldstone ground storey, cream stucco with dark half-timbering above, several steep front gables, grey shingles, arched stone entry.',
+  },
+  'Beta Theta Pi': {
+    ...GREEK_BRICK, wall: '#984a39', accent: '#2b3135', shutters: 1, floorH: 3.4, height: 7.5,
+    roof: { type: 'hip', mat: 'shingle', color: '#5e5c5a', pitch: 34, overhang: 0.4 },
+    features: [
+      { type: 'colonnade', side: 'E', t: 0.5, w: 16, d: 3, h: 6.6, spacing: 3.2, colR: 0.3, color: '#f4f2ec', roofColor: '#f4f2ec' },
+      { type: 'gablet', side: 'E', t: 0.3, w: 4, h: 2.8, d: 3, color: '#f1efe8' },
+      { type: 'gablet', side: 'E', t: 0.5, w: 4, h: 2.8, d: 3, color: '#f1efe8' },
+      { type: 'gablet', side: 'E', t: 0.7, w: 4, h: 2.8, d: 3, color: '#f1efe8' },
+    ],
+    note: 'ref: sv_02 (E front: red brick, white two-storey colonnade, three white-trimmed gabled dormers, dark shutters, brick terrace wall), sv_01 (gabled N wing).',
   },
 };
 

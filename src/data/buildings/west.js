@@ -297,13 +297,15 @@ export default {
     ...NEO,
     features: [
       // gabled entrance pavilion with the round cast-stone portico (housing photos)
-      { type: 'gablet', at: [-842, -312.5], w: 10, h: 4.5, d: 5 },
-      { type: 'portico', at: [-842, -312.5], w: 8, d: 4, h: 7, columns: 4, color: '#e0dacb' },
+      { type: 'gablet', at: [-845, -298.5], w: 11, h: 5, d: 5, coping: true },
+      { type: 'portico', at: [-845, -298.5], w: 9, d: 4.5, h: 7, columns: 4, color: '#e0dacb' },
+      { type: 'gablet', at: [-842, -312.5], w: 10, h: 4.5, d: 5, coping: true },
       { type: 'gablet', at: [-849, -226], w: 8, h: 3.5 },
       { type: 'gablet', at: [-876.5, -270], w: 8, h: 3.5 },
     ],
     note: 'housing photos (2): brick + cast-stone bands, slate hip roof, gabled pavilion with a round cast-stone '
-      + 'portico. Which side the portico is on is not confirmed by the photos: placed on the N front.',
+      + 'portico on the inner face of the N wing facing the paved courtyard (satellite); street views N and W show '
+      + 'stone-striped ground storey and gabled bays',
   },
   'William R. and Jeanette S. Maulding Residence Hall': {
     ...NEO, floorH: 3.3,
@@ -336,6 +338,31 @@ export default {
     note: 'housing photo: central gable with oculus over a white cast-stone bay window stack',
   },
   'Campus Recreation Center': CRC,
+  'Printing and Copying Services': {
+    style: 'loft', height: 9.5, mat: 'brick', wall: '#8e4636', trim: '#b2a690', trimMat: 'concrete', base: '#8e4636', baseMat: 'brick', baseH: 0.3,
+    bay: 4.2, floorH: 4.5, winW: 1.6, winH: 1.5, sill: 1.2, arch: 0, mullX: 2, mullY: 2, frame: '#2f3134', cornice: 0.3, parapet: 0.7,
+    roof: { type: 'flat', mat: 'membrane', color: '#e1e0da' },
+    features: [0.25, 0.42, 0.59].map((t) => ({ type: 'panel', side: 'S', t, w: 3.6, h: 4.2, y: 0, color: '#e6e5e0', frame: '#b9b4a8' })),
+    note: 'street views (N, E, S, W) 2025: plain 2-storey red-brown brick block, small punched windows, white roll-up '
+      + 'loading doors on the yard side, white roof; map height 16 m cut to 9.5',
+  },
+  'Georgia Tech Research Institute North Building': {
+    style: 'midcentury', height: 11, mat: 'brick', wall: '#a2523b', accent: '#a2523b', trim: '#a2523b', trimMat: 'brick',
+    base: '#a2523b', baseMat: 'brick', baseH: 0.3, bay: 5, floorH: 4.3, winW: 4.2, winH: 1.3, sill: 1.2, mullX: 3, mullY: 1,
+    pierEvery: 0, frame: '#3a3631', glass: '#23292e', cornice: 0.5, parapet: 0.6, band: 0,
+    roof: { type: 'flat', mat: 'gravel', color: '#8a8780' },
+    parts: [{ ring: [-470, -612, -436, -612, -436, -598, -470, -598], height: 15, winW: 0.01, winH: 0.01 }],
+    note: 'street view (N) 2025 + satellite: 1970s-80s orange-red brick, long recessed horizontal window bands, '
+      + 'a taller blank brick block behind; heights estimated',
+  },
+  'Adult Rehabilitation Center': {
+    style: 'warehouse', height: 8, mat: 'block', wall: '#c8ae86', trim: '#b49870', trimMat: 'concrete', base: '#a8916c', baseMat: 'block',
+    baseH: 0.8, bay: 6, floorH: 4, winW: 1.4, winH: 1.2, sill: 1.6, mullX: 2, mullY: 1, frame: '#3b3a37', cornice: 0.5, parapet: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#4a4b4d' },
+    walls: [{ at: [-626, 360], mat: 'brick', wall: '#9b3c31', winW: 0.01, winH: 0.01 }],
+    note: 'street views (N, W, NW) 2025: low tan block/stucco warehouse-like building with a red-painted brick '
+      + 'wall topped with razor wire on the W, black roofs; map height 12 m cut to 8',
+  },
   'Paloma West Midtown (Building 1)': PALOMA(19.5, 'storefront', 'street view (E front) 2025: red brick with grey ribbed-metal bays, buff brick base, shops under a dark canopy, black balconies; ground + 5 storeys (map height 14 m too low)'),
   'Paloma West Midtown (building 2)': PALOMA(17, 'same', 'no own street view: assumed same materials as building 1 (same 2010s complex), 5 storeys'),
   'Fuller E. Callaway Jr. Manufacturing Research Center': {
