@@ -77,7 +77,7 @@ export function createStreetSigns(world) {
   if (!junctions.length) return null;
 
   // ---- text atlas -----------------------------------------------------------
-  const CW = 512, CH = 72, COLS = 4;
+  const CW = 576, CH = 92, COLS = 4; // cell aspect matches the 1.9 x 0.3 m blade
   const rows = Math.ceil(names.size / COLS);
   const canvas = document.createElement('canvas');
   canvas.width = CW * COLS;
@@ -87,15 +87,17 @@ export function createStreetSigns(world) {
   ctx.textBaseline = 'middle';
   for (const [label, i] of names) {
     const cx = (i % COLS) * CW, cy = Math.floor(i / COLS) * CH;
-    ctx.fillStyle = '#17633a';
+    ctx.fillStyle = '#146037';
     ctx.fillRect(cx, cy, CW, CH);
-    ctx.strokeStyle = '#f2f2ea';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(cx + 5, cy + 5, CW - 10, CH - 10);
+    ctx.strokeStyle = '#f4f4ec';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(cx + 7, cy + 7, CW - 14, CH - 14, 8);
+    ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    let size = 44;
+    let size = 58;
     ctx.font = `700 ${size}px "Helvetica Neue", Arial, sans-serif`;
-    while (ctx.measureText(label).width > CW - 40 && size > 20) {
+    while (ctx.measureText(label).width > CW - 48 && size > 24) {
       size -= 2;
       ctx.font = `700 ${size}px "Helvetica Neue", Arial, sans-serif`;
     }
@@ -103,7 +105,7 @@ export function createStreetSigns(world) {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = world.renderer.capabilities.getMaxAnisotropy();
 
   // ---- geometry ---------------------------------------------------------------
   const bp = [], buv = [], bn = [], bi = [];
