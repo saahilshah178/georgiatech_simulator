@@ -474,6 +474,30 @@ export default {
     ],
     note: 'ref: sv_02 (E front: red brick, white two-storey colonnade, three white-trimmed gabled dormers, dark shutters, brick terrace wall), sv_01 (gabled N wing).',
   },
+  'Sigma Nu': {
+    ...GREEK_BRICK, wall: '#9a4b3a', shutters: 0, floorH: 3.4, height: 7.2, base: '#9a9184', baseMat: 'rubble', baseH: 1.2,
+    roof: { type: 'hip', mat: 'shingle', color: '#55524f', pitch: 26, overhang: 0.5 },
+    features: [
+      { type: 'portico', side: 'E', t: 0.5, w: 9, d: 3.2, h: 6.6, columns: 4, pediment: 1.8, color: '#f4f2ec' },
+      { type: 'colonnade', side: 'E', t: 0.15, w: 8, d: 2.8, h: 3.2, spacing: 2.6, square: true, colR: 0.15, color: '#f4f2ec', roofColor: '#f4f2ec' },
+    ],
+    note: 'ref: sv_01/02/04 from Fowler St: two-storey red brick on a granite retaining wall, white pedimented portico with balcony rail, white side porches.',
+  },
+  'Sigma Chi': {
+    ...GREEK_BRICK, wall: '#9b5240', shutters: 0, floorH: 3.2, height: 9.6,
+    roof: { type: 'hip', mat: 'shingle', color: '#615f5c', pitch: 26, overhang: 0.5 },
+    features: [{ type: 'portico', at: [402.5, 9.5], w: 6, d: 2.6, h: 6.2, columns: 4, color: '#f4f2ec' }],
+    note: 'ref: sv_01..04 from Techwood Dr: three-storey red brick with hipped roofs, a curved white-columned entrance portico at the rounded SE corner (straight portico here), granite street wall.',
+  },
+  'Catholic Center': {
+    style: 'brick-modern', wall: '#9a4e3b', trim: '#c8c2b5', frame: '#3b3f44', bay: 4.2, floorH: 3.8, winW: 1.0, winH: 2.6, sill: 0.6, mullX: 1, mullY: 3,
+    roof: { type: 'gable', mat: 'seam', color: '#6c6f72', pitch: 22 },
+    features: [
+      { type: 'panel', side: 'N', t: 0.6, w: 1.4, h: 8, y: 0.6, mat: 'glass', frame: true, mullY: 6 },
+      { type: 'colonnade', side: 'N', t: 0.85, w: 6, d: 3, h: 3.0, spacing: 2.8, square: true, colR: 0.15, color: '#5a4735', roofColor: '#5a4735' },
+    ],
+    note: 'ref: alpha-delta-chi/sv_01 (looks at it from the N): modern red-brick block with a tall slot window, a timber pergola over the patio. Roof form not verified.',
+  },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */

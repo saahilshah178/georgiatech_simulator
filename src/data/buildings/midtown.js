@@ -27,8 +27,8 @@ const BOA = {
 // glass-railed balconies.
 const GLASS_CONDO = {
   style: 'curtain', mat: 'panel', wall: '#c9ccca', trim: '#d8dad8', trimMat: 'panel', base: '#8e8b85', baseMat: 'stone', baseH: 0.6,
-  frame: '#c4c9cc', glass: '#3d6478', reflect: 0.8, accent: '#5b7f90', bay: 3.0, floorH: 3.2, groundH: 5, ground: 'storefront',
-  winW: 2.6, winH: 2.7, sill: 0.2, mullX: 2, mullY: 1, spandrel: 1, band: 0.3, cornice: 0.6, lintel: 0, sillH: 0, parapet: 1.2,
+  frame: '#c4c9cc', glass: '#3d6478', reflect: 0.8, accent: '#5b7f90', bay: 1.6, floorH: 3.2, groundH: 5, ground: 'storefront',
+  winW: 9, winH: 2.75, sill: 0.15, mullX: 1, mullY: 1, spandrel: 1, band: 0.3, cornice: 0.6, lintel: 0, sillH: 0, parapet: 1.2,
   lit: 0.5, blinds: 0.4, roof: { type: 'flat', mat: 'membrane', color: '#c3c4c2' },
 };
 // beige precast / cast-stone podiums and parking wrappers of those towers
@@ -68,7 +68,7 @@ export default {
   // glass-railed balconies in a zig-zag down the faces; a 12-storey beige precast podium (parking
   // wrapped in flats) on the N and E, two-storey shops on Peachtree.
   'ViewPoint': {
-    ...GLASS_CONDO, glass: '#41708a', wall: '#c6c8c6', accent: '#557c8e', bay: 3.2, pierEvery: 3, pierW: 0.9, balcony: 1,
+    ...GLASS_CONDO, glass: '#41708a', wall: '#c6c8c6', accent: '#557c8e', pierEvery: 4, pierW: 0.9, balcony: 1,
     note: 'ref: Google SV S/W (tower faces, podium), sat. Tower faces, balconies and grey piers from SV; N face not seen, assumed the same.',
   },
   '#2146687656': { ...PRECAST_PODIUM, wall: '#cfc3ae', bay: 3.6, note: 'ViewPoint podium: beige precast, punched windows (SV S).' },
@@ -85,7 +85,7 @@ export default {
     note: 'ref: Google SV S/N, sat. Podium: beige precast parking with retail at the base (SV N/S).',
   },
   '#2147367336': {
-    ...GLASS_CONDO, wall: '#e3e3df', trim: '#ededea', frame: '#e6e7e4', glass: '#5d93b0', accent: '#7aa6bd', bay: 3.4, pierEvery: 2, pierW: 0.8,
+    ...GLASS_CONDO, wall: '#e3e3df', trim: '#ededea', frame: '#e6e7e4', glass: '#5d93b0', accent: '#7aa6bd', pierEvery: 2, pierW: 0.5,
     balcony: 1, height: 97, roofPlant: true,
     sides: { E: { balcony: 0, winW: 9, winH: 9, sill: 0, spandrel: 2, pierEvery: 0 } },
     parts: [
