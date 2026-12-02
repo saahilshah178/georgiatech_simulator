@@ -143,9 +143,12 @@ async function boot() {
   });
   world.quality = quality;
   if (params.has('ratio')) {
-    quality.auto = false;
-    quality.minRatio = 0.25;
-    quality.setRatio(parseFloat(params.get('ratio')));
+    const r = parseFloat(params.get('ratio'));
+    if (Number.isFinite(r)) {
+      quality.auto = false;
+      quality.minRatio = 0.25;
+      quality.setRatio(r);
+    }
   }
 
   // optional post-processing chain ({ render(), setSize(w, h) }); null = plain forward rendering
