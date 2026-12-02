@@ -29,7 +29,7 @@ export const CAR_SPECS = {
   van: { ...ARCADE, wheelbase: 3.3, track: 1.7, axle: 1.65, axleR: 1.0, radius: 1.0, height: 2.15, drag: 0.001, accel: 5.4, vTop: 35, boostAccel: 7.2, vBoost: 45, brake: 10, reverse: 6, grip: 8, runOverKeep: 0.97, mass: 2400, aLat: 16, minYaw: 0.65 },
   police: { ...ARCADE, wheelbase: 2.9, track: 1.6, axle: 1.45, axleR: 0.95, radius: 0.95, height: 1.5, drag: 0.0007, accel: 7.6, vTop: 46, boostAccel: 10, vBoost: 60, brake: 13, reverse: 8, grip: 11.5, runOverKeep: 0.96, mass: 1800, aLat: 22, minYaw: 0.78 },
   // a 12 m Stinger: slow, heavy, a wide but usable turning circle, slower hands on a big wheel
-  bus: { wheelbase: 7.4, track: 2.3, axle: 4.3, axleR: 1.3, radius: 1.35, height: 3.2, drag: 0.0012, accel: 2.8, vTop: 21, boostAccel: 3.4, vBoost: 24, brake: 7.5, reverse: 5, revAccel: 2.6, grip: 9, runOverKeep: 0.99, mass: 12000, lock: 0.72, aLat: 8.5, minYaw: 0.32, slew: 3.2, slewBack: 5, dyn: [-4.3, -2.15, 0, 2.15, 4.3] },
+  bus: { wheelbase: 7.4, track: 2.3, axle: 4.3, axleR: 1.3, radius: 1.35, height: 3.2, drag: 0.0012, accel: 2.8, vTop: 21, boostAccel: 3.4, vBoost: 24, brake: 7.5, reverse: 5, revAccel: 2.6, grip: 9, runOverKeep: 0.99, mass: 12000, lock: 0.72, aLat: 8.5, minYaw: 0.32, slew: 3.2, slewBack: 5, pitch: 0.55, dyn: [-4.3, -2.15, 0, 2.15, 4.3] },
 };
 CAR_SPECS.truck = CAR_SPECS.pickup;
 CAR_SPECS.cruiser = CAR_SPECS.police;
@@ -335,6 +335,6 @@ export class CarBase extends VehicleMode {
     const inGear = clamp((vs - GEARS[g - 1]) / (GEARS[g] - GEARS[g - 1]), 0, 1);
     const rpmT = stalled ? 0 : vs < 0.5 && throttle === 0 ? 0.22 : 0.3 + inGear * 0.7 * (overdrive ? 0.9 : 1);
     this.rpm = damp(this.rpm, rpmT + throttle * 0.08, 8, dt);
-    this.sound(stalled ? 0 : 0.25 + throttle * 0.35, 0.5 + this.rpm * 1.1);
+    this.sound(stalled ? 0 : 0.25 + throttle * 0.35, (0.5 + this.rpm * 1.1) * (this.spec.pitch || 1));
   }
 }

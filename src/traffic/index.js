@@ -12,12 +12,15 @@
 //                                      (rules in police.js), updated in place
 //  heat / chasing                      back-compat: stars, stars > 0
 //  enterable(x, z, r)                  nearest takeable car within r (parked, or traffic / cruiser that
-//                                      is nearly stopped; never a bus):
+//                                      is nearly stopped; never a Stinger in service — see buses.js):
 //                                      { kind:'traffic'|'parked', type, x, y, z, yaw, colour, ref } | null
 //  takeVehicle(candidate)              removes it from traffic / the lot (reports the carjack to GTPD)
-//                                      → { type, colour, mesh, hw, hz, h, police } | null if it is gone
+//                                      → { type, colour, mesh, hw, hz, h, police, bus } | null if it is gone.
+//                                      A Stinger in service is taken with { kind:'bus', ref: vehicle, id }
+//                                      (world.buses.steal does that and puts a replacement on the route).
 //  releaseVehicle({type, colour, x, y, z, yaw})   leaves it parked there with collision (ignored while
-//                                      GTPD is impounding the player's ride)
+//                                      GTPD is impounding the player's ride); a bus too
+//  tickVehicles(dt)                    advance signals + vehicles only (while the bus tracker is open)
 //  vehicles                            live array of NPC vehicles ({x,y,z,yaw,v,type,hw,hz,...})
 //  perf                                {avgMs} rolling average cost of update()
 //
@@ -78,19 +81,21 @@ export function createTraffic(world) {
         ({ type, colour } = c.ref);
       } else {
         const v = c.ref;
-        if (!v.active || v.id !== c.id || v.type === T_BUS || v.route) return null;
+        if (!v.active || v.id !== c.id) return null;
+        if ((v.type === T_BUS || v.route) && c.kind !== 'bus') return null;
         ({ type, colour } = v);
         if (v.type === T_POLICE) police.dropUnit(v);
         sim.despawn(v);
       }
       const T = TYPES[type];
       const isPolice = type === T_POLICE;
-      police.onCarjack(c.kind, isPolice);
-      return { type, name: T.name, colour, mesh: buildVehicleMesh(type, colour), hw: T.hw, hz: T.hz, h: T.h, police: isPolice };
+      // a hijacked bus is a carjack like any other car taken from the road
+      police.onCarjack(c.kind === 'bus' ? 'traffic' : c.kind, isPolice);
+      return { type, name: T.name, colour, mesh: buildVehicleMesh(type, colour), hw: T.hw, hz: T.hz, h: T.h, police: isPolice, bus: type === T_BUS };
     },
 
     releaseVehicle({ type, colour, x, y, z, yaw }) {
-      if (police.impounding || !TYPES[type] || type === T_BUS) return null;
+      if (police.impounding || !TYPES[type]) return null;
       if (sim.parkedRoom(type) <= 0) {
         const old = sim.farthestParked(type, x, z);
         if (old) sim.removeParked(old);
@@ -98,6 +103,13 @@ export function createTraffic(world) {
       // on open ground sit it on the terrain (pitched to the slope); keep y on bridges / decks
       const onTerrain = y == null || Math.abs(y - world.terrain.heightAt(x, z)) < 0.6;
       return parkCar(world, sim, type, x, onTerrain ? null : y, z, yaw, colour || TYPES[type].colors?.[0] || '#ffffff');
+    },
+
+    /** Signals + NPC vehicles only (no GTPD): keeps the buses running behind the bus tracker. */
+    tickVehicles(dt) {
+      if (dt <= 0) return;
+      signals.update();
+      sim.update(dt);
     },
 
     update(dt) {

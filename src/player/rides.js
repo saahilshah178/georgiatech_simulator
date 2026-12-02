@@ -3,7 +3,8 @@ import { bus } from '../core/events.js';
 // Getting on and off rides with E (all through world.interact):
 //  - a ride you stepped off or crashed off stays where it is; E next to it puts you back on;
 //  - E while riding slowly steps off (or out of a car) and leaves the ride parked;
-//  - E next to a parked / stopped car takes it (traffic API: enterable / takeVehicle).
+//  - E next to a parked / stopped car takes it (traffic API: enterable / takeVehicle);
+//  - E at the driver's window of a stopped / crawling Stinger hijacks it (world.buses.stealable / steal).
 // The number keys still summon a ride to wherever you are.
 
 const RIDES = ['scooter', 'bike', 'wreck'];
@@ -17,6 +18,7 @@ export class Rides {
     this.world = world;
     this.spots = null;
     this.carCand = null;
+    this.busCand = null;
     this.carT = 0;
     this.crashedFrom = null;
     bus.on('player:knockdown', (e) => {
@@ -56,6 +58,18 @@ export class Rides {
       label: 'Take the car',
       enabled: () => !!this.carCand && this._free() && p.modeName !== 'wreck',
       onUse: () => this._takeCar(),
+    });
+    this.busSpot = ia.add({
+      x: 0,
+      z: 0,
+      r: 3.4,
+      label: 'Hijack the Stinger',
+      enabled: () => !!this.busCand && this._free() && p.modeName !== 'wreck',
+      onUse: () => {
+        const b = this.busCand;
+        this.busCand = null;
+        if (b) this.world.buses?.steal(b);
+      },
     });
   }
 
@@ -99,9 +113,18 @@ export class Rides {
         const c = this.carCand;
         this.carSpot.x = c.x;
         this.carSpot.z = c.z;
-        const what = c.name === 'police' ? 'GTPD cruiser' : c.name || 'car';
+        const what = c.name === 'police' ? 'GTPD cruiser' : c.name === 'bus' ? 'abandoned Stinger bus' : c.name || 'car';
         this.carSpot.label = c.kind === 'parked' ? `Take the ${what}` : `Take the ${what} (carjack)`;
       }
+      this.busCand = this._free() && p.modeName !== 'wreck' ? this.world.buses?.stealable?.(p.pos.x, p.pos.z) || null : null;
+    }
+    // the hijack spot follows the bus's driver's window
+    const b = this.busCand;
+    if (b) {
+      const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
+      this.busSpot.x = b.x + fx * 4.4 + fz * 2.2;
+      this.busSpot.z = b.z + fz * 4.4 - fx * 2.2;
+      this.busSpot.label = `Hijack the <b>${b.route?.name ?? 'Stinger'}</b> bus`;
     }
   }
 
@@ -111,10 +134,12 @@ export class Rides {
     const m = p.mode;
     if (!m) return;
     const isCar = m.name === 'car' || m.name === 'wreck';
-    // step out to the left (the driver's door)
-    const side = isCar ? (m.spec?.track || 1.5) * 0.5 + 0.75 : 0.75;
-    const lx = Math.cos(p.heading) * side;
-    const lz = -Math.sin(p.heading) * side;
+    // step out to the left (the driver's door; a bus's is up front)
+    const off = m.exitOffset?.();
+    const side = off ? off.side : isCar ? (m.spec?.track || 1.5) * 0.5 + 0.75 : 0.75;
+    const fwd = off ? off.fwd : 0;
+    const lx = Math.cos(p.heading) * side + Math.sin(p.heading) * fwd;
+    const lz = -Math.sin(p.heading) * side + Math.cos(p.heading) * fwd;
     p.vel.set(0, 0, 0);
     p.setMode('walk');
     const x = p.pos.x + lx;

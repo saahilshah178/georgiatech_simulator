@@ -4,14 +4,19 @@
 // ── world.buses ────────────────────────────────────────────────────────────────────────────
 //  routes        [{ id, name, color, stopList: [{ id, name, x, z, ... }], path: Float32Array [x, z, ...], length }]
 //  buses         [{ route, label, x, y, z, yaw, speed, atStop, nextStop, veh }]   updated in place each frame
+//                (a stolen bus leaves this list; a replacement joins its route ~45 s later, out of sight)
 //  stops         physical stops: [{ id, name, x, z, yaw, routes: [route], entries: [route stop] }]
 //  eta(bus, stop)       seconds until `bus` reaches `stop` (a physical or route stop); null if it doesn't serve it
 //  arrivals(stop, max)  [{ bus, route, eta }] soonest first
 //  nearestStop(x, z)    the closest physical stop
 //  riding               the bus the player is on, or null
-//  board(bus)           get on (the player is seated, mode 'busride')
+//  board(bus)           get on (the player is seated, mode 'busride'; that bus runs quicker)
+//  leave(nextMode)      get off: now if stopped / crawling, else the bus pulls over first
+//  request()            ring for the next stop
 //  alight(keepPos)      get off now (on the kerb by the stop, or beside the bus)
 //  requested            true while the player has asked for the next stop
+//  stealable(x, z)      a slow bus whose driver's window is within reach, or null
+//  steal(bus)           hijack it (also from the seat of the bus being ridden): player mode 'car'
 // Events: bus:board {route, stop} · bus:alight {route, stop} · bus:stop {route, stop, next} (the
 //   player's bus reached a stop) · toast · hint · sfx.
 import * as THREE from 'three';
@@ -19,10 +24,17 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bus as events } from '../core/events.js';
 import stinger from '../data/stinger.json';
 
-const START_RATE = 3; // m/s: first guess at a route's average progress (lights, turns and dwells included)
+const START_RATE = 5.5; // m/s: first guess at a route's average progress (lights, turns and dwells included; measured ~5.8-6.2)
+const RIDE_GAIN = 1.35; // first guess at how much quicker the player's own (faster) bus goes round
 const RATE_TAU = 240; // s over which the measured progress rate is averaged
 const BOARD_R = 7;
 const MAX_HOLD = 20; // s a bus waits for a player standing at its stop
+const STEP_OFF_V = 3; // m/s: slow enough to step straight off
+const PULL_OVER_MAX = 5; // s: if the bus can't stop by then (boxed in a junction), step off anyway
+const STALL_HINT_T = 6; // s stopped between stops before reminding the rider they can get off
+const STEAL_R = 3.2; // m from the driver's window
+const STEAL_V = 2.5; // m/s: a bus slower than this can be hijacked from the street
+const REPLACE_T = 45; // s before a stolen bus's route gets a replacement
 
 export function createBuses(world) {
   const sim = world.traffic?.sim;
@@ -35,18 +47,26 @@ class Buses {
     this.world = world;
     this.sim = sim;
     this.routes = sim.addBusRoutes(stinger.routes);
-    for (const r of this.routes) r.rate = START_RATE;
+    for (const r of this.routes) {
+      r.rate = START_RATE;
+      r.rideRate = START_RATE * RIDE_GAIN;
+      r.rideT = 0; // seconds of riding the estimate has learned from
+    }
     this.stops = mergeStops(this.routes);
     this.buses = [];
     for (const v of sim.vehicles) {
       if (!v.route) continue;
       const n = this.buses.filter((b) => b.route === v.route).length + 1;
-      this.buses.push({ route: v.route, label: `${v.route.name} ${n}`, x: v.x, y: v.y, z: v.z, yaw: v.yaw, speed: 0, atStop: null, nextStop: null, veh: v, pos: v.route.stepStart[v.ri] + v.s });
+      this.buses.push(this._track(v, `${v.route.name} ${n}`));
     }
     this.riding = null;
     this.requested = false;
+    this.replacing = []; // [{ route, label, t }] routes waiting for a bus to replace a stolen one
     this._seen = null; // stop the player's bus was last announced at
     this._hintT = 0;
+    this._next = 'walk'; // mode to step off into
+    this._leaveT = 0;
+    this._stallT = 0;
     this.props = buildStopProps(world, this.stops);
     if (this.props) world.scene.add(this.props);
 
@@ -59,12 +79,16 @@ class Buses {
         onUse: () => stop.board && this.board(stop.board),
       });
     }
-    // while riding, E requests the next stop (or gets off right away at a stop)
+    // while riding, E gets off (the bus pulls over if it is moving)
     this.rideSpot = world.interact?.add({
-      x: 0, z: 0, r: 3, label: 'Request stop',
+      x: 0, z: 0, r: 3, label: 'Get off',
       enabled: () => !!this.riding && world.player.modeName === 'busride',
-      onUse: () => this._request(),
+      onUse: () => this.leave(),
     });
+  }
+
+  _track(v, label) {
+    return { route: v.route, label, x: v.x, y: v.y, z: v.z, yaw: v.yaw, speed: 0, atStop: null, nextStop: null, veh: v, vid: v.id, pos: v.route.stepStart[v.ri] + v.s };
   }
 
   // ── queries ──────────────────────────────────────────────────────────────────────────────
@@ -80,7 +104,7 @@ class Buses {
     if (v.atStop === e) return 0;
     const L = b.route.length;
     const d = (((e.pos - b.pos) % L) + L) % L;
-    return d / b.route.rate;
+    return d / (b === this.riding ? b.route.rideRate : b.route.rate);
   }
 
   arrivals(stop, max = 6) {
@@ -106,15 +130,38 @@ class Buses {
     return best;
   }
 
+  /** The bus whose driver's window is within reach of (x, z) and that is slow enough to hijack, or null. */
+  stealable(x, z) {
+    let best = null;
+    let bd = STEAL_R;
+    for (const b of this.buses) {
+      const v = b.veh;
+      if (b === this.riding || !v.active || v.v > STEAL_V) continue;
+      const w = driverWindow(v);
+      const d = Math.hypot(w.x - x, w.z - z);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
   // ── riding ───────────────────────────────────────────────────────────────────────────────
   board(b) {
     const p = this.world.player;
-    if (this.riding || !b || p.locked) return;
+    if (this.riding || !b || p.locked || !b.veh.active) return;
     this.riding = b;
     this.requested = false;
     this._seen = b.veh.atStop;
+    this._next = 'walk';
+    this._stallT = 0;
     b.veh.hold = Math.max(b.veh.hold, 1.5);
     b.veh.dyn.solid = false; // the player sits inside its box
+    b.veh.fast = true;
+    b.veh.aggressive = true; // shorter headways, takes the yellow
+    // until the player has ridden this route a while, the quick bus's pace is a fixed share of the fleet's
+    if (b.route.rideT < RATE_TAU) b.route.rideRate = b.route.rate * RIDE_GAIN;
     p.setMode('busride', { bus: b });
     const next = this._nextAfter(b);
     events.emit('bus:board', { route: b.route, stop: b.veh.atStop });
@@ -122,39 +169,129 @@ class Buses {
     events.emit('toast', { text: `On the ${routeTag(b.route)} route · next stop <b>${next?.name ?? '—'}</b>`, icon: '🚌', time: 3.4 });
   }
 
-  /** Get off now. keepPos: the player was moved away (fast travel) — leave them where they are. */
-  alight(keepPos = false) {
+  /**
+   * The rider wants off (E, or a ride key → `next` mode). At a stop or crawling: straight away.
+   * Moving: the driver pulls over where it is and the rider steps off once it has slowed.
+   */
+  leave(next = 'walk') {
     const b = this.riding;
     if (!b) return;
-    const p = this.world.player;
+    this._next = next;
     const v = b.veh;
-    const stop = v.atStop;
-    this.riding = null;
-    this.requested = false;
-    v.dyn.solid = true;
-    if (p.modeName === 'busride') p.setMode('walk');
-    if (!keepPos) {
-      if (stop) p.teleport(stop.ax, stop.az, v.yaw);
-      else {
-        // beside the front door, on the kerb side
-        const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-        p.teleport(v.x + fx * 3.5 - fz * (v.hw + 1.1), v.z + fz * 3.5 + fx * (v.hw + 1.1), v.yaw);
-      }
-    }
-    events.emit('bus:alight', { route: b.route, stop });
-    if (stop) events.emit('toast', { text: `Got off at <b>${stop.name}</b>`, icon: '🚏', time: 2.4 });
-  }
-
-  _request() {
-    const b = this.riding;
-    if (!b) return;
-    if (b.veh.atStop) {
+    if (!v.active || v.atStop || v.v < STEP_OFF_V) {
       this.alight();
       return;
     }
+    if (!v.pullOver) {
+      v.pullOver = true;
+      this._leaveT = 0;
+      events.emit('sfx', { name: 'bell', volume: 0.7 });
+      events.emit('toast', { text: 'The driver is pulling over for you', icon: '🔔', time: 2 });
+    }
+  }
+
+  /** Ring the bell: get off at the next stop. */
+  request() {
+    const b = this.riding;
+    if (!b || this.requested) return;
     this.requested = true;
     events.emit('sfx', { name: 'bell', volume: 0.7 });
-    events.emit('toast', { text: `Stop requested · <b>${b.nextStop?.name ?? 'next stop'}</b>`, icon: '🔔', time: 2.4 });
+    events.emit('toast', { text: `Stop requested · <b>${this._nextAfter(b)?.name ?? 'next stop'}</b>`, icon: '🔔', time: 2.4 });
+  }
+
+  /** End the ride bookkeeping (the bus goes back to normal service). */
+  _endRide() {
+    const b = this.riding;
+    this.riding = null;
+    this.requested = false;
+    const v = b.veh;
+    if (v.active && v.id === b.vid) {
+      v.dyn.solid = true;
+      v.fast = false;
+      v.aggressive = false;
+      v.pullOver = false;
+    }
+    return b;
+  }
+
+  /**
+   * Get off now. keepPos: the player was moved away (fast travel) — leave them where they are.
+   * Otherwise they step out onto the kerb by the stop, or beside the bus on the kerb side (the other
+   * side or behind it if that is blocked).
+   */
+  alight(keepPos = false) {
+    if (!this.riding) return;
+    const b = this._endRide();
+    const p = this.world.player;
+    const v = b.veh;
+    const live = v.active && v.id === b.vid;
+    const stop = live ? v.atStop : null;
+    const next = this._next || 'walk';
+    this._next = 'walk';
+    if (p.modeName === 'busride') p.setMode('walk');
+    if (!keepPos) {
+      if (stop) p.teleport(stop.ax, stop.az, b.yaw);
+      else {
+        const spot = this._stepOffSpot(b);
+        p.teleport(spot.x, spot.z, b.yaw, spot.y);
+      }
+    }
+    if (next !== 'walk' && p.modeName === 'walk') p.setMode(next);
+    events.emit('bus:alight', { route: b.route, stop });
+    events.emit('toast', { text: stop ? `Got off at <b>${stop.name}</b>` : 'Stepped off the bus', icon: '🚏', time: 2.4 });
+  }
+
+  /** A clear spot beside the bus (kerb side first), else behind it. */
+  _stepOffSpot(b) {
+    const col = this.world.collision;
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
+    const rx = -fz, rz = fx; // kerb side (right)
+    const hw = b.veh.hw || 1.3, hz = b.veh.hz || 6;
+    const y0 = b.y + 0.5;
+    const tries = [
+      [3.5, hw + 1.1], [0, hw + 1.1], [3.5, -(hw + 1.1)], [0, -(hw + 1.1)], [-(hz + 1.5), 0], [hz + 1.5, 0],
+    ];
+    for (const [a, s] of tries) {
+      const x = b.x + fx * a + rx * s;
+      const z = b.z + fz * a + rz * s;
+      if (col.buildingAt(x, z)) continue;
+      const y = col.groundAt(x, z, y0);
+      if (Math.abs(y - b.y) > 1.5) continue; // off a bridge deck / into a drop
+      if (circleAt(col, x, z)) continue;
+      return { x, z, y };
+    }
+    return { x: b.x + rx * (hw + 1.1), z: b.z + rz * (hw + 1.1), y: null };
+  }
+
+  /** Take a Stinger: from the street (`b` slow or stopped) or from the seat of the one being ridden. */
+  steal(b) {
+    const p = this.world.player;
+    const traffic = this.world.traffic;
+    if (!b || p.locked || !traffic?.takeVehicle) return false;
+    const v = b.veh;
+    if (!v.active || v.id !== b.vid) return false;
+    const riding = this.riding === b;
+    const speed = v.v;
+    const from = { kind: 'bus', x: v.x, y: v.y, z: v.z, yaw: v.yaw };
+    if (riding) this._endRide();
+    const car = traffic.takeVehicle({ kind: 'bus', ref: v, id: v.id });
+    if (!car) return false;
+    this._retire(b);
+    if (riding) p.setMode('walk');
+    // whatever the bus was doing carries on under the player's feet
+    p.vel.set(Math.sin(from.yaw) * speed, 0, Math.cos(from.yaw) * speed);
+    p.heading = from.yaw;
+    p.setMode('car', { car, from });
+    events.emit('toast', { text: `You hijacked the ${routeTag(b.route)} bus. The passengers are not amused.`, icon: '🚌', bad: true, time: 3.2 });
+    return true;
+  }
+
+  /** A bus left service (stolen, or vanished): drop it from the fleet, send a replacement later. */
+  _retire(b) {
+    const i = this.buses.indexOf(b);
+    if (i >= 0) this.buses.splice(i, 1);
+    if (this.riding === b) this.alight();
+    this.replacing.push({ route: b.route, label: b.label, t: REPLACE_T });
   }
 
   _nextAfter(b) {
@@ -165,8 +302,13 @@ class Buses {
 
   // ── per frame ────────────────────────────────────────────────────────────────────────────
   update(dt, world) {
-    for (const b of this.buses) {
+    for (let i = this.buses.length - 1; i >= 0; i--) {
+      const b = this.buses[i];
       const v = b.veh;
+      if (!v.active || v.id !== b.vid) {
+        this._retire(b); // the sim lost it (should not happen): never leave a rider stranded
+        continue;
+      }
       b.x = v.x;
       b.y = v.y;
       b.z = v.z;
@@ -175,9 +317,15 @@ class Buses {
       b.atStop = v.atStop;
       const r = b.route;
       const pos = r.stepStart[v.ri] + v.s;
-      // measured progress along the loop feeds the arrival estimates
+      // measured progress along the loop feeds the arrival estimates (the player's quicker bus has its own)
       const moved = (((pos - b.pos) % r.length) + r.length) % r.length;
-      if (dt > 0 && moved < 50) r.rate += (moved / dt - r.rate) * Math.min(1, dt / RATE_TAU);
+      if (dt > 0 && moved < 50) {
+        if (b === this.riding) {
+          r.rideRate += (moved / dt - r.rideRate) * Math.min(1, dt / RATE_TAU);
+          r.rideT += dt;
+        }
+        else r.rate += (moved / dt - r.rate) * Math.min(1, dt / RATE_TAU);
+      }
       b.pos = pos;
       if (v.atStop) b.nextStop = v.atStop;
       else {
@@ -193,25 +341,51 @@ class Buses {
         b.nextStop = best;
       }
     }
-    if (this.riding) this._updateRide(world);
+    this._replace(dt, world);
+    // behind the bus tracker the player is paused: only keep them in their seat
+    if (world.paused) {
+      if (this.riding && world.player.modeName === 'busride') world.player.mode.seat?.();
+      return;
+    }
+    if (this.riding) this._updateRide(dt, world);
     else this._updateStops(dt, world);
   }
 
-  _updateRide(world) {
+  _replace(dt, world) {
+    for (let i = this.replacing.length - 1; i >= 0; i--) {
+      const job = this.replacing[i];
+      job.t -= dt;
+      if (job.t > 0) continue;
+      const p = world.player.pos;
+      const v = this.sim.addRouteBus(job.route, p.x, p.z);
+      if (!v) {
+        job.t = 2; // no clear spot out of sight right now
+        continue;
+      }
+      this.replacing.splice(i, 1);
+      this.buses.push(this._track(v, job.label));
+    }
+  }
+
+  _updateRide(dt, world) {
     const b = this.riding;
     const p = world.player;
+    const v = b.veh;
     if (p.modeName !== 'busride') {
-      // a mode key or the mode bar: allowed at a stop, not while the bus is moving
-      if (b.veh.atStop) {
-        this.alight(); // keeps the chosen mode, steps out on the kerb
-      } else {
-        p.setMode('busride', { bus: b });
-        events.emit('hint', { text: '🚌 The bus is moving — <kbd>E</kbd> to request the next stop', time: 2.5 });
-      }
+      // something else took the player out of the seat (a crash, GTPD, a mission): the ride is over
+      this._endRide();
       return;
     }
     p.mode.seat?.();
-    const stop = b.veh.atStop;
+    // asked to get off between stops: step off once the bus has slowed (or give up waiting)
+    if (v.pullOver) {
+      this._leaveT += dt;
+      if (v.v < 1.2 || v.atStop || this._leaveT > PULL_OVER_MAX) {
+        this.alight();
+        return;
+      }
+    }
+    const stop = v.atStop;
     if (stop && stop !== this._seen) {
       const next = b.route.stopList[(stop.index + 1) % b.route.stopList.length];
       events.emit('bus:stop', { route: b.route, stop, next });
@@ -223,6 +397,12 @@ class Buses {
       }
     }
     this._seen = stop;
+    // stuck in traffic (or at a light) for a while: remind the rider the door works
+    this._stallT = !stop && v.v < 0.3 ? this._stallT + dt : Math.min(this._stallT, 0);
+    if (this._stallT > STALL_HINT_T) {
+      this._stallT = -20;
+      events.emit('hint', { text: '🚌 Held up · <kbd>E</kbd> to step off right here', time: 3 });
+    }
     const spot = this.rideSpot;
     if (spot) {
       spot.x = p.pos.x;
@@ -230,9 +410,11 @@ class Buses {
       const next = this._nextAfter(b);
       spot.label = stop
         ? `Get off at <b>${stop.name}</b>`
-        : this.requested
-          ? `${routeTag(b.route)} · stopping at <b>${next?.name ?? 'the next stop'}</b>`
-          : `Request stop · ${routeTag(b.route)} → <b>${next?.name ?? '—'}</b>`;
+        : v.pullOver
+          ? 'Pulling over…'
+          : this.requested
+            ? `Get off now · stopping at <b>${next?.name ?? 'the next stop'}</b>`
+            : `Get off here · ${routeTag(b.route)} → <b>${next?.name ?? '—'}</b>`;
     }
   }
 
@@ -282,6 +464,19 @@ class Buses {
 /** A route name for hints and toasts: a dot in the route colour (some are too dark to read as text) + the name. */
 function routeTag(route) {
   return `<span style="display:inline-block;width:.62em;height:.62em;border-radius:50%;background:${route.color};box-shadow:0 0 0 1.5px rgba(255,255,255,.7);margin-right:.4em"></span><b>${route.name}</b>`;
+}
+
+/** Where the driver sits (front left), just outside the window: the hijack spot. */
+function driverWindow(v) {
+  const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+  const a = (v.hz || 6) - 1.6, s = (v.hw || 1.3) + 0.9; // forward, then out to the left of travel
+  return { x: v.x + fx * a + fz * s, z: v.z + fz * a - fx * s };
+}
+
+const _near = [];
+function circleAt(col, x, z) {
+  for (const c of col.circlesNear(x, z, 1.5, _near)) if (Math.hypot(c.x - x, c.z - z) < c.r + 0.45) return true;
+  return false;
 }
 
 export function fmtEta(t) {

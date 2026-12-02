@@ -1,14 +1,21 @@
+import { input } from '../../core/input.js';
 import { dampAngle } from '../../core/math.js';
 import { Mode } from '../player.js';
 
 // Seat: right-hand window, a little behind the middle of the bus (bus-local metres).
 const SEAT_RIGHT = 0.7;
 const SEAT_BACK = 1.2;
+const FAST_FORWARD = 3;
 
 /**
- * Riding a Stinger bus as a passenger. Entered by boarding at a stop (world.buses.board), left with
- * E (request stop) or world.buses.alight(). The player is hidden and carried along in a window seat.
- * Player velocity stays zero: a passenger never trips red-light or collision logic.
+ * Riding a Stinger bus as a passenger. Entered by boarding at a stop (world.buses.board). The player
+ * is hidden and carried along in a window seat; player velocity stays zero so a passenger never
+ * trips red-light or collision logic.
+ *  E           get off (world.interact → buses.leave): now if stopped, else the bus pulls over
+ *  Space       ring for the next stop
+ *  Shift       (hold) fast-forward the ride: the whole world runs at FAST_FORWARD× while held
+ *  R           take the wheel (hijack the bus)
+ *  1-6 / Tab   get off onto that ride (the bus pulls over first if it is moving)
  */
 export class BusRideMode extends Mode {
   constructor(player, world) {
@@ -18,15 +25,25 @@ export class BusRideMode extends Mode {
     this.icon = '🚌';
     this.key = '';
     this.selectable = false;
-    this.lockModes = true; // mode keys must not drop the player out of a moving bus
+    // the player's own mode switching is off; update() turns ride keys into "get off onto it"
+    this.lockModes = true;
     this.camera = { dist: 15, height: 2.4, fov: 60, follow: 0, pitch: 0.2, fovSpeed: 0, maxFov: 60, eye: { y: 2.1, z: 0 } };
     this.radius = 0.01;
     this.bodyHalfWidth = 0.05;
     this.bodyHalfLength = 0.05;
-    this.topSpeed = 11;
+    this.topSpeed = 15;
     this.bus = null;
     this._sx = 0;
     this._sz = 0;
+    this.controls = [
+      ['E', 'Get off (the bus pulls over)'],
+      ['Space', 'Ring for the next stop'],
+      ['Shift', 'Fast-forward (hold)'],
+      ['R', 'Take the wheel (hijack)'],
+      ['1–6', 'Get off onto a ride'],
+      ['B', 'Bus tracker'],
+      ['V', 'First / third person'],
+    ];
   }
 
   enter(prev, opts = {}) {
@@ -41,6 +58,14 @@ export class BusRideMode extends Mode {
   exit() {
     this.player.group.visible = true;
     this.bus = null;
+    this._fastForward(false);
+  }
+
+  /** Hold Shift to skip ahead: the world clock runs faster (only ever undoes its own setting). */
+  _fastForward(on) {
+    const t = this.world.time;
+    if (on && t.scale === 1) t.scale = FAST_FORWARD;
+    else if (!on && t.scale === FAST_FORWARD) t.scale = 1;
   }
 
   /** Put the player in the seat of the (moving) bus. */
@@ -59,11 +84,32 @@ export class BusRideMode extends Mode {
 
   update(dt) {
     const p = this.player;
-    if (!this.bus) return;
+    const buses = this.world.buses;
+    if (!this.bus || !buses || buses.riding !== this.bus) {
+      // the ride ended without us (should not happen): never leave the player stuck in a seat
+      p.setMode('walk');
+      return;
+    }
     // moved away by something else (fast travel, a mission): the ride is over
     if (Math.hypot(p.pos.x - this._sx, p.pos.z - this._sz) > 15) {
-      this.world.buses?.alight(true);
+      buses.alight(true);
       return;
+    }
+    if (input.enabled && !p.locked) {
+      if (input.pressed('KeyR')) {
+        buses.steal(this.bus);
+        return;
+      }
+      if (input.pressed('Space')) buses.request();
+      this._fastForward(input.sprint);
+      // a ride key: get off onto that ride
+      let next = null;
+      for (const m of p.modeList) if (m.selectable && m.key && input.pressed(m.key)) next = m.name;
+      if (input.pressed('Tab')) next = p.prevModeName && p.modes[p.prevModeName]?.selectable ? p.prevModeName : 'walk';
+      if (next) {
+        buses.leave(next);
+        if (p.mode !== this) return;
+      }
     }
     this.seat();
     // ease the camera behind the bus when the mouse is idle
@@ -77,6 +123,8 @@ export class BusRideMode extends Mode {
     const b = this.bus;
     if (!b) return null;
     const next = b.atStop || b.nextStop;
-    return { gauge: Math.min(1, b.speed / this.topSpeed), gaugeLabel: 'Bus', hint: `🚌 <b style="color:${b.route.color}">${b.route.name}</b> · next stop <b>${next?.name ?? '—'}</b> · <kbd>E</kbd> request stop` };
+    const req = this.world.buses?.requested ? ' · <b>stop requested</b>' : ' · <kbd>Space</kbd> ring';
+    const ff = this.world.time.scale === FAST_FORWARD ? ' · <b>⏩ fast-forward</b>' : ' · <kbd>Shift</kbd> fast-forward';
+    return { gauge: Math.min(1, b.speed / this.topSpeed), gaugeLabel: 'Bus', hint: `🚌 <b style="color:${b.route.color}">${b.route.name}</b> · next stop <b>${next?.name ?? '—'}</b> · <kbd>E</kbd> get off${req}${ff} · <kbd>R</kbd> take the wheel` };
   }
 }

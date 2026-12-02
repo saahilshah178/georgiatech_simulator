@@ -168,9 +168,9 @@ export class VehicleMode extends Mode {
   updateHorn() {
     if (!input.pressed('KeyH')) return;
     const p = this.player;
-    bus.emit('sfx', { name: this.hornSound, volume: 1, x: p.pos.x, z: p.pos.z });
+    bus.emit('sfx', { name: this.hornSound, volume: 1, rate: this.hornRate || 1, x: p.pos.x, z: p.pos.z });
     bus.emit('player:horn', { x: p.pos.x, z: p.pos.z, kind: this.hornSound });
-    bus.emit('npc:scare', { x: p.pos.x, z: p.pos.z, r: this.hornSound === 'horn' ? 22 : 12 });
+    bus.emit('npc:scare', { x: p.pos.x, z: p.pos.z, r: this.hornRange || (this.hornSound === 'horn' ? 22 : 12) });
   }
 
   /** Update the looping vehicle sound (payload object reused every frame). */
