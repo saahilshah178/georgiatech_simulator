@@ -66,6 +66,10 @@ export async function loadCampusData(onProgress = () => {}) {
     busStops: json.busStops.map((s) => ({ x: s.x / 10, z: s.z / 10, name: s.n })),
     props: json.props.map((s) => ({ kind: s.k, x: s.x / 10, z: s.z / 10 })),
     pois: json.pois.map((s) => ({ name: s.n, kind: s.k, x: s.x / 10, z: s.z / 10, amenity: s.a, cuisine: s.cu })),
+    // storefront signs: (x, z) on the facade, yaw faces out of the wall; `free` = sign on its own post
+    shops: (json.shops || []).map((s) => ({
+      name: s.n, kind: s.k, x: s.x / 10, z: s.z / 10, yaw: s.h, wallHeight: s.wh || 0, wallRoom: s.ww || 0, free: !!s.f, cuisine: s.cu || null,
+    })),
   };
 
   for (let i = 0; i < json.buildings.length; i++) {
@@ -88,8 +92,8 @@ export async function loadCampusData(onProgress = () => {}) {
       roofShape: b.rs || 'flat',
       roofHeight: b.rh || 0,
       colour: b.c || null,
-      roofColour: b.rc || null,
-      material: b.m || null,
+      roofColour: b.rc || null, // sampled from aerial imagery where available
+      wallMaterial: b.wm || null, // brick | tan | concrete | glass | metal | stone | siding
       hidden: !!b.hid, // outline replaced by building:part pieces — not rendered or collided
       ring,
       holes,

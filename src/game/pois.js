@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { clamp, clamp01, damp, pointInRing } from '../core/math.js';
 import facts from '../data/pois.json';
+import { storefrontCategory } from '../world/storefronts.js';
 
 // Building / landmark info cards, discovery tracking and floating 3D name labels.
 //
 // Places come from the researched facts (src/data/pois.json) joined to OSM features by exact
-// name, plus every other named building (a small "generic" card, tier 4).
+// name, plus every other named building (a small "generic" card, tier 4), plus storefronts
+// (shops / restaurants, tier 5: short range, lowest weight, kept out of `places` and the landmark count).
 // A ~5 Hz check scores nearby places by distance to their footprint edge, importance and whether
 // they lie ahead; the winner gets a `poi:show` card. Discovery persists in localStorage.
 
@@ -14,10 +16,12 @@ const STORAGE_KEY = 'gtsim.discovered';
 const CHECK_INTERVAL = 0.2;
 const COOLDOWN = 90; // s before the same place can pop up again
 const MIN_CARD_GAP = 2.5; // s between two different cards
-const RANGE = [0, 45, 32, 20, 16]; // trigger range by tier (4 = named building without facts)
-const WEIGHT = [0, 2.2, 1.45, 1.0, 0.5];
+const RANGE = [0, 45, 32, 20, 16, 9]; // trigger range by tier (4 = named building without facts, 5 = storefront)
+const WEIGHT = [0, 2.2, 1.45, 1.0, 0.5, 0.4];
 const LEAVE = 1.45; // hysteresis: a place stays current until you are this many ranges away
 const GRID = 64;
+
+const SHOP_KEY = 'gtsim.shops';
 
 const SORORITIES = /Alpha Chi Omega|Alpha Delta Pi|Alpha Gamma Delta|Alpha Omicron Pi|Alpha Phi\b|Alpha Xi Delta|Phi Mu|Zeta Tau Alpha|Kappa Alpha Theta|Kappa Delta|Sigma Kappa|Delta Gamma|Alpha Delta Chi|Panhellenic/i;
 const GREEK = /\b(Alpha|Beta|Gamma|Delta|Epsilon|Zeta|Eta|Theta|Iota|Kappa|Lambda|Mu|Nu|Xi|Omicron|Pi|Rho|Sigma|Tau|Upsilon|Phi|Chi|Psi|Omega)\b/;
@@ -50,9 +54,18 @@ function shortName(name) {
   return s;
 }
 
-function loadDiscovered() {
+/** Neighbourhood name for a storefront card. */
+function shopArea(x, z) {
+  if (x > 560 && x < 900 && z > -320 && z < 80) return 'Tech Square';
+  if (x > 560) return 'Midtown';
+  if (x < -950) return 'West Midtown';
+  if (z < -640) return 'Home Park';
+  return 'near campus';
+}
+
+function loadDiscovered(key = STORAGE_KEY) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const arr = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(arr) ? arr : []);
   } catch {
@@ -60,9 +73,9 @@ function loadDiscovered() {
   }
 }
 
-function saveDiscovered(set) {
+function saveDiscovered(set, key = STORAGE_KEY) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+    localStorage.setItem(key, JSON.stringify([...set]));
   } catch {
     /* storage unavailable (private mode): discovery just lasts for the session */
   }
@@ -139,7 +152,7 @@ function buildPlaces(world) {
   const usedBuildings = new Set();
   const places = [];
 
-  const finish = (place, buildings) => {
+  const finish = (place, buildings, list = places) => {
     let sx = 0, sz = 0, sw = 0, top = -Infinity;
     for (const ring of place.rings) {
       const c = ringCentroid(ring);
@@ -172,7 +185,7 @@ function buildPlaces(world) {
     for (const b of buildings) if (!b.hidden) top = Math.max(top, b.top + (b.roofShape === 'pyramidal' ? b.roofHeight || 0 : 0));
     const ground = terrain.heightAt(place.x, place.z);
     place.labelY = (top > -Infinity ? top : ground + 3) + 5;
-    places.push(place);
+    list.push(place);
   };
 
   const make = (src, tier) => ({
@@ -222,7 +235,19 @@ function buildPlaces(world) {
     for (const b of own) place.rings.push(b.ring);
     finish(place, own);
   }
-  return places;
+
+  // storefronts: one small card each, unless a researched fact card already covers the name
+  const factNames = new Set(facts.pois.flatMap((f) => [f.name, ...f.match]));
+  const shops = [];
+  for (const s of data.shops || []) {
+    if (factNames.has(s.name)) continue;
+    const area = shopArea(s.x, s.z);
+    const place = make({ name: s.name, cat: storefrontCategory(s), blurb: area === 'near campus' ? 'Just off campus.' : `In ${area}.` }, 5);
+    place.shop = true;
+    place.points.push({ x: s.x, z: s.z, r: 3 });
+    finish(place, [], shops);
+  }
+  return { places, shops };
 }
 
 /** Spatial hash of places, each inserted into every cell its trigger range can reach. */
@@ -250,7 +275,15 @@ function buildGrid(places, bounds) {
 
 // ── floating name labels: one instanced billboard draw call over a canvas atlas ─────────────
 const SLOT_W = 512, SLOT_H = 96, SLOT_COLS = 2, SLOT_ROWS = 8;
-const MAX_LABELS = 14;
+const MAX_LABELS = 7;
+const NEAR = 32; // m: closer than this the info card does the job
+const FAR = [0, 420, 240]; // m, by tier
+const SCALE = [0, 0.034, 0.027]; // label height per metre of distance (~constant on-screen size), by tier
+const MAX_H = 8; // m
+const GAP = 6; // px kept between two labels on screen
+// keep-out box around the player (screen fractions): labels never cover the character
+const CENTRE_X = 0.17, CENTRE_Y0 = 0.3, CENTRE_Y1 = 0.8;
+const PICK_INTERVAL = 0.25;
 
 class Labels {
   constructor(world, places) {
@@ -309,6 +342,19 @@ class Labels {
     world.scene.add(this.mesh);
     this._t = 0;
     this._scored = [];
+    this._chosen = [];
+    // screen rects: one per chosen label plus a scratch one for the per-frame check
+    this._rects = Array.from({ length: MAX_LABELS + 1 }, () => ({ x: 0, y: 0, hw: 0, hh: 0, centre: false }));
+    this._vw = 1;
+    this._vh = 1;
+    this._tanHalf = 1;
+    // label aspect (width / height) for the overlap test before a label is drawn
+    const ctx = this.ctx;
+    for (const p of this.places) {
+      ctx.font = `700 ${p.tier === 1 ? 40 : 36}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+      const text = p.nick || shortName(p.name);
+      p._aspect = (Math.min(SLOT_W - 40, ctx.measureText(text).width) + 40) / (p.tier === 1 ? 68 : 62);
+    }
   }
 
   _draw(slot, place) {
@@ -318,9 +364,9 @@ class Labels {
     ctx.clearRect(sx, sy, SLOT_W, SLOT_H);
     const text = place.nick || shortName(place.name);
     const big = place.tier === 1;
-    ctx.font = `700 ${big ? 44 : 38}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctx.font = `700 ${big ? 40 : 36}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     const tw = Math.min(SLOT_W - 40, ctx.measureText(text).width);
-    const w = tw + 36, h = big ? 66 : 58;
+    const w = tw + 32, h = big ? 60 : 54;
     const x0 = sx + (SLOT_W - w) / 2, y0 = sy + (SLOT_H - h) / 2;
     ctx.fillStyle = big ? 'rgba(0,48,87,0.82)' : 'rgba(10,22,40,0.66)';
     ctx.beginPath();
@@ -345,24 +391,64 @@ class Labels {
     this.texture.needsUpdate = true;
   }
 
-  /** Re-pick which places get a label (a few times per second). */
+  /** World-space label height at distance d. */
+  _height(p, d) {
+    return clamp(d * SCALE[p.tier], 0.9, MAX_H);
+  }
+
+  /**
+   * Project a label to the screen (px, y down) into `out`; false when off screen or behind.
+   * Also flags labels that would sit over the player (the centre keep-out box).
+   */
+  _screen(p, d, out) {
+    const cam = this.world.camera;
+    const h = this._height(p, d);
+    _v.set(p.x, p.labelY + h * 0.5, p.z).project(cam);
+    if (_v.z > 1 || _v.x < -1.1 || _v.x > 1.1 || _v.y < -1.1 || _v.y > 1.1) return false;
+    const W = this._vw, H = this._vh;
+    const hpx = (h / (d * this._tanHalf * 2)) * H;
+    out.x = (_v.x * 0.5 + 0.5) * W;
+    out.y = (0.5 - _v.y * 0.5) * H;
+    out.hw = (hpx * (p._aspect || 4)) / 2;
+    out.hh = hpx / 2;
+    out.centre = Math.abs(out.x - W / 2) - out.hw < CENTRE_X * W && out.y + out.hh > CENTRE_Y0 * H && out.y - out.hh < CENTRE_Y1 * H;
+    return true;
+  }
+
+  /** Re-pick which places get a label: by priority (tier, then distance), rejecting screen overlaps. */
   _pick(cam) {
     const scored = this._scored;
     scored.length = 0;
     for (const p of this.places) {
-      const far = p.tier === 1 ? 460 : 280;
+      const far = FAR[p.tier];
       const dx = p.x - cam.x, dy = p.labelY - cam.y, dz = p.z - cam.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < 30 || d > far) continue;
-      // skip labels well behind the camera
-      if ((dx * this._fx + dy * this._fy + dz * this._fz) < -0.2 * d) continue;
-      p._ld = d / far;
+      if (d < NEAR || d > far) continue;
+      if (dx * this._fx + dy * this._fy + dz * this._fz < 0.2 * d) continue; // behind or far off to the side
+      p._d = d;
+      p._prio = p.tier * 1000 + d;
       scored.push(p);
     }
-    scored.sort((a, b) => a._ld - b._ld);
-    if (scored.length > MAX_LABELS) scored.length = MAX_LABELS;
-    for (const s of this.slots) s.want = s.place != null && scored.includes(s.place);
+    scored.sort((a, b) => a._prio - b._prio);
+    const rects = this._rects;
+    let n = 0;
+    const chosen = this._chosen;
+    chosen.length = 0;
     for (const p of scored) {
+      if (chosen.length >= MAX_LABELS) break;
+      const r = rects[n];
+      if (!this._screen(p, p._d, r) || r.centre) continue;
+      let clash = false;
+      for (let i = 0; i < n && !clash; i++) {
+        const o = rects[i];
+        clash = Math.abs(o.x - r.x) < o.hw + r.hw + GAP && Math.abs(o.y - r.y) < o.hh + r.hh + GAP;
+      }
+      if (clash) continue;
+      n++;
+      chosen.push(p);
+    }
+    for (const s of this.slots) s.want = s.place != null && chosen.includes(s.place);
+    for (const p of chosen) {
       if (this.slots.some((s) => s.place === p)) continue;
       const free = this.slots.find((s) => !s.place) || null;
       if (!free) break;
@@ -380,27 +466,33 @@ class Labels {
     this._fx = _dir.x;
     this._fy = _dir.y;
     this._fz = _dir.z;
+    const size = this.world.renderer.getSize(_size);
+    this._vw = size.x;
+    this._vh = size.y;
+    this._tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
     this._t -= dt;
     if (this._t <= 0) {
-      this._t = 0.3;
+      this._t = PICK_INTERVAL;
       this._pick(cp);
     }
     const aC = this.aCenter.array, aU = this.aUv.array, aS = this.aSize.array;
+    const r = this._rects[MAX_LABELS];
     let n = 0;
     for (const s of this.slots) {
       if (!s.place) continue;
       const p = s.place;
       const dx = p.x - cp.x, dy = p.labelY - cp.y, dz = p.z - cp.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const far = p.tier === 1 ? 460 : 280;
-      const fade = clamp01((d - 30) / 25) * clamp01((far - d) / (far * 0.25));
+      const far = FAR[p.tier];
+      // fade in past NEAR, out over the last third of the range, and away from the player's spot
+      let fade = clamp01((d - NEAR) / 20) * clamp01((far - d) / (far * 0.33));
+      if (this._screen(p, d, r) && r.centre) fade = 0;
       s.alpha = damp(s.alpha, s.want ? fade : 0, 6, dt);
       if (!s.want && s.alpha < 0.02) {
         s.place = null;
         continue;
       }
-      // roughly constant on-screen size: grows with distance, clamped so it never looms
-      const h = clamp(d * (p.tier === 1 ? 0.042 : 0.034), 1.3, 20) * s.hScale;
+      const h = this._height(p, d) * s.hScale;
       aC[n * 3] = p.x;
       aC[n * 3 + 1] = p.labelY + h * 0.5;
       aC[n * 3 + 2] = p.z;
@@ -410,7 +502,7 @@ class Labels {
       aU[n * 4 + 3] = s.v1;
       aS[n * 3] = h * s.aspect;
       aS[n * 3 + 1] = h;
-      aS[n * 3 + 2] = s.alpha;
+      aS[n * 3 + 2] = s.alpha * 0.92;
       n++;
     }
     this.mesh.geometry.instanceCount = n;
@@ -429,13 +521,17 @@ class Labels {
   }
 }
 const _dir = new THREE.Vector3();
+const _v = new THREE.Vector3();
+const _size = new THREE.Vector2();
 
 export function createPois(world) {
-  const places = buildPlaces(world);
-  const grid = buildGrid(places, world.bounds);
+  const { places, shops } = buildPlaces(world);
+  const grid = buildGrid(places.concat(shops), world.bounds);
   const discoveredSet = loadDiscovered();
+  const shopSet = loadDiscovered(SHOP_KEY);
   const counted = places.filter((p) => !p.generic);
   for (const p of places) p.discovered = discoveredSet.has(p.name);
+  for (const p of shops) p.discovered = shopSet.has(p.name);
   const labels = new Labels(world, places);
 
   const state = {
@@ -451,6 +547,8 @@ export function createPois(world) {
     places,
     total: counted.length,
     discoveredCount: counted.filter((p) => p.discovered).length,
+    /** Storefront cards (shops, restaurants, cafes): found / total, separate from the landmark count. */
+    shops: { places: shops, total: shops.length, found: shops.filter((p) => p.discovered).length },
     /** The place whose card is showing (or was last shown and is still nearby). */
     get current() {
       return state.current;
@@ -498,7 +596,7 @@ export function createPois(world) {
     const cur = state.current;
     let curScore = 0;
     let curInRange = false;
-    let best = null, bestScore = 0, bestNear = false;
+    let best = null, bestScore = 0, bestNear = false, bestD = Infinity;
     if (cands) {
       for (let i = 0; i < cands.length; i++) {
         const c = cands[i];
@@ -528,6 +626,7 @@ export function createPois(world) {
           bestScore = score;
           best = c;
           bestNear = d < R * 0.75;
+          bestD = d;
         }
       }
     }
@@ -535,7 +634,9 @@ export function createPois(world) {
       state.current = null;
       bus.emit('poi:hide', {});
     }
-    const wants = best && (!state.current || (bestNear && bestScore > curScore * 1.6));
+    // a storefront you walk right up to may replace a landmark card that has been up a while
+    const shopAtDoor = best && best.shop && bestD < 4 && state.now - state.lastCard > 5;
+    const wants = best && (!state.current || (bestNear && bestScore > curScore * 1.6) || shopAtDoor);
     if (!wants) {
       state.pending = null;
       state.pendingTicks = 0;
@@ -558,12 +659,19 @@ export function createPois(world) {
     const isNew = !place.discovered && !place.generic;
     if (!place.discovered) {
       place.discovered = true;
-      discoveredSet.add(place.name);
-      saveDiscovered(discoveredSet);
-      labels.refresh(place);
+      if (place.shop) {
+        shopSet.add(place.name);
+        saveDiscovered(shopSet, SHOP_KEY);
+        api.shops.found++;
+      } else {
+        discoveredSet.add(place.name);
+        saveDiscovered(discoveredSet);
+        labels.refresh(place);
+      }
     }
-    const base = place.generic ? 6 : 12;
-    const time = clamp(base - Math.max(0, speed - 4) * 0.18, place.generic ? 4 : 9, base);
+    const small = place.generic || place.shop;
+    const base = small ? 6 : 12;
+    const time = clamp(base - Math.max(0, speed - 4) * 0.18, small ? 4 : 9, base);
     bus.emit('poi:show', {
       name: place.name,
       nick: place.nick,
@@ -574,7 +682,7 @@ export function createPois(world) {
       isNew,
       time,
     });
-    if (isNew) {
+    if (isNew && !place.shop) {
       api.discoveredCount++;
       bus.emit('poi:discovered', { name: place.name, count: api.discoveredCount, total: api.total, tier: place.tier });
       if (place.tier <= 2) {
