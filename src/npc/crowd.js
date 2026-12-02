@@ -24,6 +24,8 @@ const SPAWN_MIN = 45, SPAWN_MAX = 230, DESPAWN = 270;
 const NEAR_LOD = 70; // full-rate simulation inside this radius
 const DYN_RADIUS = 45, DYN_MAX = 40;
 const GRID_CELL = 3, GRID_SIZE = 2048;
+const RIDE_MODES = new Set(['scooter', 'bike', 'wreck', 'car']);
+const FOOT_KNOCK = 7; // m/s: on foot you only knock people over at a full sprint
 
 // palettes (sRGB hex); repeats weight the pick
 const SKIN = ['#f3d3b8', '#ecc19c', '#e0ac83', '#cf9668', '#b67a4f', '#9a6440', '#7a4a2c', '#5e3a22', '#f0c8a8', '#c68863'];
@@ -823,6 +825,11 @@ export class Crowd {
 
     // off-path offset (knock-downs, jumps aside, benches) and hop
     if (npc.ovx !== 0 || npc.ovz !== 0) {
+      if (npc.ovx * npc.ovx + npc.ovz * npc.ovz > 9 && this.world.collision.buildingAt(npc.x + npc.ovx * dt * 2, npc.z + npc.ovz * dt * 2)) {
+        // flung into a wall: stop dead against it
+        npc.ovx *= -0.15;
+        npc.ovz *= -0.15;
+      }
       npc.ox += npc.ovx * dt;
       npc.oz += npc.ovz * dt;
       const f = Math.exp(-(npc.oy > 0 ? 0.6 : 5) * dt);
@@ -840,7 +847,7 @@ export class Crowd {
     }
     if ((npc.state === S.WALK || npc.state === S.WAIT || npc.state === S.LOUNGE) && (npc.ox !== 0 || npc.oz !== 0) && npc.ovx === 0 && npc.ovz === 0) {
       const l = Math.hypot(npc.ox, npc.oz);
-      const step = 0.9 * dt;
+      const step = (l > 3 ? 1.4 : 0.9) * dt;
       if (l <= step) npc.ox = npc.oz = 0;
       else {
         npc.ox -= (npc.ox / l) * step;
@@ -1018,7 +1025,8 @@ export class Crowd {
     return n;
   }
 
-  knockDown(npc, ix, iz, impact) {
+  /** Knock an NPC over: launched with velocity (ix, iy, iz) m/s, tumbles, lies there, gets up. */
+  knockDown(npc, ix, iz, impact, iy = 2 + Math.min(4, impact * 0.3)) {
     if (npc.state >= S.TUMBLE && npc.state <= S.GETUP) return;
     if (npc.partner) {
       const o = npc.partner;
@@ -1038,10 +1046,9 @@ export class Crowd {
       npc.vehYaw = npc.yaw;
       npc.vehRoll = 0;
     }
-    const k = Math.min(1.6, 0.5 + impact * 0.12);
-    npc.ovx = ix * k;
-    npc.ovz = iz * k;
-    npc.oyv = 2 + Math.min(4, impact * 0.3);
+    npc.ovx = ix;
+    npc.ovz = iz;
+    npc.oyv = iy;
     npc.oy = 0.01;
     npc.speed = 0;
     npc.downCount++;
@@ -1058,13 +1065,16 @@ export class Crowd {
     const npc = o?.ref;
     if (!npc || !(npc instanceof Npc) || npc.gone) return;
     const pl = this.world.player;
-    if (impact > 3) {
-      // throw the NPC along the player's motion, away from the contact
+    const riding = RIDE_MODES.has(pl.modeName);
+    if (impact > (riding ? 3 : FOOT_KNOCK)) {
+      // thrown along the player's motion and away from the contact; a vehicle sends them over the hood
       let vx = pl.vel.x - npc.vx, vz = pl.vel.z - npc.vz;
       const l = Math.hypot(vx, vz) || 1;
-      vx = (vx / l) * Math.min(9, impact) - hit.nx * 2;
-      vz = (vz / l) * Math.min(9, impact) - hit.nz * 2;
-      this.knockDown(npc, vx, vz, impact);
+      const carry = riding ? Math.min(28, impact * 0.75) : Math.min(7, impact * 0.6);
+      vx = (vx / l) * carry - hit.nx * 2;
+      vz = (vz / l) * carry - hit.nz * 2;
+      const up = riding ? Math.min(9, 2.5 + impact * 0.24) : 2.2;
+      this.knockDown(npc, vx, vz, impact, up);
     } else if (npc.state < S.TUMBLE) {
       // slow contact: a nudge
       npc.ovx -= hit.nx * 1.2;
@@ -1074,6 +1084,45 @@ export class Crowd {
         this.bubbles?.say(npc, this.rng.pick(NUDGE));
       }
     }
+  }
+
+  /**
+   * A fast ride is heading for this NPC: most dive out of its path (to the side it is already on),
+   * some freeze. Returns true if the NPC reacted.
+   */
+  _dodge(npc, px, pz, pvx, pvz, pSpeed) {
+    const ux = pvx / pSpeed, uz = pvz / pSpeed;
+    const dx = npc.x - px, dz = npc.z - pz;
+    const along = dx * ux + dz * uz;
+    if (along < 1 || along > pSpeed * 1.3 + 4) return false;
+    const side = dx * -uz + dz * ux; // signed distance from the ride's path
+    if (side > 2.6 || side < -2.6) return false;
+    npc.flinchCd = 2.5;
+    if (npc.partner) {
+      npc.partner.partner = null;
+      npc.partner = null;
+    }
+    if (npc.bench >= 0) {
+      this.benches[npc.bench].busy = false;
+      npc.bench = -1;
+    }
+    this._setState(npc, S.FLINCH);
+    // about one in four freezes like a deer in the headlights
+    if (((npc.id * 2654435761) >>> 0) % 4 !== 0) {
+      let dir = side >= 0 ? 1 : -1; // further out on the side they are already on
+      if (this.world.collision.buildingAt(npc.x - uz * dir * 2, npc.z + ux * dir * 2)) dir = -dir;
+      npc.ovx = -uz * dir * 5.5;
+      npc.ovz = ux * dir * 5.5;
+      npc.oyv = 3.2;
+      npc.oy = 0.01;
+      npc.hurry = 1.6;
+      npc.hurryT = 4;
+    }
+    if (npc.speakCd < 0 && this.rng() < 0.5) {
+      npc.speakCd = 5;
+      this.bubbles?.say(npc, this.rng.pick(WHOA), true);
+    }
+    return true;
   }
 
   // ── main update ────────────────────────────────────────────────────────────────────────────
@@ -1139,6 +1188,8 @@ export class Crowd {
     this._buildGrid();
     const pvx = pl.vel.x, pvz = pl.vel.z;
     const pSpeed = Math.hypot(pvx, pvz);
+    const dodgeRide = pSpeed > 6 && RIDE_MODES.has(pl.modeName);
+    const dodgeR2 = (pSpeed * 1.3 + 6) ** 2;
     const a = this.active;
     for (let k = 0; k < a.length; k++) {
       const npc = a[k];
@@ -1152,15 +1203,8 @@ export class Crowd {
         else npc.avoid *= 0.98;
         this._sim(npc, dt + npc.acc, true);
         npc.acc = 0;
-        // fast vehicle whooshing past → flinch
-        if (pSpeed > 7 && npc.dist2 < 5 && npc.flinchCd <= 0 && npc.state <= S.SIT && npc.type === TYPE.WALK) {
-          npc.flinchCd = 3;
-          this._setState(npc, S.FLINCH);
-          if (npc.speakCd < 0 && this.rng() < 0.5) {
-            npc.speakCd = 5;
-            this.bubbles?.say(npc, this.rng.pick(WHOA));
-          }
-        }
+        // a fast ride heading their way: dive aside (or freeze)
+        if (dodgeRide && npc.dist2 < dodgeR2 && npc.flinchCd <= 0 && npc.state <= S.SIT && npc.type === TYPE.WALK) this._dodge(npc, px, pz, pvx, pvz, pSpeed);
         // riders ring at the player ahead of them
         if (npc.type !== TYPE.WALK && npc.type !== TYPE.LOUNGE && npc.state === S.WALK && npc.bellCd <= 0 && npc.dist2 < 100) {
           const fx = Math.sin(npc.py), fz = Math.cos(npc.py);
@@ -1196,7 +1240,8 @@ export class Crowd {
     for (const npc of this.active) {
       const want = npc.dynOn ? npc.dist2 < r2o : npc.dist2 < r2 && count < DYN_MAX;
       if (want) {
-        if (!npc.dyn) npc.dyn = { kind: 'ped', x: 0, z: 0, y: 0, yaw: 0, hx: 0.25, hz: 0.25, height: 1.7, vx: 0, vz: 0, solid: true, ref: npc };
+        // soft: a vehicle runs through it (see Mode.ploughs)
+        if (!npc.dyn) npc.dyn = { kind: 'ped', x: 0, z: 0, y: 0, yaw: 0, hx: 0.25, hz: 0.25, height: 1.7, vx: 0, vz: 0, solid: true, soft: true, ref: npc };
         const o = npc.dyn;
         if (!npc.dynOn) {
           o.kind = DYN_KIND[npc.type];

@@ -43,6 +43,7 @@ export class TwoWheelerMode extends VehicleMode {
     this.skidded = false;
     this.squash = 0;
     this.pose = { lean: 0 };
+    this.runOverKeep = 0.8; // light vehicle: a pedestrian costs real speed, but no wall
   }
 
   enter(prev, opts) {
@@ -141,7 +142,10 @@ export class TwoWheelerMode extends VehicleMode {
     const dMax = Math.min(P.steerMax, Math.atan((P.wheelbase * lim) / Math.max(v * v, 0.01)));
     this.steer = damp(this.steer, steerIn * dMax, P.steerRate, dt);
     let yawRate;
-    if (p.onGround) yawRate = (v * Math.tan(this.steer + this.wobble(vs))) / P.wheelbase;
+    // running someone over shakes the bars for a moment
+    this.jolt = Math.max(0, this.jolt - dt * 1.6);
+    const knock = this.jolt * 0.07 * Math.sin(this.world.time.elapsed * 19);
+    if (p.onGround) yawRate = (v * Math.tan(this.steer + this.wobble(vs) + knock)) / P.wheelbase;
     else yawRate = steerIn * P.airYaw;
     p.heading -= yawRate * dt;
     this.aLat = p.onGround ? v * yawRate : this.aLat * 0.9;
@@ -196,7 +200,7 @@ export class TwoWheelerMode extends VehicleMode {
     p.tilt.position.y = -this.squash;
     const m = this.model;
     for (let i = 0; i < m.wheels.length; i++) m.wheels[i].mesh.rotation.x += (v * dt) / m.wheels[i].r;
-    m.steer.rotation.y = -clamp(this.steer * 1.6 + this.wobble(vs) * 3, -0.7, 0.7);
+    m.steer.rotation.y = -clamp(this.steer * 1.6 + (this.wobble(vs) + knock) * 3, -0.7, 0.7);
     this.pose.lean = this.lean;
     this.animate(dt, vs, boost);
     this.updateHorn();
