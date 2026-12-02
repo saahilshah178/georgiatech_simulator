@@ -1,7 +1,9 @@
 // The bus tracker screen in the spirit of the TransLoc app: campus map with every Stinger route in
 // its colour, stops, live buses with headings and the player; a route list with toggles; click a
-// stop for the routes serving it and the next arrivals. Opened with B (the game is paused while it is
-// up). Same shape as BigMap: { open, toggle(on) }. Redraws only on interaction.
+// stop for the routes serving it and the next arrivals. Opened with B. The player is paused while it
+// is up, but the buses are not: world.pausedTick runs the signals + traffic + bus fleet, the map
+// redraws ~30 times a second and the arrival list refreshes in place twice a second.
+// Same shape as BigMap: { open, toggle(on) }.
 import { bus } from '../core/events.js';
 import { fmtEta } from '../traffic/buses.js';
 import { drawMapLayers } from '../world/ground.js';
@@ -20,6 +22,11 @@ export class Transloc {
     this.cx = 0;
     this.cz = 0;
     this.zoom = 1;
+    this._tick = (dt) => this.tick(dt);
+    this._drawT = 0;
+    this._panelT = 0;
+    this._rowEls = new Map(); // arrival rows by key, reused between refreshes
+    this._counts = '';
     this.el = document.createElement('div');
     this.el.className = 'overlay transloc hidden';
     this.el.innerHTML = `
@@ -49,6 +56,7 @@ export class Transloc {
       save([...this.hidden]);
       bus.emit('sfx', { name: 'click' });
       this._renderRoutes();
+      this._fillRows();
       this.draw();
     });
     this._bindInput();
@@ -62,7 +70,13 @@ export class Transloc {
   toggle(on = !this.open) {
     this.open = on;
     this.el.classList.toggle('hidden', !on);
-    if (!on) return;
+    const w = this.world;
+    if (!on) {
+      if (w.pausedTick === this._tick) w.pausedTick = null;
+      return;
+    }
+    // the world is paused for the player; this keeps the buses running underneath
+    w.pausedTick = this._tick;
     const p = this.world.player.pos;
     this._resize();
     this.zoom = Math.min(this.W, this.H) / 1300;
@@ -76,6 +90,36 @@ export class Transloc {
       const s = B?.nearestStop(p.x, p.z);
       if (s && Math.hypot(s.x - p.x, s.z - p.z) < 250) this._select(s);
       else this._select(null);
+    }
+  }
+
+  /**
+   * One frame while open (main.js calls it in place of the paused simulation): the clock, signals,
+   * traffic and buses advance; the player, GTPD and the crowd stay frozen, so nothing can happen to
+   * the player while they read. Then the markers move and the arrivals count down.
+   */
+  tick(dt) {
+    const w = this.world;
+    if (!this.open || !w.started) return;
+    const step = Math.min(dt, 0.05);
+    if (step > 0) {
+      w.time.elapsed += step;
+      w.time.dt = step;
+      w.traffic?.tickVehicles?.(step);
+      w.buses?.update(step, w);
+    }
+    this._drawT -= dt;
+    if (this._drawT <= 0) {
+      this._drawT = 1 / 30;
+      this.draw();
+    }
+    this._panelT -= dt;
+    if (this._panelT <= 0) {
+      this._panelT = 0.5;
+      this._fillRows();
+      const B = this.buses;
+      const counts = B ? B.routes.map((r) => B.buses.filter((b) => b.route === r).length).join() : '';
+      if (counts !== this._counts) this._renderRoutes();
     }
   }
 
@@ -214,6 +258,7 @@ export class Transloc {
       this.routesEl.innerHTML = '<div class="tl-empty">No buses are running.</div>';
       return;
     }
+    this._counts = B.routes.map((r) => B.buses.filter((b) => b.route === r).length).join();
     this.routesEl.innerHTML = B.routes
       .map((r) => {
         const n = B.buses.filter((b) => b.route === r).length;
@@ -237,26 +282,75 @@ export class Transloc {
     el.classList.remove('hidden');
     if (stop) {
       const chips = stop.routes.map((r) => `<span class="tl-chip" style="--rc:${r.color}">${r.name}</span>`).join('');
-      const rows = B.arrivals(stop, 6)
-        .filter((a) => this._visible(a.route))
-        .map((a) => `<div class="tl-arr"><i style="background:${a.route.color}"></i><span>${a.bus.label}</span><b>${fmtEta(a.eta)}</b></div>`)
-        .join('');
-      el.innerHTML = `<div class="tl-sname">🚏 ${stop.name}</div><div class="tl-chips">${chips}</div>
-        <h4>Next arrivals</h4>${rows || '<div class="tl-empty">No buses on the routes shown.</div>'}`;
+      el.innerHTML = `<div class="tl-sname">🚏 ${stop.name}</div><div class="tl-chips">${chips}</div><h4>Next arrivals</h4><div class="tl-rows"></div>`;
     } else {
       const b = theBus;
-      const list = b.route.stopList;
-      const start = b.atStop ? b.atStop.index : (b.nextStop?.index ?? 0);
-      const rows = [];
-      for (let k = 0; k < Math.min(5, list.length); k++) {
-        const s = list[(start + k) % list.length];
-        rows.push(`<div class="tl-arr"><i style="background:${b.route.color}"></i><span>${s.name}</span><b>${fmtEta(B.eta(b, s))}</b></div>`);
-      }
       const riding = B.riding === b ? ' · <b>you are on it</b>' : '';
       el.innerHTML = `<div class="tl-sname">🚌 ${b.label}${riding}</div><div class="tl-chips"><span class="tl-chip" style="--rc:${b.route.color}">${b.route.name}</span></div>
-        <h4>Upcoming stops</h4>${rows.join('')}`;
+        <h4>Upcoming stops</h4><div class="tl-rows"></div>`;
     }
+    this._rowsEl = el.querySelector('.tl-rows');
+    this._rowEls.clear();
+    this._fillRows();
     this.draw();
+  }
+
+  /** (Re)fill the arrival rows of the selection in place: rows are reused by key and re-ordered. */
+  _fillRows() {
+    const B = this.buses;
+    const box = this._rowsEl;
+    if (!B || !box || !box.isConnected) return;
+    const rows = [];
+    if (this.sel) {
+      for (const a of B.arrivals(this.sel, 6)) {
+        if (this._visible(a.route)) rows.push({ key: a.bus.label, color: a.route.color, name: a.bus.label, eta: a.eta });
+      }
+    } else if (this.selBus) {
+      const b = this.selBus;
+      if (B.buses.includes(b)) {
+        const list = b.route.stopList;
+        const start = b.atStop ? b.atStop.index : (b.nextStop?.index ?? 0);
+        for (let k = 0; k < Math.min(5, list.length); k++) {
+          const s = list[(start + k) % list.length];
+          rows.push({ key: s.id ?? s.name, color: b.route.color, name: s.name, eta: B.eta(b, s) });
+        }
+      }
+    }
+    if (!rows.length) {
+      const msg = this.sel ? 'No buses on the routes shown.' : 'Out of service.';
+      if (box.dataset.empty !== msg) {
+        box.innerHTML = `<div class="tl-empty">${msg}</div>`;
+        box.dataset.empty = msg;
+        this._rowEls.clear();
+      }
+      return;
+    }
+    if (box.dataset.empty) {
+      box.innerHTML = '';
+      delete box.dataset.empty;
+    }
+    const keep = new Set();
+    rows.forEach((r, i) => {
+      let row = this._rowEls.get(r.key);
+      if (!row) {
+        const el = document.createElement('div');
+        el.className = 'tl-arr';
+        el.innerHTML = '<i></i><span></span><b></b>';
+        row = { el, i: el.firstChild, name: el.children[1], eta: el.children[2] };
+        row.i.style.background = r.color;
+        row.name.textContent = r.name;
+        this._rowEls.set(r.key, row);
+      }
+      const t = fmtLive(r.eta);
+      if (row.eta.textContent !== t) row.eta.textContent = t;
+      if (box.children[i] !== row.el) box.insertBefore(row.el, box.children[i] || null);
+      keep.add(r.key);
+    });
+    for (const [key, row] of this._rowEls) {
+      if (keep.has(key)) continue;
+      row.el.remove();
+      this._rowEls.delete(key);
+    }
   }
 
   // ── drawing ────────────────────────────────────────────────────────────────────────────
@@ -451,6 +545,14 @@ export class Transloc {
     ctx.fillStyle = color;
     ctx.fillText(s, x, y);
   }
+}
+
+/** Arrival time for the live list: "now", seconds when close, else minutes (like the TransLoc app). */
+function fmtLive(t) {
+  if (t == null) return '—';
+  if (t < 20) return 'now';
+  if (t < 90) return `${Math.max(20, Math.round(t / 5) * 5)} s`;
+  return fmtEta(t);
 }
 
 function load() {

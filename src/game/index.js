@@ -184,7 +184,7 @@ class Game {
     }
   }
 
-  /** The bus tracker: pauses the world like the map does. */
+  /** The bus tracker: pauses the player like the map does, but keeps the buses running (see Transloc.tick). */
   toggleTransloc(on = !this.transloc.open) {
     const w = this.world;
     if (!w.started || this.photoMode.active) return;
