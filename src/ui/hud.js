@@ -667,6 +667,19 @@ export class Hud {
         }
       }
     }
+    // the named building you are standing next to, so the label places you on campus
+    if (!label.startsWith('Roof')) {
+      if (!this._named) this._named = world.data.buildings.filter((o) => o.name && !o.hidden && !o.partOf && o.area >= 110);
+      let near = null, nd = 38;
+      for (const o of this._named) {
+        const d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z) - o.radius * 0.8;
+        if (d < nd) { nd = d; near = o; }
+      }
+      if (near) {
+        const short = near.name.replace(/\s*\(.*?\)\s*/g, ' ').split(/\s*[|;]\s*/)[0].trim();
+        label = label ? `${short} · ${label}` : short;
+      }
+    }
     label = label || 'Georgia Tech';
     if (label !== this._where) {
       this._where = label;

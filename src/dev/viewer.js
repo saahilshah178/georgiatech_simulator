@@ -11,6 +11,7 @@ import { createBuildings } from '../world/buildings.js';
 import { applyAuthoredMassing, authoredFor } from '../world/facade/authored.js';
 import { createLandmarks } from '../world/landmarks/index.js';
 import { Sky } from '../world/sky.js';
+import { createBuildingSigns } from '../world/buildingSigns.js';
 
 const params = new URLSearchParams(location.search);
 const msg = document.getElementById('msg');
@@ -81,6 +82,13 @@ async function boot() {
     } catch (err) {
       errors.push(`landmarks: ${err.message}`);
     }
+  }
+
+  try {
+    const bs = createBuildingSigns(world);
+    window.__signs = bs ? bs.signs : [];
+  } catch (err) {
+    errors.push(`signs: ${err.message}`);
   }
 
   const find = (q) => {

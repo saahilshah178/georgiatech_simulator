@@ -6,6 +6,7 @@ import { Interact } from './game/interact.js';
 import { createAudio } from './game/audio.js';
 import { createLandmarks } from './world/landmarks/index.js';
 import { createStorefronts } from './world/storefronts.js';
+import { createBuildingSigns } from './world/buildingSigns.js';
 import { createNightLights } from './world/nightlights.js';
 import { createTraffic } from './traffic/index.js';
 import { createBuses } from './traffic/buses.js';
@@ -23,6 +24,7 @@ export async function createSystems(world) {
   world.audio = add(await createAudio(world));
   world.landmarks = add(await createLandmarks(world));
   world.storefronts = add(await createStorefronts(world));
+  world.buildingSigns = createBuildingSigns(world, { lowres: world.isMobile || world.params.has('lowres') });
   world.nightLights = add(await createNightLights(world));
   world.traffic = add(await createTraffic(world));
   world.buses = add(await createBuses(world));
