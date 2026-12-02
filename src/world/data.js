@@ -35,13 +35,15 @@ function ringInfo(ring) {
 
 export async function loadCampusData(onProgress = () => {}) {
   const base = import.meta.env.BASE_URL || '/';
+  // the map files are cached for a long time; their content hash in the URL makes a new map a new file
+  const v = typeof __DATA_VERSION__ === 'string' ? `?v=${__DATA_VERSION__}` : '';
   onProgress(0.05, 'Downloading campus map');
   const [json, terrainBuf] = await Promise.all([
-    fetch(`${base}data/campus.json`).then((r) => {
+    fetch(`${base}data/campus.json${v}`).then((r) => {
       if (!r.ok) throw new Error(`campus.json ${r.status}`);
       return r.json();
     }),
-    fetch(`${base}data/terrain.bin`).then((r) => {
+    fetch(`${base}data/terrain.bin${v}`).then((r) => {
       if (!r.ok) throw new Error(`terrain.bin ${r.status}`);
       return r.arrayBuffer();
     }),

@@ -194,15 +194,18 @@ async function boot() {
   //   __gt.step(n, dt)  run n fixed simulation steps instantly (deterministic, no rendering)
   //   __gt.input.press('KeyW') / release(...)  drive the controls
   //   __gt.world.freeze = true  stop the real-time loop (then call __gt.render() yourself)
-  window.__gt = {
-    world, player, bus, input, THREE,
-    step(n = 1, dt = 1 / 60) {
-      for (let i = 0; i < n; i++) simulate(dt);
-    },
-    render() {
-      draw();
-    },
-  };
+  // (dev server and ?debug only: the public build keeps its internals to itself)
+  if (import.meta.env.DEV || params.has('debug')) {
+    window.__gt = {
+      world, player, bus, input, THREE,
+      step(n = 1, dt = 1 / 60) {
+        for (let i = 0; i < n; i++) simulate(dt);
+      },
+      render() {
+        draw();
+      },
+    };
+  }
 
   let last = performance.now();
   function frame() {
@@ -254,5 +257,7 @@ boot().catch((err) => {
   console.error(err);
   const el = document.getElementById('ui');
   el.innerHTML = `<div style="position:fixed;inset:0;display:grid;place-items:center;background:#003057;color:#fff;font:16px system-ui;padding:24px;text-align:center">
-    <div><h2>Couldn't start the simulator</h2><p>${String(err.message || err)}</p><p>WebGL 2 is required. Try a recent Chrome, Edge, Firefox or Safari.</p></div></div>`;
+    <div><h2>Couldn't start the simulator</h2><p data-err></p><p>WebGL 2 is required. Try a recent Chrome, Edge, Firefox or Safari.</p></div></div>`;
+  // as text, never as markup: an error message can carry anything
+  el.querySelector('[data-err]').textContent = String(err.message || err).slice(0, 300);
 });
