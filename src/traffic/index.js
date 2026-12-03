@@ -14,7 +14,9 @@
 //  enterable(x, z, r)                  nearest takeable car within r (parked, or traffic / cruiser that
 //                                      is nearly stopped; never a Stinger in service — see buses.js):
 //                                      { kind:'traffic'|'parked', type, x, y, z, yaw, colour, ref } | null
-//  takeVehicle(candidate)              removes it from traffic / the lot (reports the carjack to GTPD)
+//  takeVehicle(candidate)              removes it from traffic / the lot (reports the carjack to GTPD
+//                                      through police.onCarjack(kind, isPolice), the crime hook for
+//                                      taking any vehicle; kind 'traffic' | 'parked' | 'bus')
 //                                      → { type, colour, mesh, hw, hz, h, police, bus } | null if it is gone.
 //                                      A Stinger in service is taken with { kind:'bus', ref: vehicle, id }
 //                                      (world.buses.steal does that and puts a replacement on the route).
@@ -25,7 +27,8 @@
 //  perf                                {avgMs} rolling average cost of update()
 //
 // Every moving vehicle is registered in world.dynamics (kind 'car' | 'bus' | 'police').
-// Events emitted: traffic:redlight, traffic:crash, police:chase, police:busted, toast, hint, sfx,
+// Events emitted: traffic:redlight, traffic:crash, police:chase, police:busted, police:escaped,
+//   police:hit, police:miss, toast, hint, sfx,
 //   sfx:loop / sfx:stop ('siren'), map:marker / map:clear (group 'gtpd').
 // Events consumed: player:bump, npc:hit.
 import { RoadNet } from './roadnet.js';
