@@ -10,7 +10,7 @@
 // property, shown next to the mode name (e.g. Swing's 'On a web').
 import { modeIcon } from './icons.js';
 
-const VIEW = ['F', 'First / third person'];
+const VIEW = ['F', 'Switch view: first / third person'];
 
 const titled = (title, lines) => Object.assign(lines, { title });
 
