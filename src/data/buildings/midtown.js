@@ -14,7 +14,7 @@
 // notches. Near the top the shaft steps in, then an open gold-leafed lattice pyramid and an obelisk
 // spire. Base: a granite podium with big concentric round-arched entrances.
 const BOA = {
-  style: 'civic', mat: 'stone', wall: '#a07c6c', trim: '#a98272', trimMat: 'stone', base: '#7d5146', baseMat: 'stone', baseH: 2.5,
+  style: 'civic', mat: 'stone', wall: '#8f6556', trim: '#9a6e5e', trimMat: 'stone', base: '#7d5146', baseMat: 'stone', baseH: 2.5,
   frame: '#3a3f46', glass: '#26313c', reflect: 0.7, accent: '#7d5146',
   bay: 1.9, floorH: 4.0, groundH: 9, ground: 'blank', winW: 1.0, winH: 3.3, sill: 0.35, mullX: 1, mullY: 1,
   band: 0, cornice: 0.4, lintel: 0, sillH: 0, parapet: 0.8, lit: 0.35, blinds: 0.15, roofPlant: false,
@@ -80,8 +80,10 @@ export default {
       { inset: 5.5, minHeight: 247, height: 256, ...BOA, groundH: 0, ground: 'same', baseH: 0, winW: 0.8,
         features: [
           // gold pyramid (an open lattice in reality) and obelisk spire
-          { type: 'tower', at: [958.4, 535.1], w: 26, d: 26, yaw: 45, h: 0.6, y: 0, mat: 'plain', wall: '#c99a3e', winW: 0.01, winH: 0.01, bay: 99,
-            roof: { type: 'pyramid', h: 27, color: '#d2a443', mat: 'seam', overhang: 0.2 } },
+          { type: 'lattice', at: [958.4, 535.1], w: 26, d: 26, yaw: 45, h: 27, top: 0.1, ribs: 5, rings: 9, th: 0.5, color: '#d9ab45', glow: 0.75 },
+          // the dark core seen through the lattice
+          { type: 'tower', at: [958.4, 535.1], w: 13, d: 13, yaw: 45, h: 0.4, y: 0, mat: 'plain', wall: '#6d5a3a', winW: 0.01, winH: 0.01, bay: 99,
+            roof: { type: 'pyramid', h: 20, color: '#7a6337', mat: 'seam', overhang: 0 } },
           { type: 'box', at: [958.4, 535.1], y: 25, w: 2.6, d: 2.6, h: 3, yaw: 45, color: '#b8963f', mat: 'plain' },
           { type: 'spire', at: [958.4, 535.1], y: 28, w: 2.2, h: 28, yaw: 45, color: '#d8ad4c', mat: 'seam' },
         ] },
@@ -90,7 +92,7 @@ export default {
       { type: 'portal', side: 'W', t: 0.5, w: 12, h: 16, d: 1.5, open: 7, arch: 1, spring: 10, color: '#8d5c4f', mat: 'stone' },
       { type: 'portal', side: 'N', t: 0.5, w: 12, h: 16, d: 1.5, open: 7, arch: 1, spring: 10, color: '#8d5c4f', mat: 'stone' },
     ],
-    note: 'ref: Google SV N/W/S, sat. Rose granite, narrow window columns, notched diamond plan (map outline), arched entrances. Crown: solid gold pyramid stands in for the open lattice. Heights guessed from 312 m tip.',
+    note: 'ref: Google SV N/W/S, sat. Rose granite, narrow window columns, notched diamond plan (map outline), arched entrances. Crown: open gold lattice pyramid (lit at night) round a dark core, obelisk spire. Heights guessed from 312 m tip.',
   },
   // ============================================================ ViewPoint (2008, 855 Peachtree)
   // 36-storey slab, long axis E-W: blue-green glass between light grey precast piers, cantilevered
@@ -277,11 +279,11 @@ export default {
   // ============================================================ the long tail: old apartments, shops, houses
   'Manor Building': { ...OLD_APTS, wall: '#8c4535', note: 'ref: Google SV: 1920s red-brick apartments, white sashes, U-shaped court, limestone entrance.' },
   'Palmer House': {
-    ...OLD_APTS, wall: '#7f3f30', bay: 3.4, winW: 1.8, mullX: 4, roof: { type: 'hip', mat: 'tile', color: '#9a5a3e', pitch: 22, overhang: 0.6 }, parapet: 0,
+    ...OLD_APTS, wall: '#7f3f30', bay: 3.4, winW: 1.8, mullX: 4, roof: { type: 'hip', mat: 'tile', color: '#7e4b3a', pitch: 22, overhang: 0.6 }, parapet: 0,
     note: 'ref: Google SV: 1910s red-brick apartment block, wide multi-pane windows, limestone base, low red tile roof.',
   },
   'Phelan House Apartments': {
-    ...OLD_APTS, wall: '#8a4434', bay: 3.6, winW: 2.2, mullX: 4, mullY: 3, roof: { type: 'gable', mat: 'tile', color: '#9b5b3f', pitch: 35 }, parapet: 0,
+    ...OLD_APTS, wall: '#8a4434', bay: 3.6, winW: 2.2, mullX: 4, mullY: 3, roof: { type: 'gable', mat: 'tile', color: '#7e4b3a', pitch: 35 }, parapet: 0,
     note: 'ref: Google SV: red brick with big steel multi-pane windows, front gables, tile roof.',
   },
   'Margaret Mitchell House': {
@@ -380,6 +382,176 @@ export default {
     note: 'ref: Google SV: white deck over a rubble-stone base.',
   },
   'Emory Proton Therapy Center Parking': { ...DECK, wall: '#cfccc5', note: 'ref: one SV frame; plain deck assumed.' },
+  // ============================================================ mid-rise and second-rank towers
+  'Trace Midtown': {
+    ...GLASS_CONDO, mat: 'stucco', wall: '#d8cdb8', trim: '#ece6da', trimMat: 'plain', glass: '#2b3740', frame: '#e8e6e0', accent: '#c9bba2',
+    bay: 3.4, winW: 1.8, winH: 2.0, sill: 0.6, mullX: 2, spandrel: 0, balcony: 1, band: 0.15, pierEvery: 0, blinds: 0.4, cornice: 0.9,
+    note: 'ref: Google SV N/E/S, sat. Cream stucco apartments with balconies and a white concrete deck inside the block.',
+  },
+  'Hanover Midtown': {
+    ...GLASS_CONDO, mat: 'panel', wall: '#4c5257', trim: '#d9d0bd', glass: '#33495a', accent: '#d6ccb7', base: '#d6ccb7', baseMat: 'stone', baseH: 5,
+    bay: 1.6, winW: 9, winH: 2.4, sill: 0.4, pierEvery: 3, pierW: 1.2, balcony: 0, blinds: 0.25,
+    note: 'ref: Google SV, sat: wavy-plan block, buff stone base storeys, dark grey metal panel and glass above.',
+  },
+  'Emory Midtown Medical Office Tower': {
+    style: 'precast', mat: 'concrete', wall: '#e4ded0', trim: '#ece7dc', base: '#cfc8b8', baseH: 1.0, frame: '#6c757c', glass: '#40566a', reflect: 0.6,
+    bay: 1.8, floorH: 3.7, groundH: 5.5, ground: 'storefront', winW: 9, winH: 2.0, sill: 0.8, mullX: 1, mullY: 1, spandrel: 0, cornice: 0.8, parapet: 1.5,
+    note: 'ref: Google SV (550 Peachtree): cream precast tower with continuous window bands.',
+  },
+  'Emory University Hospital Midtown': {
+    style: 'precast', mat: 'concrete', wall: '#ddd5c4', trim: '#e7e1d4', base: '#c5bca9', baseH: 1.0, frame: '#58616a', glass: '#2c3c4a', reflect: 0.55,
+    bay: 3.2, floorH: 3.9, groundH: 5, winW: 2.0, winH: 1.8, sill: 0.9, mullX: 2, mullY: 1, band: 0.25, cornice: 0.8, parapet: 1.2,
+    note: 'ref: Google SV N/E/S/W, sat. Cream precast / cast-stone hospital blocks with punched windows, ribbon-glazed tower.',
+  },
+  '#5825483228': {
+    style: 'precast', mat: 'concrete', wall: '#e6e3da', trim: '#eceae3', frame: '#6c757c', glass: '#486478', reflect: 0.65,
+    bay: 1.6, floorH: 3.6, winW: 9, winH: 2.1, sill: 0.7, mullX: 1, spandrel: 0, cornice: 0.8, parapet: 1.5,
+    note: 'Emory Midtown 19-storey tower: white with continuous glass bands (SV W).',
+  },
+  '715 Peachtree': {
+    style: 'brutalist', mat: 'concrete', wall: '#e9e6df', trim: '#efede8', accent: '#e6e3dc', frame: '#3c434a', glass: '#2c3a45',
+    bay: 2.6, floorH: 3.7, groundH: 6, ground: 'arcade', winW: 9, winH: 2.4, sill: 0.6, pierEvery: 1, pierW: 0.55, cornice: 1.0, parapet: 1.0,
+    features: [{ type: 'panel', side: 'W', t: 0.3, w: 14, y: 0, h: 5.5, d: 0.3, color: '#9a4a2a' }],
+    note: 'ref: Google SV: 1960s white concrete grid of deep fins and floor edges; rust-brown panels at the base.',
+  },
+  'The Reynolds': {
+    ...GLASS_CONDO, mat: 'stucco', wall: '#cdb79a', trim: '#e7dcc8', trimMat: 'plain', glass: '#2b3740', frame: '#e8e2d4', accent: '#a98c6c',
+    bay: 3.4, winW: 2.0, winH: 2.1, sill: 0.5, mullX: 2, spandrel: 0, balcony: 1, pierEvery: 0, band: 0.2, cornice: 1.0, blinds: 0.4,
+    roofScreen: { setback: 3, h: 3, color: '#a98c6c' },
+    note: 'ref: Google SV: tan stucco condo tower, darker tan top storeys, cream two-storey base.',
+  },
+  'Windsor Over Peachtree': {
+    ...GLASS_CONDO, mat: 'brick', wall: '#9b6e52', trim: '#d8cdb8', trimMat: 'concrete', glass: '#28333c', frame: '#2d3135', accent: '#d8cdb8',
+    bay: 3.2, winW: 2.2, winH: 2.1, sill: 0.5, mullX: 2, spandrel: 0, balcony: 1, band: 0.35, pierEvery: 0, ground: 'arcade', groundH: 6, blinds: 0.4,
+    note: 'ref: Google SV: 1970s brown brick slab with continuous concrete balcony bands, on pilotis over shops.',
+  },
+  'Peachtree Lofts': {
+    style: 'precast', mat: 'concrete', wall: '#d9ccb2', trim: '#e4d9c4', base: '#8c3a2e', baseMat: 'panel', baseH: 0.4, frame: '#2b3138', glass: '#26323c',
+    bay: 2.0, floorH: 3.4, groundH: 4.8, ground: 'storefront', winW: 9, winH: 1.5, sill: 0.9, mullX: 1, cornice: 0.6, parapet: 1.0,
+    note: 'ref: Google SV: 1960s beige precast office block (now lofts) with continuous dark ribbon windows; shops at the base.',
+  },
+  'SkyHouse South': {
+    ...GLASS_CONDO, wall: '#e2e2de', glass: '#4f7c94', pierEvery: 4, pierW: 0.6, balcony: 1,
+    note: 'ref: Google SV: 23-storey glass tower in a white frame, stacked balconies; base podium with retail.',
+  },
+  // ============================================================ Emory Midtown campus, other blocks
+  'Davis-Fischer Building': {
+    ...OLD_APTS, style: 'civic', wall: '#8e4a38', trim: '#ece6d8', base: '#d9d1c0', baseH: 3, floorH: 3.8, winW: 1.3, winH: 2.0, cornice: 1.0, corniceProj: 0.5,
+    note: 'ref: Google SV: Crawford Long 1908-1920s red brick with white trim and limestone base; glass skybridges not modelled.',
+  },
+  '#5825483296': {
+    ...OLD_APTS, style: 'civic', wall: '#8e4a38', trim: '#ece6d8', base: '#d9d1c0', baseH: 3, floorH: 3.8, winW: 1.3, winH: 2.0, cornice: 1.0, corniceProj: 0.5,
+    features: [
+      { type: 'colonnade', side: 'S', t: 0.55, w: 18, d: 3.5, h: 7.5, spacing: 3.6, color: '#f1ede4' },
+      { type: 'steps', side: 'S', t: 0.55, w: 8, n: 5 },
+    ],
+    note: 'Crawford Long Memorial Hospital front: two-storey white colonnade with balcony (SV N side of Linden). Side assumed S of footprint.',
+  },
+  'Peachtree Building': {
+    style: 'precast', mat: 'concrete', wall: '#d8d2c4', trim: '#e2ddd1', base: '#bbb3a2', frame: '#58616a', glass: '#2e3e4c',
+    bay: 1.8, floorH: 3.8, winW: 0.9, winH: 2.6, sill: 0.6, pierEvery: 1, pierW: 0.4, cornice: 0.8, parapet: 1.2,
+    note: 'ref: SV of Davis-Fischer sheet (left): beige precast with narrow vertical slot windows. Low confidence.',
+  },
+  'W. W. Orr Building': {
+    style: 'civic', mat: 'brick', wall: '#b9a58a', trim: '#e0d6c3', base: '#d3c9b6', baseH: 2.5, frame: '#3a3d40', bay: 3.0, floorH: 3.6, winW: 1.3, winH: 1.9,
+    note: '1930 Medical Arts-era office block (Orr Building, now Emory). Not captured: buff brick with stone base assumed from period photos I know of. Low confidence.',
+  },
+  'Emory Proton Therapy Center': {
+    style: 'metal', mat: 'panel', wall: '#dcdcd8', trim: '#c9cac6', base: '#7c7f80', baseH: 1.2, glass: '#2c3c48', bay: 4.5, floorH: 4.5,
+    winW: 9, winH: 2.0, sill: 1.0, mullX: 3,
+    note: 'ref: SV from Davis-Fischer/Courtyard sheets only: light grey metal-panel block with glass bands. Low confidence.',
+  },
+  'Premier Academy - Renaissance Child Development Center': {
+    ...SHOPS, mat: 'stucco', wall: '#e4dccb', trim: '#f0ebe0', ground: 'same', groundH: 0, winW: 1.8,
+    note: 'ref: Google SV: low cream stucco building behind a brick-pier fence with blue mesh.',
+  },
+  'Sonder Midtown South': {
+    ...GLASS_CONDO, mat: 'stucco', wall: '#e7e5df', glass: '#2a3640', frame: '#2c3034', accent: '#d39a3a', bay: 3.4, winW: 1.9, winH: 2.0, sill: 0.6, mullX: 2,
+    spandrel: 0, balcony: 1, pierEvery: 0, blinds: 0.4,
+    walls: [{ at: [1244, 714], mat: 'brick', wall: '#3e3f42' }],
+    note: 'ref: Courtyard/Sonder SV (Premier Academy sheet): white and orange stucco with balconies, dark brick base. Medium confidence.',
+  },
+  'The Byron on Peachtree': {
+    ...GLASS_CONDO, mat: 'panel', wall: '#bcc0c1', glass: '#2c3a44', frame: '#e7e7e3', accent: '#d7c53a', bay: 3.2, winW: 2.0, winH: 2.0, sill: 0.5, mullX: 2,
+    spandrel: 0, balcony: 1, pierEvery: 0, ground: 'storefront', blinds: 0.4,
+    note: 'ref: Google SV: grey panel mid-rise with white-framed windows, yellow-green accent panels and balconies.',
+  },
+  'Windsor Resident/Customer Parking': { ...DECK, wall: '#d9d5cc', base: '#8a7966', baseMat: 'rubble', baseH: 2.5, note: 'ref: Google SV: white deck over a stone base.' },
+  'Marq on Ponce Resident Parking': {
+    ...DECK, wall: '#d9d9d6', base: '#4b4a4a', baseMat: 'brick', baseH: 4, note: 'ref: Google SV: white deck with dark brick ground storey.',
+  },
+  'Marq on Ponce': {
+    ...OLD_APTS, style: 'apartments', mat: 'stucco', wall: '#e8e6e0', base: '#9b6a50', baseMat: 'brick', baseH: 3.5, frame: '#2e3236', winW: 1.4, balcony: 1, bay: 3.4,
+    note: 'ref: Marq parking SV: white stucco apartments with Juliet balconies, tan brick ground floor.',
+  },
+  'Midtown Transit Station': {
+    style: 'brutalist', wall: '#bdb5a6', winW: 0.01, winH: 0.01, bay: 99, parapet: 0.6, cornice: 1.2,
+    features: [{ type: 'trellis', on: 'ground', at: [932, -577], w: 30, d: 10, y: 6, posts: true, color: '#b9b1a2' }],
+    note: 'ref: Google SV: MARTA headhouse, low concrete box under a deep concrete-slat canopy. Trellis placed on the N entrance (approx.).',
+  },
+  'North Avenue Presbyterian Church Parking': { ...DECK, note: 'ref: Google SV: one-level deck behind the church (low).' },
+  'Cornerstone Village Resident Parking': { ...DECK, note: 'ref: Google SV: plain concrete deck.' },
+
+  // ============================================================ churches
+  // North Avenue Presbyterian (1900): rock-faced grey granite Gothic revival, rose window,
+  // square corner tower with a pinnacled top at Peachtree & North Ave.
+  'North Avenue Presbyterian Church': {
+    style: 'church', mat: 'rubble', wall: '#8f8a82', trim: '#b4aea2', base: '#7b766e', frame: '#3a3027', glass: '#3b3446',
+    roof: { type: 'gable', mat: 'slate', color: '#4e4f53', pitch: 45 },
+    note: 'ref: Google SV: grey rock-faced granite, rose window, Gothic lancets, slate roofs.',
+  },
+  '#5244312712': {
+    style: 'church', mat: 'rubble', wall: '#8f8a82', trim: '#b4aea2', base: '#7b766e', height: 26, floorH: 6, winW: 1.0, winH: 3.0,
+    roof: { type: 'flat', mat: 'slate', color: '#4e4f53' }, parapet: 1.5,
+    features: [{ type: 'spire', w: 2, h: 2.5, color: '#8f8a82', mat: 'rubble' }],
+    note: 'NAPC corner tower, raised to ~26 m (map 16 m); pinnacles approximated by one short spire.',
+  },
+  '#5244312716': { style: 'church', mat: 'rubble', wall: '#8f8a82', roof: { type: 'pyramid', pitch: 60, mat: 'slate', color: '#4e4f53' } },
+  'Lutheran Church of the Redeemer': {
+    style: 'church', mat: 'brick', wall: '#a39684', trim: '#d6cebd', base: '#8a7f70',
+    roof: { type: 'gable', mat: 'slate', color: '#55565a', pitch: 40 },
+    note: '1950s-era Lutheran church on Peachtree: buff brick/stone Gothic, slate roof. Not captured; from memory. Low confidence. Bell tower not modelled (not in map).',
+  },
+
+  // ============================================================ other towers and blocks
+  'Circa 730': {
+    style: 'precast', mat: 'concrete', wall: '#ebe9e4', trim: '#f1efea', frame: '#4c555c', glass: '#3a5363', reflect: 0.65,
+    bay: 1.7, floorH: 3.8, groundH: 6, ground: 'storefront', winW: 9, winH: 2.0, sill: 0.8, cornice: 0.6, parapet: 1.0,
+    features: [{ type: 'canopy', side: 'S', t: 0.5, w: 22, d: 5, y: 4.5, th: 0.6, color: '#4a4f54', posts: false }],
+    note: 'ref: Circa 730 parking SV sheet: renovated white office block with ribbon windows over a dark slatted entrance canopy and stepped plaza.',
+  },
+  'Lilli Midtown': {
+    ...GLASS_CONDO, glass: '#41637a', wall: '#d9d6cf', balcony: 1, pierEvery: 3, pierW: 0.7,
+    note: 'map says glass; 24-storey apartments. Not captured: glass condo tower assumed. Low confidence.',
+  },
+  'Ponce Condominium': {
+    ...OLD_APTS, style: 'civic', mat: 'stucco', wall: '#d9c9ad', trim: '#ece2cf', baseH: 4, floorH: 3.3, balcony: 0, winW: 1.4,
+    roof: { type: 'flat', mat: 'membrane', color: '#a9a69e' },
+    note: 'ref: Georgian Terrace sheet (Ponce side): tan precast condo with pyramid-capped corner towers (map parts). Medium confidence.',
+  },
+  '#5825535972': { ...OLD_APTS, style: 'civic', mat: 'stucco', wall: '#d9c9ad', roof: { type: 'pyramid', pitch: 50, mat: 'seam', color: '#6f7a70' }, parapet: 0 },
+  '#5825535976': { ...OLD_APTS, style: 'civic', mat: 'stucco', wall: '#d9c9ad', roof: { type: 'pyramid', pitch: 50, mat: 'seam', color: '#6f7a70' }, parapet: 0 },
+  'Cotting Court Midtown': {
+    ...OLD_APTS, wall: '#8b4a39', roof: { type: 'hip', mat: 'shingle', color: '#5a5550', pitch: 22 }, parapet: 0, balcony: 1,
+    note: 'map: 7-storey hipped apartments near the Margaret Mitchell House. Not captured; red brick assumed from the street. Low confidence.',
+  },
+  'Society Atlanta': {
+    ...GLASS_CONDO, mat: 'brick', wall: '#34373b', trim: '#e9e9e5', glass: '#2a3640', frame: '#2a2d31', bay: 3.2, winW: 2.2, mullX: 2, spandrel: 0, pierEvery: 0,
+    note: 'ref: Manor Building SV sheet shows its corner: dark charcoal brick base with white upper panels and glass. Only the podium footprint is in the map.',
+  },
+  'Hyatt Centric Midtown Atlanta': {
+    style: 'civic', mat: 'stone', wall: '#d2c3a9', trim: '#e3d8c4', base: '#a99a80', baseH: 4, frame: '#3a3d40', glass: '#2d3c48',
+    bay: 2.8, floorH: 3.4, groundH: 5, ground: 'storefront', winW: 1.6, winH: 2.0, band: 0.2, cornice: 1.0,
+    note: 'Hyatt Centric (2000s, Peachtree & 10th, ex-Hotel Palomar). Not captured: buff precast hotel assumed. Low confidence.',
+  },
+  'AT&T Peachtree Place': {
+    style: 'civic', mat: 'stone', wall: '#8c5a49', trim: '#9c6a58', base: '#6d4338', baseH: 2, frame: '#2f3438', glass: '#2a3540',
+    bay: 3.2, floorH: 4.2, winW: 2.2, winH: 2.2, cornice: 0.6,
+    note: 'Low granite-clad block at the AT&T Midtown Center / Midtown MARTA site; rose granite taken from the Midtown Station SV (right frame). Medium-low confidence.',
+  },
+  '930 Juniper Street NE Parking': { ...DECK, note: 'Not captured; plain deck (Metropolis / 999 neighbours show the same white concrete).' },
+  '999 Peachtree Parking Garage': { ...DECK, wall: '#d2c6b0', note: 'Not captured; beige precast deck behind 999 Peachtree assumed to match the tower base.' },
+  '715 Peachtree Street NE Parking': { ...DECK, wall: '#e0ddd6', note: 'Not captured; white concrete deck like 715 Peachtree.' },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */

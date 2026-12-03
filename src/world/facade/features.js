@@ -103,7 +103,7 @@ export function buildFeatures(cb, b, f, ctx) {
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
 }
 
-const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis };
+const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice };
 
 // ---- classical portico: steps, a row of columns, entablature, optional pediment
 function portico(cb, b, f, ft, { yFloor }) {
@@ -614,6 +614,45 @@ function trellis(cb, b, f, ft, { yFloor, yEave }) {
       const y0 = ft.on === 'ground' ? Math.min(base, b.groundMin) - 0.3 : base;
       cb.box(px, y0, pz, ft.postW ?? 0.22, y - th * 1.4 - y0, ft.postW ?? 0.22, bc, layer, yaw);
     }
+  }
+}
+
+// ---- an open pyramid of ribs and rings: a lattice crown, lit after dark with `glow`
+function lattice(cb, b, f, ft, { yEave }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const yaw = (ft.yaw ?? 0) * D2R;
+  const w = ft.w ?? 20, d = ft.d ?? w, h = ft.h ?? w;
+  const y0 = yEave + (ft.y ?? 0);
+  const top = ft.top ?? 0.08; // width at the top as a share of the base
+  const ribs = ft.ribs ?? 4, rings = ft.rings ?? 6;
+  const th = ft.th ?? 0.45;
+  const c = col(ft.color || '#c9a24a');
+  const kind = ft.glow ? KIND.GLOW : KIND.SOLID;
+  const sa = ft.glow ? (ft.glow === true ? 0.8 : ft.glow) : 0;
+  const layer = materialIndex(ft.mat || 'plain');
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const P = (lx, lz, v) => {
+    const k = 1 - (1 - top) * v;
+    return [x + lx * k * cs + lz * k * sn, y0 + v * h, z - lx * k * sn + lz * k * cs];
+  };
+  const beam = (A, B, t) => {
+    const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+    const L = Math.hypot(dx, dy, dz);
+    if (L < 0.05) return;
+    cb.prim('box', (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, t, L, t, c, layer, Math.atan2(dx, dz), kind, sa, Math.acos(Math.max(-1, Math.min(1, dy / L))));
+  };
+  const per = ribs + 1;
+  for (let side = 0; side < 4; side++) {
+    for (let i = 0; i < per; i++) {
+      const t = i / per - 0.5;
+      const [lx, lz] = side === 0 ? [t * w, -d / 2] : side === 1 ? [w / 2, t * d] : side === 2 ? [-t * w, d / 2] : [-w / 2, -t * d];
+      beam(P(lx, lz, 0), P(lx, lz, 1), i === 0 ? th * 1.5 : th);
+    }
+  }
+  for (let r = 0; r <= rings; r++) {
+    const v = r / rings;
+    const q = [P(-w / 2, -d / 2, v), P(w / 2, -d / 2, v), P(w / 2, d / 2, v), P(-w / 2, d / 2, v)];
+    for (let i = 0; i < 4; i++) beam(q[i], q[(i + 1) % 4], th * 0.8);
   }
 }
 
