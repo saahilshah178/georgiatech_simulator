@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
+import { esc } from '../ui/html.js';
 import { clamp, clamp01, damp, pointInRing } from '../core/math.js';
 import facts from '../data/pois.json';
 import { storefrontCategory } from '../world/storefronts.js';
@@ -686,7 +687,7 @@ export function createPois(world) {
       api.discoveredCount++;
       bus.emit('poi:discovered', { name: place.name, count: api.discoveredCount, total: api.total, tier: place.tier });
       if (place.tier <= 2) {
-        bus.emit('toast', { text: `Discovered ${place.nick || shortName(place.name)} (${api.discoveredCount}/${api.total})`, icon: '📍', time: 3 });
+        bus.emit('toast', { text: `Discovered ${esc(place.nick || shortName(place.name))} (${api.discoveredCount}/${api.total})`, icon: '📍', time: 3 });
       }
     }
   }

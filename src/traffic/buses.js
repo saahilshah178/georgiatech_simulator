@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bus as events } from '../core/events.js';
+import { esc } from '../ui/html.js';
 import stinger from '../data/stinger.json';
 
 const START_RATE = 5.5; // m/s: first guess at a route's average progress (lights, turns and dwells included; measured ~5.8-6.2)
@@ -166,7 +167,7 @@ class Buses {
     const next = this._nextAfter(b);
     events.emit('bus:board', { route: b.route, stop: b.veh.atStop });
     events.emit('sfx', { name: 'beep', volume: 0.6 });
-    events.emit('toast', { text: `On the ${routeTag(b.route)} route · next stop <b>${next?.name ?? '—'}</b>`, icon: '🚌', time: 3.4 });
+    events.emit('toast', { text: `On the ${routeTag(b.route)} route · next stop <b>${esc(next?.name ?? '—')}</b>`, icon: '🚌', time: 3.4 });
   }
 
   /**
@@ -196,7 +197,7 @@ class Buses {
     if (!b || this.requested) return;
     this.requested = true;
     events.emit('sfx', { name: 'bell', volume: 0.7 });
-    events.emit('toast', { text: `Stop requested · <b>${this._nextAfter(b)?.name ?? 'next stop'}</b>`, icon: '🔔', time: 2.4 });
+    events.emit('toast', { text: `Stop requested · <b>${esc(this._nextAfter(b)?.name ?? 'next stop')}</b>`, icon: '🔔', time: 2.4 });
   }
 
   /** End the ride bookkeeping (the bus goes back to normal service). */
@@ -238,7 +239,7 @@ class Buses {
     }
     if (next !== 'walk' && p.modeName === 'walk') p.setMode(next);
     events.emit('bus:alight', { route: b.route, stop });
-    events.emit('toast', { text: stop ? `Got off at <b>${stop.name}</b>` : 'Stepped off the bus', icon: '🚏', time: 2.4 });
+    events.emit('toast', { text: stop ? `Got off at <b>${esc(stop.name)}</b>` : 'Stepped off the bus', icon: '🚏', time: 2.4 });
   }
 
   /** A clear spot beside the bus (kerb side first), else behind it. */
@@ -389,7 +390,7 @@ class Buses {
     if (stop && stop !== this._seen) {
       const next = b.route.stopList[(stop.index + 1) % b.route.stopList.length];
       events.emit('bus:stop', { route: b.route, stop, next });
-      events.emit('toast', { text: `<b>${stop.name}</b>${next ? ` · next: ${next.name}` : ''}`, icon: '🚏', time: 2.6 });
+      events.emit('toast', { text: `<b>${esc(stop.name)}</b>${next ? ` · next: ${esc(next.name)}` : ''}`, icon: '🚏', time: 2.6 });
       events.emit('sfx', { name: 'beep', volume: 0.4 });
       if (this.requested) {
         this.alight();
@@ -409,12 +410,12 @@ class Buses {
       spot.z = p.pos.z;
       const next = this._nextAfter(b);
       spot.label = stop
-        ? `Get off at <b>${stop.name}</b>`
+        ? `Get off at <b>${esc(stop.name)}</b>`
         : v.pullOver
           ? 'Pulling over…'
           : this.requested
-            ? `Get off now · stopping at <b>${next?.name ?? 'the next stop'}</b>`
-            : `Get off here · ${routeTag(b.route)} → <b>${next?.name ?? '—'}</b>`;
+            ? `Get off now · stopping at <b>${esc(next?.name ?? 'the next stop')}</b>`
+            : `Get off here · ${routeTag(b.route)} → <b>${esc(next?.name ?? '—')}</b>`;
     }
   }
 
@@ -444,7 +445,7 @@ class Buses {
       stop.board = found;
       if (found && stop.spot) {
         const next = this._nextAfter(found);
-        stop.spot.label = `Board the ${routeTag(found.route)} bus → <b>${next?.name ?? ''}</b>`;
+        stop.spot.label = `Board the ${routeTag(found.route)} bus → <b>${esc(next?.name ?? '')}</b>`;
         // hold it while the player is right there
         const v = found.veh;
         if (d < BOARD_R * BOARD_R && v.dwell + v.hold < MAX_HOLD) v.hold = Math.max(v.hold, 0.3);
@@ -456,14 +457,14 @@ class Buses {
       this._hintT = 0.5;
       const list = this.arrivals(near, 3);
       const txt = list.map((a) => `${routeTag(a.route)} ${fmtEta(a.eta)}`).join(' · ');
-      events.emit('hint', { text: `🚏 <b>${near.name}</b> · ${txt || 'no buses'} · <kbd>B</kbd> TransLoc`, time: 0.7 });
+      events.emit('hint', { text: `🚏 <b>${esc(near.name)}</b> · ${txt || 'no buses'} · <kbd>B</kbd> TransLoc`, time: 0.7 });
     }
   }
 }
 
 /** A route name for hints and toasts: a dot in the route colour (some are too dark to read as text) + the name. */
 function routeTag(route) {
-  return `<span style="display:inline-block;width:.62em;height:.62em;border-radius:50%;background:${route.color};box-shadow:0 0 0 1.5px rgba(255,255,255,.7);margin-right:.4em"></span><b>${route.name}</b>`;
+  return `<span class="route-dot" style="background:${route.color}"></span><b>${esc(route.name)}</b>`;
 }
 
 /** Where the driver sits (front left), just outside the window: the hijack spot. */

@@ -3,6 +3,7 @@
 // footpath graphs); a mission whose lookups fail is simply not offered.
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
+import { esc } from '../ui/html.js';
 import { input } from '../core/input.js';
 import { findArea, findBuilding, findPoi, findTallest, polyLength, resample, roofPoint, routeBetween, snapToGraph } from './geo.js';
 import { isNight } from './timeofday.js';
@@ -621,7 +622,7 @@ export class Missions {
         return;
       }
       bus.emit('sfx', { name: 'zip', volume: 0.7 });
-      if (c.label) bus.emit('toast', { text: c.label, icon: '✅', time: 2 });
+      if (c.label) bus.emit('toast', { text: esc(c.label), icon: '✅', time: 2 });
       this._showGates();
     }
     if (a.time + a.penalty > a.entry.limit) {

@@ -1,5 +1,6 @@
 import { input } from '../../core/input.js';
 import { dampAngle } from '../../core/math.js';
+import { esc } from '../../ui/html.js';
 import { Mode } from '../player.js';
 
 // Seat: right-hand window, a little behind the middle of the bus (bus-local metres).
@@ -125,6 +126,6 @@ export class BusRideMode extends Mode {
     const next = b.atStop || b.nextStop;
     const req = this.world.buses?.requested ? ' · <b>stop requested</b>' : ' · <kbd>Space</kbd> ring';
     const ff = this.world.time.scale === FAST_FORWARD ? ' · <b>⏩ fast-forward</b>' : ' · <kbd>Shift</kbd> fast-forward';
-    return { gauge: Math.min(1, b.speed / this.topSpeed), gaugeLabel: 'Bus', hint: `🚌 <b style="color:${b.route.color}">${b.route.name}</b> · next stop <b>${next?.name ?? '—'}</b> · <kbd>E</kbd> get off${req}${ff} · <kbd>R</kbd> take the wheel` };
+    return { gauge: Math.min(1, b.speed / this.topSpeed), gaugeLabel: 'Bus', hint: `🚌 <b style="color:${b.route.color}">${esc(b.route.name)}</b> · next stop <b>${esc(next?.name ?? '—')}</b> · <kbd>E</kbd> get off${req}${ff} · <kbd>R</kbd> take the wheel` };
   }
 }

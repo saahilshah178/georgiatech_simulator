@@ -258,6 +258,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--buzz); outl
 .toast .ti { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: var(--buzz); font-size: 18px; }
 .toast .ti .ic { width: 20px; height: 20px; }
 .toast .tx b { color: #fff; }
+.route-dot { display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.4em; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
 .toast.big { font-size: 15px; }
 .toast.bad .ti { background: rgba(255, 107, 94, 0.16); color: var(--bad); }
 .toast.bad { border-color: rgba(255, 107, 94, 0.4); }

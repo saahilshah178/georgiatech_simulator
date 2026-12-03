@@ -238,7 +238,14 @@ async function boot() {
 
 function pickSpawn(world) {
   const p = world.params;
-  if (p.has('x') && p.has('z')) return { x: parseFloat(p.get('x')), z: parseFloat(p.get('z')), heading: parseFloat(p.get('h') || '0') };
+  // a spawn point in the link counts only if it is a real spot on the map
+  const x = parseFloat(p.get('x'));
+  const z = parseFloat(p.get('z'));
+  const b = world.bounds;
+  if (Number.isFinite(x) && Number.isFinite(z) && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) {
+    const h = parseFloat(p.get('h'));
+    return { x, z, heading: Number.isFinite(h) ? h : 0 };
+  }
   const r = world.resumed;
   if (r) return { x: r.x, z: r.z, heading: r.h, y: world.collision.groundAt(r.x, r.z, r.y + 0.6) };
   const green = world.data.areas.find((a) => a.name === 'Tech Green');

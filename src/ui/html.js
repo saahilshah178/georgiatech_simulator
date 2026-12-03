@@ -5,7 +5,8 @@
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const TAGS = new Set(['B', 'I', 'EM', 'STRONG', 'SMALL', 'KBD', 'SPAN', 'BR']);
-const BAD_STYLE = /url|expression|import|[\\<>]/i;
+// the only inline style the game's own text uses: a route colour on a name or its dot
+const COLOUR_ONLY = /^\s*(?:color|background)\s*:\s*#[0-9a-f]{3,8}\s*;?\s*$/i;
 let tpl = null;
 
 function clean(node) {
@@ -15,7 +16,7 @@ function clean(node) {
       continue;
     }
     for (const a of [...el.attributes]) {
-      if (a.name === 'class' || (a.name === 'style' && !BAD_STYLE.test(a.value))) continue;
+      if (a.name === 'class' || (a.name === 'style' && COLOUR_ONLY.test(a.value))) continue;
       el.removeAttribute(a.name);
     }
     clean(el);

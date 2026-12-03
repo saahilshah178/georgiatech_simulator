@@ -389,7 +389,7 @@ export class Hud {
     const p = world.player.pos;
     const d = Math.hypot(wp.x - p.x, wp.z - p.z);
     if (d < 12) {
-      this.toast({ text: `Arrived · <b>${wp.name}</b>`, icon: '🏁', time: 2.4 });
+      this.toast({ text: `Arrived · <b>${esc(wp.name)}</b>`, icon: '🏁', time: 2.4 });
       bus.emit('sfx', { name: 'ui' });
       this.setWaypoint(null);
       return;

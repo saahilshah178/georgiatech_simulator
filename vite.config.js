@@ -10,11 +10,23 @@ const dataVersion = (() => {
   return h.digest('hex').slice(0, 12);
 })();
 
+// Authoring notes on the building specs ("ref: ...") are for whoever edits them, not for players.
+const STR = String.raw`(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")`;
+const NOTE = new RegExp(String.raw`\bnote:\s*${STR}(?:\s*\+\s*${STR})*\s*,?`, 'g');
+const stripSpecNotes = {
+  name: 'strip-spec-notes',
+  apply: 'build',
+  transform(code, id) {
+    if (!/\/src\/data\/buildings\/[^/]+\.js$/.test(id.split('?')[0])) return null;
+    return { code: code.replace(NOTE, ''), map: null };
+  },
+};
+
 export default defineConfig({
+  plugins: [stripSpecNotes],
   define: { __DATA_VERSION__: JSON.stringify(dataVersion) },
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1500,
   },
-  server: { host: true },
 });

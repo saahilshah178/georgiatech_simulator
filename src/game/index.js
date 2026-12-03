@@ -6,6 +6,7 @@
 //
 // Keys: Esc pause menu · M map · B bus tracker · P photo mode (all three freeze the world) · T time · N mute
 import { bus } from '../core/events.js';
+import { esc } from '../ui/html.js';
 import { input, requestPointerLock } from '../core/input.js';
 import { BigMap } from '../ui/bigmap.js';
 import { HelpOverlay } from '../ui/help.js';
@@ -220,7 +221,7 @@ class Game {
     p.teleport(x, z, p.heading);
     this.toggleMap(false);
     bus.emit('sfx', { name: 'whoosh' });
-    bus.emit('toast', { text: `Fast travelled to ${name}`, icon: '🧭', time: 2 });
+    bus.emit('toast', { text: `Fast travelled to ${esc(name)}`, icon: '🧭', time: 2 });
   }
 
   _bindKeys() {
