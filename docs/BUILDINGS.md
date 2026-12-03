@@ -50,7 +50,7 @@ export default {
     walls: [{ at: [-212, 96], style: 'curtain', glass: '#2c3d48' }], // the wall nearest a point
     features: [{ type: 'entrance', side: 'S', t: 0.3, w: 5, canopy: true }],
     parts: [{ inset: 4, minHeight: 14, height: 17.5, style: 'metal' }],
-    note: 'ref: campus photo of the south front, 2019',           // free text, ignored
+    note: 'ref: campus photo of the south front, 2019',           // free text, ignored, not shipped
   },
 };
 ```

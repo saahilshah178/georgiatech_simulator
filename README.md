@@ -11,9 +11,22 @@ Square, or fly a drone over all of it.
 
 - **The real map.** 1,600 buildings, every street, footpath, stairway, lawn and parking lot from
   OpenStreetMap, on real terrain — main campus, Tech Square, the 5th Street bridge over the
-  Connector and Midtown out to Bank of America Plaza. Roof colours are sampled from USGS aerial
-  photos; Tech Tower, the Kessler Campanile, Bobby Dodd Stadium, McCamish, Klaus, the CRC and more
-  are hand-built against reference photos. 226 real shops and restaurants carry their signs.
+  Connector and Midtown out to Bank of America Plaza. 226 real shops and restaurants carry their
+  signs.
+- **Buildings that look like themselves.** Every named building on the map (campus, Tech Square,
+  Midtown and the blocks around them: about 450 of them) has a hand-authored look modelled on the
+  real one: its massing and roof, brick or limestone or glass in the right colour, its window
+  rhythm, its entrance and the thing you know it by (Tech Tower's TECH signs, the Campanile,
+  Clough's glass and roof garden, Peterson's two grey towers, McCamish's ribbed dome, the gold
+  lattice crown on Bank of America Plaza). Everything else gets a believable face from one of
+  twenty archetypes, so a street of houses is not a street of boxes. Campus buildings wear their
+  names in raised letters over the front door, a name sign stands outside each one, and the HUD
+  tells you which building you are next to. See [docs/BUILDINGS.md](docs/BUILDINGS.md).
+- **Ground you can read.** Streets have lane lines, bike lanes, stop bars, zebra crossings, curbs
+  and gutters; walks are poured concrete, Georgia Tech red brick, gravel or dirt according to the
+  map; lawns are mown in stripes with mulch beds under the trees; the oaks, pines, magnolias and
+  crepe myrtles are different trees. Each district (the Hill, west campus, Tech Square, Midtown,
+  Home Park) has its own pavement, walk and lawn, so you can tell where you are from the ground.
 - **Info cards** pop up as you pass 220 researched places (history, a "did you know", year built),
   plus smaller cards for shops. The big map labels everything, shows every mission, searches,
   sets waypoints and fast-travels.
@@ -21,17 +34,27 @@ Square, or fly a drone over all of it.
   speed wobble, low-sides), a bike (stamina sprint, bunny hops), the Ramblin' Wreck (a 1930 Model A
   with handbrake drifts and the ah-OO-gah horn), web-swinging with real pendulum physics (pump,
   reel in, release on the upswing, wall-run, web-zip, glide) and a camera drone that flies
-  anywhere. Any parked or stopped car can be taken with `E`, and every ride has a first-person view.
+  anywhere. Webs go where you look: aim the camera at a building and the web latches onto it; aim
+  at open sky and your companion drone flies out there to carry the line. Any parked or stopped
+  car can be taken with `E`, every ride has a first-person view (`F`), and the keys for whatever
+  you are doing stay on screen.
 - **Stinger buses on the real routes** (Red, Blue, Gold, Clough, Weekend Midtown, from GT's
-  TransLoc feed) with the real stops. Board at a stop, ride, ring for yours. `B` opens a
-  TransLoc-style tracker with live buses and arrival times.
+  TransLoc feed) with the real stops. Board at a stop, hold `Shift` to fast-forward the ride, step
+  off anywhere with `E`, or walk up to the driver's window and take the wheel. `B` opens a
+  TransLoc-style tracker where the buses keep moving while you watch.
 - **A living campus.** ~150 students walking, scooting, biking and skating the paths, class-change
   rushes when the steam whistle blows, Buzz dancing on Tech Green, squirrels, a campus tour, and
-  George P. Burdell — if you can catch him.
+  George P. Burdell, if you can catch him. People hold their line when you drive at them; hit one
+  and it is on you.
 - **Traffic and GTPD.** Signals at the real intersections, cars that queue, the Connector flowing
-  under the bridges. Run reds, mow down pedestrians or take a car and the wanted stars climb:
-  one star is a pull-over and a ticket, more is a pursuit with roadblocks, and getting caught
-  ends in an arrest report and a walk home from GTPD headquarters.
+  under the bridges. Run reds, knock people down, take a car or hijack a Stinger and the wanted
+  stars climb. One star is a pull-over and a ticket. From two stars it is a pursuit: cruisers
+  route and cut you off over the real street grid, set roadblocks and spike strips, and officers
+  get out and chase on foot. You are only busted when an officer actually reaches you; a cruiser
+  hitting you just knocks you about. Swing or fly away and they open up with tasers, bean-bag
+  rounds and nets, each with a visible aim line that you dodge by changing direction when it
+  locks. Lose them by breaking line of sight and staying hidden. The fine grows with how long you
+  held out (a multiplier on the charges), and the arrest report keeps your personal best.
 - **Things to do.** Seven timed missions (Late for Class, the Waffle House Run…), 70 hidden
   golden T's, 30-odd achievements, stealing the T off Tech Tower, a photo mode that freezes the
   moment, a day/night cycle with lit streets, an avatar editor, and all-procedural sound.
@@ -43,18 +66,19 @@ Square, or fly a drone over all of it.
 | `W A S D` | Move / steer |
 | Mouse / trackpad | Look anywhere (click the game to capture the pointer, or drag) |
 | Scroll | Zoom the camera |
-| `V` | First person / third person |
-| `Shift` | Sprint · turbo · overdrive · boost · reel in the web |
-| `Space` | Jump · hop · handbrake · shoot a web (hold) · climb (drone) |
+| `F` (or `V`) | First person / third person, in every mode |
+| `Shift` | Sprint · turbo · overdrive · boost · reel in the web · fast-forward a bus ride |
+| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) |
 | `1`–`6` | Walk · Scooter · Bike · Ramblin' Wreck · Swing · Drone |
 | `Tab` | Next ride |
-| `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus |
+| `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) |
+| `R` | Take the wheel of the bus you are riding |
 | `H` | Horn or bell on a ride · quick help on foot |
-| `Q` / right click | Web-zip to the marked ledge (Swing) |
-| `F` | Glide (Swing, in the air) |
+| `Q` / right click | Web-zip to whatever you are looking at (Swing) |
+| `G` | Glide (Swing, in the air) |
 | `C` | Dive (Swing) · descend (Drone) |
 | `M` | Campus map (pauses) |
-| `B` | Bus tracker (pauses) |
+| `B` | Live bus tracker |
 | `P` | Photo mode (freezes the moment) |
 | `T` | Time of day |
 | `N` | Mute |
@@ -68,21 +92,35 @@ are remembered between visits (`?fresh` starts over at Tech Green).
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 (add `-- --host` to reach it from a phone on your network)
 npm run build      # production bundle in dist/
 ```
 
 Useful URL parameters: `?fps` (stats), `?x=..&z=..&h=..` (spawn point), `?fresh`, `?shadows=0`,
-`?ratio=0.75`, `?npcs=0`, `?touch`.
+`?ratio=0.75`, `?npcs=0`, `?touch`, `?lowres`, `?debug` (exposes the test hook `window.__gt`).
+
+`AGENTS.md` has the working rules for contributors and coding agents, `STATUS.md` the current
+state and known gaps.
+
+### Buildings
+
+How a building gets its look, the spec format and the authoring loop are in
+[docs/BUILDINGS.md](docs/BUILDINGS.md). `viewer.html` (dev server only) is a light viewer for one
+building at a time, and `tools/portrait.cjs` renders contact sheets with it:
+
+```bash
+node tools/portrait.cjs --out /tmp/p "Van Leer Building"
+```
 
 ### Map data
 
-`public/data/campus.json` and `public/data/terrain.bin` are generated from the raw extracts in
+`public/data/campus.json`, `terrain.bin` and `surfaces.json` are generated from the raw extracts in
 `data/raw/` (an Overpass API export and AWS/Mapzen terrain tiles):
 
 ```bash
 python3 tools/sample_aerial.py --cache /tmp/aerial   # optional: re-sample roof colours from USGS imagery
 python3 tools/build_campus.py                        # needs numpy + Pillow
+python3 tools/build_surfaces.py                      # path surfaces, bike lanes and speed tables -> surfaces.json
 python3 tools/build_stinger.py                       # optional: refresh the bus routes from gatech.transloc.com
 ```
 
@@ -95,11 +133,21 @@ the Downtown Connector, and bakes road / footpath graphs for traffic and pedestr
 `tools/playtest.cjs` drives the game in headless Chromium with deterministic stepping and
 screenshots — see the header of that file.
 
+### Security
+
+The game is a static site: no backend, no accounts, no API keys, nothing fetched at run time
+except its own files and Google Fonts. `vercel.json` sends a strict Content-Security-Policy and
+the usual hardening headers; names that come from the map data are escaped before they reach the
+page; saved state lives in the player's own `localStorage` and is treated as untrusted when read;
+a link with a bad spawn point just starts at Tech Green. `STATUS.md` lists what was checked.
+
 ## Layout
 
 ```
 src/core      input, event bus, math, adaptive quality
-src/world     terrain, collision, buildings, roads, vegetation, sky, landmarks, graphs
+src/world     terrain, ground and road surfaces, collision, buildings (mesher + facade shader),
+              vegetation, sky, signs
+src/data      authored building looks per zone, researched info cards
 src/player    player, camera, character rig, transport modes
 src/traffic   signals, cars, buses, GTPD
 src/npc       the campus crowd

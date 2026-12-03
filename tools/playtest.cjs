@@ -19,7 +19,7 @@
  *
  * The real-time loop is frozen while a script runs, so all motion comes from ctx.step().
  * Software rendering is slow: keep --ratio low (default 0.6) and take few screenshots.
- * At most GT_PLAYTEST_SLOTS (default 3) runs hold a browser at once; others queue (see acquireSlot).
+ * At most GT_PLAYTEST_SLOTS (default 2) runs hold a browser at once; others queue (see acquireSlot).
  * The ground texture is loaded at half size (?lowres) to save memory unless --hires 1 is passed.
  * --boot is how many seconds to wait for the game to start (raise it on a busy machine). Against a
  * production build the test hook only exists with `--query debug`.
@@ -29,11 +29,11 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
-// Software-rendered Chromium needs 2-3 GB per page. When several test runs share one machine,
-// only GT_PLAYTEST_SLOTS (default 3) may hold a browser at a time; the rest wait their turn.
+// The whole game in software-rendered Chromium takes 6-7 GB. When several test runs share one
+// machine, only GT_PLAYTEST_SLOTS (default 2) may hold a browser at a time; the rest wait their turn.
 async function acquireSlot() {
   const dir = process.env.GT_PLAYTEST_SLOT_DIR || path.join(os.tmpdir(), 'gtsim-playtest-slots');
-  const slots = parseInt(process.env.GT_PLAYTEST_SLOTS || '3', 10);
+  const slots = parseInt(process.env.GT_PLAYTEST_SLOTS || '2', 10);
   fs.mkdirSync(dir, { recursive: true });
   const alive = (pid) => {
     try {

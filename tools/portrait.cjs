@@ -21,7 +21,7 @@ const os = require('os');
 
 async function acquireSlot() {
   const dir = process.env.GT_PLAYTEST_SLOT_DIR || path.join(os.tmpdir(), 'gtsim-playtest-slots');
-  const slots = parseInt(process.env.GT_PLAYTEST_SLOTS || '3', 10);
+  const slots = parseInt(process.env.GT_PLAYTEST_SLOTS || '2', 10);
   fs.mkdirSync(dir, { recursive: true });
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return false; } };
   for (let waited = 0; waited < 1800; waited += 2) {
