@@ -316,8 +316,9 @@ export class Hud {
     this.modebar.innerHTML = '';
     for (const m of p.modeList) {
       if (!m.selectable) continue;
-      const s = h('button', `slot${shown === m ? ' active' : ''}`, `<span class="k">${m.key.replace('Digit', '')}</span>${modeIcon(m)}<span class="l">${m.label}</span>`);
+      const s = h('button', `slot${shown === m ? ' active' : ''}${m !== cur && m.blocked() ? ' blocked' : ''}`, `<span class="k">${m.key.replace('Digit', '')}</span>${modeIcon(m)}<span class="l">${m.label}</span>`);
       s.title = `${m.label} (${m.key.replace('Digit', '')})`;
+      s.dataset.mode = m.name;
       s.addEventListener('click', () => {
         if (!p.locked && !p.mode?.lockModes) p.setMode(m.name);
       });
@@ -538,6 +539,12 @@ export class Hud {
     const key = `${stars}|${state}`;
     if (key === this._last.wanted) return;
     this._last.wanted = key;
+    // a ride GTPD has locked out (the drone at three stars) greys out in the bar
+    const p = world.player;
+    for (const s of this.modebar.querySelectorAll('.slot[data-mode]')) {
+      const m = p.modes[s.dataset.mode];
+      s.classList.toggle('blocked', !!m && m !== p.mode && !!m.blocked());
+    }
     const on = stars > 0;
     this.wanted.classList.toggle('on', on);
     this.wanted.classList.toggle('searching', state === 'searching');

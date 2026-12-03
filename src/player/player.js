@@ -39,6 +39,10 @@ export class Mode {
   }
   /** Ran through a pedestrian / NPC rider at `impact` m/s (closing speed). */
   onRunOver(hit, impact) {}
+  /** Why the player cannot switch to this mode right now (shown as a toast), or '' when they can. */
+  blocked() {
+    return '';
+  }
   enter(prevMode, opts) {}
   exit(nextMode) {}
   update(dt) {}
@@ -115,6 +119,11 @@ export class Player {
   setMode(name, opts = {}) {
     const next = this.modes[name];
     if (!next || next === this.mode) return false;
+    const why = opts.force ? '' : next.blocked();
+    if (why) {
+      bus.emit('toast', { text: why, icon: '🚫', bad: true, time: 2.2 });
+      return false;
+    }
     const prev = this.mode;
     if (prev) {
       prev.exit(next);
@@ -275,7 +284,7 @@ export class Player {
         }
       }
       if (input.pressed('Tab')) {
-        const sel = this.modeList.filter((m) => m.selectable);
+        const sel = this.modeList.filter((m) => m.selectable && (m === this.mode || !m.blocked()));
         const i = sel.indexOf(this.mode);
         this.setMode(sel[(i + 1) % sel.length].name);
       }

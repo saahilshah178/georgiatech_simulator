@@ -294,6 +294,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--buzz); outl
 .modebar .slot:hover .ic.mode { transform: translateY(-2px); }
 .modebar .slot.active { background: linear-gradient(180deg, rgba(234, 170, 0, 0.26), rgba(234, 170, 0, 0.06)); border-color: rgba(234, 170, 0, 0.55); box-shadow: inset 0 -3px 0 var(--buzz); }
 .modebar .slot.active .l, .modebar .slot.active .k { color: #ffe08a; }
+.modebar .slot.blocked { opacity: 0.35; filter: grayscale(1); cursor: not-allowed; }
 .modebar .slot.temp { cursor: default; animation: slotIn 0.35s var(--pop) both; }
 .modebar .divider { width: 1px; margin: 10px 3px; background: var(--glass-line); }
 @keyframes slotIn { from { opacity: 0; transform: scale(0.7); } }

@@ -15,6 +15,7 @@ const HEIGHT = 0.55;
 const CENTRE = 0.3; // collision sphere centre above the skids (tree crowns)
 const STEP = 0.4; // max distance per collision sub-step
 const TRAFFIC_AGL = 2.4; // below this the drone stays in world.dynamics (cars brake for it)
+const JAM_STARS = 3; // GTPD jams take-off from this wanted level up
 
 const _dir = { x: 0, z: 0 };
 
@@ -59,6 +60,11 @@ export class DroneMode extends Mode {
     this._wind = { id: 'drone-wind', name: 'wind', volume: 0, rate: 1 };
     this._hud = { gauge: 0, gaugeLabel: '' }; // key bindings are on the HUD controls panel
     this._altShown = -1;
+  }
+
+  /** At three stars GTPD jams the launch; a drone already in the air is left to the jammer. */
+  blocked() {
+    return (this.world.traffic?.wanted?.stars || 0) >= JAM_STARS ? 'GTPD is jamming drones. Lose some stars first.' : '';
   }
 
   enter() {

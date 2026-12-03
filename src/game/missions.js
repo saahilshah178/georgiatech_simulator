@@ -477,7 +477,7 @@ export class Missions {
     }
     const c = e.course;
     const def = e.def;
-    if (def.mode) p.setMode(def.mode);
+    if (def.mode) p.setMode(def.mode, { force: true });
     else if (def.allowed && !def.allowed.includes(p.modeName)) p.setMode('walk');
     p.teleport(c.start.x, c.start.z, c.start.h, c.start.y);
     this.active = { entry: e, def, course: c, phase: 'countdown', t: 3.2, time: 0, penalty: 0, next: 0, beeps: 4 };

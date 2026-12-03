@@ -500,10 +500,10 @@ export class BigMap {
     const wp = this.hud.waypoint;
     const isWp = wp && this.sel && wp.x === this.sel.x && wp.z === this.sel.z;
     this.selEl.querySelector('.wp').innerHTML = isWp ? `${icon('close')} Clear waypoint` : `${icon('waypoint')} Set waypoint`;
-    const busy = !!this.game.missions?.active;
+    const why = this.game.travelBlocked();
     const btn = this.selEl.querySelector('.travel');
-    btn.disabled = busy;
-    btn.innerHTML = busy ? 'Finish your mission first' : `${icon('boost')} Fast travel`;
+    btn.disabled = !!why;
+    btn.innerHTML = why || `${icon('boost')} Fast travel`;
   }
 
   _toggleWaypoint() {
@@ -516,7 +516,7 @@ export class BigMap {
   }
 
   _travel() {
-    if (!this.sel || this.game.missions?.active) return;
+    if (!this.sel || this.game.travelBlocked()) return;
     const wp = this.hud.waypoint;
     if (wp && wp.x === this.sel.x && wp.z === this.sel.z) this.hud.setWaypoint(null);
     this.game.fastTravel(this.sel.x, this.sel.z, this.sel.name);

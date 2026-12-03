@@ -214,9 +214,16 @@ class Game {
     this.photoMode.enter();
   }
 
+  /** Why fast travel is off right now, or ''. GTPD does not let you vanish once the pursuit is serious. */
+  travelBlocked() {
+    if (this.missions.active) return 'Finish your mission first';
+    if ((this.world.traffic?.wanted?.stars || 0) >= 3) return 'No fast travel at 3 stars or more';
+    return '';
+  }
+
   fastTravel(x, z, name) {
     const p = this.world.player;
-    if (!p || this.missions.active) return;
+    if (!p || this.travelBlocked()) return;
     if (p.locked) p.setMode('walk');
     p.teleport(x, z, p.heading);
     this.toggleMap(false);
