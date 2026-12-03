@@ -10,6 +10,7 @@
 //     vehicle, npc:hit)               while already wanted and seen: +1★.
 //   Ramming traffic (hard hit)        2nd within a minute → 1★, then +1 per ram (max 3★); seen: ≥1★.
 //   Hitting a GTPD cruiser            +1★, at least 2★.
+//   Running Buzz over with a car      5★ at once (buzz:hit from npc/specials.js).
 //   Taking a car                      from traffic: ≥1★ (+1 if already wanted) · parked: only if seen (1★)
 //                                     · a cruiser: ≥3★ (+1 if already wanted) · a bus: ≥2★ (+1 if wanted).
 //   Fleeing a stop                    ignoring the 1★ pull-over (or driving off on the officer): 2★.
@@ -37,7 +38,7 @@
 //   police:busted {stars, charges, total, base, multiplier, evaded, peak, best, record},
 //   police:escaped {evaded, peak}, police:hit {kind: 'taser'|'beanbag'|'net'|'jammer'|'spikes'|'pit'},
 //   police:miss {kind}, toast, hint, sfx, sfx:loop / sfx:stop ('siren'), map:marker / map:clear ('gtpd').
-// Events consumed: player:bump, npc:hit (carjacks are reported by traffic/index.js takeVehicle() through
+// Events consumed: player:bump, npc:hit, buzz:hit (carjacks are reported by traffic/index.js takeVehicle() through
 //   onCarjack(kind, police)).
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
@@ -67,7 +68,7 @@ const STUN = { taser: KIT.taser.stun, beanbag: KIT.beanbag.stun, net: KIT.net.st
 const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
 
-const FINE = { red: 125, jaywalk: 40, ped: 450, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250 };
+const FINE = { red: 125, jaywalk: 40, ped: 450, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000 };
 const RED_TEXT = [
   (n) => `Ran a red on ${n}!`,
   (n) => `That light on ${n} was very, very red`,
@@ -181,6 +182,7 @@ export class Enforcement {
     this.group.add(this.officers.group, this.weapons.group);
     bus.on('player:bump', (e) => this._onBump(e));
     bus.on('npc:hit', (e) => this._onNpcHit(e));
+    bus.on('buzz:hit', () => this.offence('buzz', { seen: true, text: 'You ran over Buzz. All of GTPD is coming for you.' }));
     bus.on('player:mode', (e) => this._onMode(e));
   }
 
@@ -297,15 +299,19 @@ export class Enforcement {
         add = 1;
         cap = s >= 4 ? 5 : 4;
         break;
+      case 'buzz':
+        floor = 5;
+        break;
       default:
     }
     const next = Math.min(5, Math.max(floor, Math.min(cap, s + add)));
     if (floor > 0 || seen) this.reportT = 0; // somebody called it in
-    if (next > s) this._raise(next);
+    if (next > s) this._raise(next, info.text);
+    else if (info.text) bus.emit('toast', { text: info.text, icon: '🚨', bad: true, time: 3 });
     else if (s === 0 && info.warn) bus.emit('toast', { text: info.warn, icon: '⚠️', time: 2.6 });
   }
 
-  _raise(n) {
+  _raise(n, text = STAR_TEXT[n]) {
     const was = this.wanted.stars;
     this.wanted.stars = n;
     this.wanted.state = 'wanted';
@@ -324,7 +330,7 @@ export class Enforcement {
       this.peak = 0;
     }
     bus.emit('police:chase', { active: true, level: n });
-    bus.emit('toast', { text: STAR_TEXT[n], icon: '🚨', big: n >= 2 && was < 2, bad: true, time: 3 });
+    bus.emit('toast', { text, icon: '🚨', big: n >= 2 && was < 2, bad: true, time: 3 });
     bus.emit('sfx', { name: 'siren', volume: 0.5 });
   }
 
@@ -357,6 +363,7 @@ export class Enforcement {
         case 'spikes': text = 'Wear and tear on a GTPD spike strip'; break;
         case 'flee': text = 'Fleeing a traffic stop'; break;
         case 'evade': text = 'Leading GTPD on a scenic tour of campus'; break;
+        case 'buzz': text = `Running over Buzz with your ${ride}${n > 1 ? ` (${n} times)` : ''}`; break;
         default: text = kind;
       }
       out.push({ text, fine: FINE[kind] * (kind === 'flee' || kind === 'grandtheft' || kind === 'spikes' ? 1 : n) });

@@ -16,6 +16,7 @@
 //  bus:alight            {route, stop}                        player got off
 //  bus:stop              {route, stop, next}                  the bus the player rides reached a stop
 //  npc:hit               {x, z, kind, impact}                 player ran into an NPC
+//  buzz:hit              {x, z, impact}                       player ran Buzz over with a car
 //  npc:scare             {x, z, r}                            make nearby NPCs jump out of the way
 //  poi:show              {name, nick, cat, year, blurb, fact, isNew, time}   show the info card
 //  poi:hide              {}

@@ -5,6 +5,11 @@ import { buzzGeometries, burdellGeometry, puffGeometry, squirrelGeometry } from 
 
 // Special campus characters: Buzz the mascot, the elusive George P. Burdell, and squirrels.
 
+const RIDES = new Set(['scooter', 'bike', 'wreck', 'car']);
+const CARS = new Set(['wreck', 'car']);
+const BUZZ_DOWN = 5; // s on the ground after being run over
+const BUZZ_GETUP = 1.1;
+
 const vcMat = () => new THREE.MeshLambertMaterial({ vertexColors: true });
 
 function ringCentroid(ring) {
@@ -80,11 +85,64 @@ class Buzz {
     this.jumpT = -1;
     this.highFives = 0;
     this.dyn = null;
+    this.fly = null; // knocked flying by a ride: { vx, vy, vz }
+    this.lie = 0; // 0 standing .. 1 flat on his back
     this.spot = world.interact?.add({
       x: this.x, y: this.y + 1, z: this.z, r: 3.2, label: 'High-five Buzz',
-      enabled: () => this.group.visible && this.jumpT < 0,
+      enabled: () => this.group.visible && this.jumpT < 0 && this.state !== 'down',
       onUse: () => this.highFive(),
     });
+    bus.on('player:bump', (e) => this._onBump(e));
+  }
+
+  /** Run over by the player's ride: Buzz goes flying. A car doing it is reported as its own crime. */
+  _onBump({ hit, impact }) {
+    if (hit?.obj?.ref !== this || this.state === 'down') return;
+    const pl = this.world.player;
+    if (!RIDES.has(pl.modeName) || impact < 3) return;
+    const l = Math.hypot(pl.vel.x, pl.vel.z) || 1;
+    const carry = Math.min(22, impact * 0.75);
+    this.fly = { vx: (pl.vel.x / l) * carry - hit.nx * 2, vy: Math.min(9, 3 + impact * 0.24), vz: (pl.vel.z / l) * carry - hit.nz * 2 };
+    this.state = 'down';
+    this.t = 0;
+    this.jumpT = -1;
+    bus.emit('sfx', { name: 'thud', volume: Math.min(1, 0.5 + impact * 0.06), x: this.x, z: this.z });
+    if (CARS.has(pl.modeName)) {
+      bus.emit('buzz:hit', { x: this.x, z: this.z, impact });
+      bus.emit('achievement', { id: 'buzzkill', title: 'Buzzkill', text: 'Ran Buzz over with a car', icon: '🚗' });
+    } else bus.emit('npc:hit', { x: this.x, z: this.z, kind: 'ped', impact });
+  }
+
+  /** Flying, lying there, getting back up. Returns true while Buzz is out of action. */
+  _updateDown(dt, world) {
+    const f = this.fly;
+    if (f) {
+      const nx = this.x + f.vx * dt, nz = this.z + f.vz * dt;
+      if (world.collision.buildingAt(nx, nz)) f.vx = f.vz = 0;
+      else {
+        this.x = nx;
+        this.z = nz;
+      }
+      f.vy -= 24 * dt;
+      this.y += f.vy * dt;
+      this.lie = Math.min(1, this.lie + dt * 4);
+      const ground = world.collision.groundAt(this.x, this.z, this.y + 0.6);
+      if (this.y <= ground && f.vy < 0) {
+        this.y = ground;
+        this.fly = null;
+        this.t = 0;
+      }
+      return;
+    }
+    this.y = world.collision.groundAt(this.x, this.z, this.y + 0.6);
+    if (this.t > BUZZ_DOWN) this.lie = Math.max(0, 1 - (this.t - BUZZ_DOWN) / BUZZ_GETUP);
+    if (this.t > BUZZ_DOWN + BUZZ_GETUP) {
+      this.lie = 0;
+      this.state = 'dance';
+      this.t = 0;
+      this.dur = 10;
+      this.bubbles.say(this, 'Bzz… I felt that one.', true);
+    }
   }
 
   highFive() {
@@ -106,13 +164,15 @@ class Buzz {
     const d2 = dx * dx + dz * dz;
     const vis = d2 < 230 * 230;
     this.group.visible = vis;
-    this._syncDyn(world, d2 < 45 * 45);
+    this._syncDyn(world, d2 < 45 * 45 && this.state !== 'down');
     if (!vis) return;
     this.time += dt;
     this.t += dt;
     const near = d2 < 10 * 10;
     let walkSpeed = 0;
-    if (near && this.state !== 'walk') {
+    if (this.state === 'down') {
+      this._updateDown(dt, world);
+    } else if (near && this.state !== 'walk') {
       this.state = 'greet';
     } else if (this.state === 'greet' && !near) {
       this.state = 'dance';
@@ -157,6 +217,9 @@ class Buzz {
       lL = -0.4 * Math.sin(k * Math.PI);
       lR = -0.6 * Math.sin(k * Math.PI);
       if (this.jumpT > 1.1) this.jumpT = -1;
+    } else if (this.state === 'down') {
+      aLz = 1.3;
+      aRz = -1.3;
     } else if (this.state === 'dance') {
       const b = t * 7;
       hop = Math.abs(Math.sin(b)) * 0.12;
@@ -182,8 +245,10 @@ class Buzz {
       aR = Math.sin(p) * 0.5;
       hop = Math.abs(Math.sin(p)) * 0.05;
     }
-    this.group.position.set(this.x, this.y + hop, this.z);
-    this.group.rotation.y = this.yaw + spin;
+    // on his back, feet toward where he was facing; tumbling while in the air
+    const lie = this.lie;
+    this.group.position.set(this.x, this.y + hop + lie * 0.32, this.z);
+    this.group.rotation.set(-lie * Math.PI / 2 + (this.fly ? this.t * 9 : 0), this.yaw + spin, 0, 'YXZ');
     this.body.rotation.z = sway;
     this.armL.rotation.set(aL, 0, aLz);
     this.armR.rotation.set(aR, 0, aRz);
