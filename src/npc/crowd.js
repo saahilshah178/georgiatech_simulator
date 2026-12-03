@@ -677,10 +677,13 @@ export class Crowd {
         }
       }
     }
-    // the player: step aside, never walk into them (a drone or swinger passing overhead is no obstacle)
+    // the player: step around them while they stand or stroll, never walk into them (a drone or swinger
+    // overhead is no obstacle). A ride or car on the move is not side-stepped: people keep walking.
     const dx = px - npc.x, dz = pz - npc.z;
     const d2 = dx * dx + dz * dz;
-    if (d2 < 64 && this.world.player.pos.y - npc.y < 3) {
+    const pl = this.world.player;
+    const moving = RIDE_MODES.has(pl.modeName) && Math.hypot(pvx, pvz) > 1.5;
+    if (d2 < 64 && pl.pos.y - npc.y < 3 && !moving) {
       const along = dx * fx + dz * fz;
       const side = dx * rx + dz * rz;
       const aside = side < 0 ? -side : side;
@@ -974,7 +977,10 @@ export class Crowd {
   }
 
   // ── reactions ──────────────────────────────────────────────────────────────────────────────
-  /** Make NPCs within r of (x,z) jump out of the way. Returns how many reacted. */
+  /**
+   * Startle NPCs within r of (x,z) (a horn, a bell): they flinch and shout where they stand but do not
+   * leap or swerve out of a vehicle's way. Returns how many reacted.
+   */
   scare(x, z, r, shout = true) {
     const pl = this.world.player.pos;
     let best = null, bestD = 14 * 14;
@@ -988,15 +994,8 @@ export class Crowd {
       npc.flinchCd = 1.2;
       n++;
       if (npc.type === TYPE.WALK || npc.type === TYPE.LOUNGE) {
-        const rx = -Math.cos(npc.py), rz = Math.sin(npc.py);
-        let side = dx * rx + dz * rz >= 0 ? 1 : -1;
-        if (npc.type === TYPE.LOUNGE) side = 0;
-        if (side && this.world.collision.buildingAt(npc.x + rx * side * 1.4, npc.z + rz * side * 1.4)) side = -side;
-        const away = Math.hypot(dx, dz) || 1;
-        const jx = side ? rx * side : dx / away, jz = side ? rz * side : dz / away;
-        npc.ovx = jx * 3.2;
-        npc.ovz = jz * 3.2;
-        npc.oyv = 2.6;
+        // a startled hop on the spot
+        npc.oyv = 1.6;
         npc.oy = 0.01;
         if (npc.partner) {
           npc.partner.partner = null;
@@ -1007,10 +1006,7 @@ export class Crowd {
           npc.bench = -1;
         }
         this._setState(npc, S.FLINCH);
-        npc.hurry = 1.5;
-        npc.hurryT = 4;
       } else {
-        npc.avoid = (dx * -Math.cos(npc.py) + dz * Math.sin(npc.py)) > 0 ? 2.2 : -2.2;
         npc.speed *= 0.6;
         this._setState(npc, S.FLINCH);
       }
@@ -1086,45 +1082,6 @@ export class Crowd {
     }
   }
 
-  /**
-   * A fast ride is heading for this NPC: most dive out of its path (to the side it is already on),
-   * some freeze. Returns true if the NPC reacted.
-   */
-  _dodge(npc, px, pz, pvx, pvz, pSpeed) {
-    const ux = pvx / pSpeed, uz = pvz / pSpeed;
-    const dx = npc.x - px, dz = npc.z - pz;
-    const along = dx * ux + dz * uz;
-    if (along < 1 || along > pSpeed * 1.3 + 4) return false;
-    const side = dx * -uz + dz * ux; // signed distance from the ride's path
-    if (side > 2.6 || side < -2.6) return false;
-    npc.flinchCd = 2.5;
-    if (npc.partner) {
-      npc.partner.partner = null;
-      npc.partner = null;
-    }
-    if (npc.bench >= 0) {
-      this.benches[npc.bench].busy = false;
-      npc.bench = -1;
-    }
-    this._setState(npc, S.FLINCH);
-    // about one in four freezes like a deer in the headlights
-    if (((npc.id * 2654435761) >>> 0) % 4 !== 0) {
-      let dir = side >= 0 ? 1 : -1; // further out on the side they are already on
-      if (this.world.collision.buildingAt(npc.x - uz * dir * 2, npc.z + ux * dir * 2)) dir = -dir;
-      npc.ovx = -uz * dir * 5.5;
-      npc.ovz = ux * dir * 5.5;
-      npc.oyv = 3.2;
-      npc.oy = 0.01;
-      npc.hurry = 1.6;
-      npc.hurryT = 4;
-    }
-    if (npc.speakCd < 0 && this.rng() < 0.5) {
-      npc.speakCd = 5;
-      this.bubbles?.say(npc, this.rng.pick(WHOA), true);
-    }
-    return true;
-  }
-
   // ── main update ────────────────────────────────────────────────────────────────────────────
   update(dt, world) {
     const t0 = performance.now();
@@ -1187,9 +1144,6 @@ export class Crowd {
     // simulate
     this._buildGrid();
     const pvx = pl.vel.x, pvz = pl.vel.z;
-    const pSpeed = Math.hypot(pvx, pvz);
-    const dodgeRide = pSpeed > 6 && RIDE_MODES.has(pl.modeName);
-    const dodgeR2 = (pSpeed * 1.3 + 6) ** 2;
     const a = this.active;
     for (let k = 0; k < a.length; k++) {
       const npc = a[k];
@@ -1203,8 +1157,6 @@ export class Crowd {
         else npc.avoid *= 0.98;
         this._sim(npc, dt + npc.acc, true);
         npc.acc = 0;
-        // a fast ride heading their way: dive aside (or freeze)
-        if (dodgeRide && npc.dist2 < dodgeR2 && npc.flinchCd <= 0 && npc.state <= S.SIT && npc.type === TYPE.WALK) this._dodge(npc, px, pz, pvx, pvz, pSpeed);
         // riders ring at the player ahead of them
         if (npc.type !== TYPE.WALK && npc.type !== TYPE.LOUNGE && npc.state === S.WALK && npc.bellCd <= 0 && npc.dist2 < 100) {
           const fx = Math.sin(npc.py), fz = Math.cos(npc.py);
@@ -1497,7 +1449,6 @@ const SHOUT = ['Hey!!', 'Whoa!', 'Watch it!', 'Rude!', 'I heard you the first ti
 const OUCH = ['Ow!!', 'Seriously?!', 'My laptop!!', 'I have a midterm tomorrow!', 'Dude!!', 'Ugh, my coffee!'];
 const ANGRY = ['Watch where you\'re going!', 'Learn to drive!', 'I\'m telling GTPD!', 'Unbelievable.', 'Not cool!'];
 const NUDGE = ['Excuse you.', 'Oh—sorry.', 'Personal space?', 'Pardon me.'];
-const WHOA = ['Whoa!', 'Slow down!', 'Yikes!', 'Too close!'];
 const TOUR_LINES = [
   'On your left: Tech Tower, since 1888!',
   'Please don\'t try to steal the T.',
