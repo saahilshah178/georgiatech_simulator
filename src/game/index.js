@@ -99,6 +99,10 @@ class Game {
       this.time.set(value);
       return;
     }
+    if (key === 'cycle') {
+      this.time.setCycle(value);
+      return;
+    }
     s[key] = value;
     switch (key) {
       case 'shadows':

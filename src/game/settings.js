@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   invertY: false,
   renderScale: 'auto', // auto | low | medium | high
   cycle: true,
+  holdHour: null, // the hour a stopped clock sits at (see game/timeofday.js)
   npcDensity: 1,
   trafficDensity: 1,
   effects: true, // post-processing (bloom, grade); switches itself off when the frame rate struggles

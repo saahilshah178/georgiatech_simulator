@@ -188,6 +188,12 @@ export class Menu {
         fill();
         apply(+i.value);
       });
+      // show a value that something else changed (the clock, when the cycle is switched off)
+      wrap.show = (v) => {
+        i.value = v;
+        out.textContent = fmt(+i.value);
+        fill();
+      };
       wrap.append(i, out);
       return wrap;
     };
@@ -217,8 +223,12 @@ export class Menu {
     row('Master volume', slider(0, 1, 0.05, s.volume, (v) => g.set('volume', v), (v) => `${Math.round(v * 100)}%`));
     row('Mute', toggle(s.muted, (v) => g.set('muted', v)), 'Shortcut: N');
     section('World');
-    row('Time of day', slider(0, 23.75, 0.25, this.world.time.hour, (v) => g.set('hour', v), formatHour));
-    row('Day / night cycle', toggle(s.cycle, (v) => g.set('cycle', v)), 'Off = freeze time');
+    const hour = slider(0, 23.75, 0.25, this.world.time.hour, (v) => g.set('hour', v), formatHour);
+    row('Time of day', hour);
+    row('Day / night cycle', toggle(s.cycle, (v) => {
+      g.set('cycle', v);
+      hour.show(this.world.time.hour);
+    }), 'Off: the clock stays at the time above. Switched off after dark, it goes back to daytime.');
     row('Crowd density', slider(0, 1.5, 0.05, s.npcDensity, (v) => g.set('npcDensity', v), (v) => `${Math.round(v * 100)}%`));
     row('Traffic density', slider(0, 1.5, 0.05, s.trafficDensity, (v) => g.set('trafficDensity', v), (v) => `${Math.round(v * 100)}%`));
     section('Progress');

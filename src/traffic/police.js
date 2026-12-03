@@ -907,9 +907,10 @@ export class Enforcement {
     pl.setMode('walk');
     const hq = this._hqSpot();
     pl.teleport(hq.x, hq.z, hq.heading);
-    const hour = (w.time.hour + 2) % 24;
-    if (w.game?.time?.set) w.game.time.set(hour);
+    // two hours at the station (a clock the player stopped in Settings stays stopped)
+    if (w.game?.time?.skip) w.game.time.skip(2);
     else {
+      const hour = (w.time.hour + 2) % 24;
       w.time.hour = hour;
       w.sky?.setHour(hour);
     }
