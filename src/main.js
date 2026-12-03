@@ -7,6 +7,7 @@ import { Terrain } from './world/terrain.js';
 import { Collision } from './world/collision.js';
 import { Dynamics } from './world/dynamics.js';
 import { createGroundMaterial } from './world/ground.js';
+import { loadSurfaceData } from './world/surfaces.js'; // ground surfaces: OSM surface / bike-lane tags
 import { createBuildings } from './world/buildings.js';
 import { applyAuthoredMassing } from './world/facade/authored.js';
 import { createRoads } from './world/roads.js';
@@ -43,6 +44,7 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 5200);
 
   const data = await loadCampusData((p, msg) => hud.setLoading(p, msg));
+  await loadSurfaceData(data); // ground surfaces: tags from public/data/surfaces.json onto data.roads / data.paths
   hud.setLoading(0.35, 'Grading The Hill');
   await nextFrame();
 
