@@ -103,7 +103,7 @@ export function buildFeatures(cb, b, f, ctx) {
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
 }
 
-const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice };
+const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice, ribs };
 
 // ---- classical portico: steps, a row of columns, entablature, optional pediment
 function portico(cb, b, f, ft, { yFloor }) {
@@ -176,7 +176,7 @@ function canopy(cb, b, f, ft, { yFloor }) {
   const cx = a.x + a.nx * d * 0.5, cz = a.z + a.nz * d * 0.5;
   cb.box(cx, y, cz, w, th, d, c, layer, a.yaw);
   if (ft.glass) cb.box(cx, y + th, cz, w - 0.3, 0.05, d - 0.3, col('#6f8794'), 0, a.yaw, KIND.GLASS, 0);
-  const posts = ft.posts ?? 0;
+  const posts = ft.posts === true ? Math.max(2, Math.round(w / 5) + 1) : ft.posts || 0;
   for (let i = 0; i < posts; i++) {
     const t = posts === 1 ? 0 : (i / (posts - 1) - 0.5) * (w - 0.5);
     const x = a.x + a.nx * (d - 0.25) + a.tx * t, z = a.z + a.nz * (d - 0.25) + a.tz * t;
@@ -617,6 +617,36 @@ function trellis(cb, b, f, ft, { yFloor, yEave }) {
   }
 }
 
+// a thin square bar between two points
+function bar(cb, A, B, t, c, layer, kind = KIND.SOLID, sa = 0) {
+  const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+  const L = Math.hypot(dx, dy, dz);
+  if (L < 0.05) return;
+  cb.prim('box', (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, t, L, t, c, layer, Math.atan2(dx, dz), kind, sa, Math.acos(Math.max(-1, Math.min(1, dy / L))));
+}
+
+// ---- radial ribs lying on a dome roof, from a ring near the crown down to the eave
+function ribs(cb, b, f, ft, { yEave }) {
+  const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
+  const r = ft.r ?? b.radius, rz = ft.rz ?? r, rise = ft.rise ?? r * 0.3;
+  const n = ft.n ?? 24, th = ft.th ?? 0.4, from = ft.from ?? 0.15;
+  const c = col(ft.color || '#c9cdd0'), layer = materialIndex(ft.mat || 'plain');
+  const y0 = yEave + (ft.y ?? 0);
+  const yaw = (ft.yaw ?? 0) * D2R;
+  const SEG = 7;
+  for (let i = 0; i < n; i++) {
+    const a = yaw + (i / n) * Math.PI * 2;
+    const ca = Math.sin(a), sa = Math.cos(a);
+    let prev = null;
+    for (let k = 0; k <= SEG; k++) {
+      const u = from + (1 - from) * (k / SEG);
+      const p = [x + ca * r * u, y0 + rise * Math.sqrt(Math.max(0, 1 - u * u)) + th * 0.3, z + sa * rz * u];
+      if (prev) bar(cb, prev, p, th, c, layer);
+      prev = p;
+    }
+  }
+}
+
 // ---- an open pyramid of ribs and rings: a lattice crown, lit after dark with `glow`
 function lattice(cb, b, f, ft, { yEave }) {
   const x = ft.at ? ft.at[0] : b.x, z = ft.at ? ft.at[1] : b.z;
@@ -635,12 +665,7 @@ function lattice(cb, b, f, ft, { yEave }) {
     const k = 1 - (1 - top) * v;
     return [x + lx * k * cs + lz * k * sn, y0 + v * h, z - lx * k * sn + lz * k * cs];
   };
-  const beam = (A, B, t) => {
-    const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
-    const L = Math.hypot(dx, dy, dz);
-    if (L < 0.05) return;
-    cb.prim('box', (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, t, L, t, c, layer, Math.atan2(dx, dz), kind, sa, Math.acos(Math.max(-1, Math.min(1, dy / L))));
-  };
+  const beam = (A, B, t) => bar(cb, A, B, t, c, layer, kind, sa);
   const per = ribs + 1;
   for (let side = 0; side < 4; side++) {
     for (let i = 0; i < per; i++) {

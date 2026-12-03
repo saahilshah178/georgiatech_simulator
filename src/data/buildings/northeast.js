@@ -67,6 +67,7 @@ export default {
         roof: { type: 'dome', rise: 7.6, mat: 'membrane', color: '#e3e6e9' },
         roofPlant: false,
         features: [
+          { type: 'ribs', at: MC, r: 39.5, rise: 7.6, n: 32, th: 0.45, from: 0.16, color: '#c6cbcf' },
           { type: 'cylinder', at: MC, r: 6.0, h: 1.3, y: 7.0, color: '#d9dde0', mat: 'seam' },
           { type: 'dome', at: MC, r: 6.3, h: 1.5, y: 8.2, color: '#cfd4d8', mat: 'seam' },
           { type: 'cylinder', at: MC, r: 0.8, h: 0.8, y: 9.6, color: '#c3c8cc' },
