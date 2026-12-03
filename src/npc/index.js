@@ -1,6 +1,6 @@
 // Campus crowd: pedestrians, riders, speech bubbles, special characters and the class-change rush.
 //
-//   world.npcs = { update, crowd, specials, bubbles, stats, scare(x,z,r) }
+//   world.npcs = { update, crowd, specials, sports, bubbles, stats, scare(x,z,r) }
 //
 // Consumes: npc:scare, player:horn, player:bump, whistle, time:hour (all optional).
 // Emits:    npc:hit, sfx, toast, achievement.
@@ -9,6 +9,7 @@ import pois from '../data/pois.json';
 import { Crowd } from './crowd.js';
 import { Bubbles } from './bubbles.js';
 import { Specials } from './specials.js';
+import { Sports } from './sports.js';
 
 const RUSH_TIME = 50;
 const RUSH_FACTOR = 1.7;
@@ -20,6 +21,7 @@ export function createNpcs(world) {
   const bubbles = new Bubbles(world.scene);
   crowd.bubbles = bubbles;
   const specials = new Specials(world, crowd, bubbles);
+  const sports = new Sports(world, bubbles);
   const chatter = new Chatter(crowd, bubbles, lines);
 
   bus.on('npc:scare', (e) => crowd.scare(e.x, e.z, e.r || 10));
@@ -53,6 +55,7 @@ export function createNpcs(world) {
   return {
     crowd,
     specials,
+    sports,
     bubbles,
     stats,
     scare: (x, z, r = 10) => crowd.scare(x, z, r),
@@ -73,6 +76,7 @@ export function createNpcs(world) {
         }
       }
       crowd.update(dt, w);
+      sports.update(dt, w);
       const t0 = performance.now();
       specials.update(dt, w);
       chatter.update(dt, w);

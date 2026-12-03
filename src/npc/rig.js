@@ -275,3 +275,136 @@ export function poseCheer(t, time) {
   t[P.aLz] = 0.4 + b * 0.15; t[P.aRz] = -0.4 - b * 0.15;
   t[P.lift] = Math.abs(b) * 0.05;
 }
+
+// ── athletes (npc/sports.js) ────────────────────────────────────────────────────────────────
+
+/** Athletic ready stance: knees bent, weight forward, hands out in front. */
+export function poseReady(t, time, seed = 0) {
+  base(t);
+  const b = sin(time * 5 + seed * 6) * 0.03;
+  t[P.hipY] = RIG.hipY - 0.13 + b;
+  t[P.tLx] = -0.45; t[P.tRx] = -0.45;
+  t[P.tLz] = 0.12; t[P.tRz] = -0.12;
+  t[P.kL] = 0.85; t[P.kR] = 0.85;
+  t[P.torsoX] = 0.38;
+  t[P.aLx] = -0.75; t[P.aRx] = -0.75;
+  t[P.aLz] = 0.3; t[P.aRz] = -0.3;
+  t[P.headX] = -0.3;
+}
+
+/** Racket stroke, k -1 (wound up) .. 1 (follow-through); a backhand comes across the body. */
+export function poseSwing(t, k, backhand) {
+  poseReady(t, 0);
+  const s = Math.max(-1, Math.min(1, k));
+  if (!backhand) {
+    t[P.torsoY] = s * 1.0;
+    t[P.aRz] = -1.15;
+    t[P.aRx] = -0.35 - (s + 1) * 0.35;
+    t[P.aLx] = -1.0 + s * 0.4;
+    t[P.aLz] = 0.6;
+  } else {
+    t[P.torsoY] = -s * 0.9;
+    t[P.aRz] = 0.35 - s * 1.3;
+    t[P.aRx] = -1.3;
+    t[P.aLx] = -0.9;
+    t[P.aLz] = -0.1;
+  }
+  t[P.headY] = -t[P.torsoY] * 0.7;
+}
+
+/** Overhand throw, serve or spike, k 0 (arm cocked overhead) .. 1 (released, arm forward and down). */
+export function poseThrow(t, k) {
+  base(t);
+  const s = Math.max(0, Math.min(1, k));
+  t[P.aRx] = -3.3 + s * 2.8;
+  t[P.aRz] = -0.25;
+  t[P.aLx] = -2.4 + s * 2.0;
+  t[P.aLz] = 0.3;
+  t[P.torsoX] = -0.15 + s * 0.45;
+  t[P.torsoY] = -0.5 + s * 0.9;
+  t[P.tRx] = 0.3 - s * 0.3; t[P.tLx] = -0.35 + s * 0.2;
+  t[P.kL] = 0.3; t[P.kR] = 0.15 + s * 0.4;
+}
+
+/** Batting: k 0 (stance, bat up behind the head) .. 1 (follow-through). */
+export function poseBat(t, k) {
+  base(t);
+  const s = Math.max(0, Math.min(1, k));
+  t[P.hipY] = RIG.hipY - 0.08;
+  t[P.tLz] = 0.22; t[P.tRz] = -0.22;
+  t[P.kL] = 0.4; t[P.kR] = 0.4;
+  t[P.torsoX] = 0.2;
+  t[P.torsoY] = -1.0 + s * 2.3;
+  t[P.aRx] = -1.35 + s * 1.0; t[P.aRz] = 0.45;
+  t[P.aLx] = -1.35 + s * 1.0; t[P.aLz] = -0.45;
+  t[P.headY] = 1.0 - s * 1.2;
+}
+
+/** Low stance: kind 0 is a lineman's three-point stance, 1 a catcher's squat. */
+export function poseCrouch(t, kind) {
+  base(t);
+  if (kind === 1) {
+    t[P.hipY] = 0.42;
+    t[P.tLx] = -1.55; t[P.tRx] = -1.55; t[P.tLz] = 0.35; t[P.tRz] = -0.35;
+    t[P.kL] = 2.3; t[P.kR] = 2.3;
+    t[P.torsoX] = 0.25;
+    t[P.aLx] = -1.3; t[P.aRx] = -0.9; t[P.aLz] = 0.2; t[P.aRz] = -0.2;
+    return;
+  }
+  t[P.hipY] = 0.66;
+  t[P.torsoX] = 1.15;
+  t[P.tLx] = -1.25; t[P.tRx] = -0.95; t[P.tLz] = 0.15; t[P.tRz] = -0.15;
+  t[P.kL] = 1.7; t[P.kR] = 1.4;
+  t[P.aRx] = -1.35; t[P.aRz] = -0.05;
+  t[P.aLx] = -0.75; t[P.aLz] = 0.25;
+  t[P.headX] = -0.9;
+}
+
+/** Kicking a ball, k 0 (leg back) .. 1 (follow-through). */
+export function poseKick(t, k) {
+  base(t);
+  const s = Math.max(0, Math.min(1, k));
+  t[P.tRx] = 0.55 - s * 1.75;
+  t[P.kR] = 1.1 * (1 - s) + 0.1;
+  t[P.tLx] = -0.15; t[P.kL] = 0.3;
+  t[P.torsoX] = -0.1 - s * 0.15;
+  t[P.aLx] = -0.6 + s * 0.6; t[P.aLz] = 0.8;
+  t[P.aRx] = 0.4 - s * 0.8; t[P.aRz] = -0.6;
+  t[P.hipY] = RIG.hipY - 0.06;
+}
+
+/** Volleyball forearm pass: arms together, low and straight out in front. */
+export function poseBump(t) {
+  base(t);
+  t[P.hipY] = RIG.hipY - 0.2;
+  t[P.tLx] = -0.6; t[P.tRx] = -0.6; t[P.tLz] = 0.2; t[P.tRz] = -0.2;
+  t[P.kL] = 1.1; t[P.kR] = 1.1;
+  t[P.torsoX] = 0.45;
+  t[P.aLx] = -0.95; t[P.aRx] = -0.95;
+  t[P.aLz] = -0.32; t[P.aRz] = 0.32;
+  t[P.headX] = -0.35;
+}
+
+/** Both arms overhead (set, block, jump shot, catch); `lift` raises the whole body for a jump. */
+export function poseReach(t, lift) {
+  base(t);
+  t[P.lift] = lift;
+  t[P.aLx] = -2.85; t[P.aRx] = -2.85;
+  t[P.aLz] = 0.12; t[P.aRz] = -0.12;
+  t[P.headX] = -0.35;
+  if (lift > 0.05) {
+    t[P.kL] = 0.35; t[P.kR] = 0.35;
+    t[P.tLx] = -0.15; t[P.tRx] = -0.15;
+  }
+}
+
+/** Goalkeeper's dive, side +1 to the figure's left, k 0..1 through the dive. */
+export function poseDive(t, side, k) {
+  base(t);
+  const s = Math.max(0, Math.min(1, k));
+  t[P.roll] = -side * 1.35 * s;
+  t[P.lift] = 0.55 * sin(s * Math.PI) + 0.12 * s;
+  t[P.aLx] = -2.9; t[P.aRx] = -2.9;
+  t[P.aLz] = 0.2 * side; t[P.aRz] = 0.2 * side;
+  t[P.tLz] = 0.3; t[P.tRz] = -0.3; t[P.kL] = 0.4; t[P.kR] = 0.2;
+}

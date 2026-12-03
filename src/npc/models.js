@@ -268,3 +268,48 @@ export function squirrelGeometry() {
     C(new THREE.SphereGeometry(0.055, 6, 5).scale(0.8, 1.9, 0.8).rotateX(-0.5).translate(0, 0.16, -0.12), '#9a7a58'), // bushy tail
   ]);
 }
+
+// ── athletes' gear (npc/sports.js) ──────────────────────────────────────────────────────────
+
+/** Football helmet over personGeometries().head (A = shell, B = face mask). */
+export function helmetGeometry() {
+  return mergeGeometries([
+    A(new THREE.SphereGeometry(0.16, 10, 7).scale(1, 1.07, 1.1).translate(0, 0.095, -0.012)),
+    A(new THREE.BoxGeometry(0.03, 0.03, 0.3).translate(0, 0.27, -0.01)),
+    B(tube([-0.1, 0.035, 0.155], [0.1, 0.035, 0.155], 0.013, 4)),
+    B(tube([-0.09, -0.01, 0.15], [0.09, -0.01, 0.15], 0.013, 4)),
+    B(tube([0, 0.09, 0.16], [0, -0.04, 0.155], 0.013, 4)),
+    B(tube([-0.1, 0.09, 0.14], [-0.09, -0.01, 0.15], 0.012, 4)),
+    B(tube([0.1, 0.09, 0.14], [0.09, -0.01, 0.15], 0.012, 4)),
+  ]);
+}
+
+// Gear held in the right hand, modelled in the arm's frame: the hand sits at the end of the forearm,
+// which personGeometries() bends forward at the elbow.
+const HAND = [0, -0.548, 0.08];
+const inHand = (g) => g.rotateX(-0.3).translate(HAND[0], HAND[1], HAND[2]);
+
+/** Tennis racket continuing the line of the forearm, face square to the swing. */
+export function racketGeometry() {
+  return inHand(mergeGeometries([
+    C(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 5).translate(0, -0.08, 0), '#1c1c1c'),
+    C(new THREE.TorusGeometry(0.13, 0.016, 4, 12).scale(0.9, 1.2, 1).translate(0, -0.37, 0), '#d8d8d8'),
+    C(new THREE.CylinderGeometry(0.125, 0.125, 0.008, 12).rotateX(Math.PI / 2).scale(0.85, 1.16, 1).translate(0, -0.37, 0), '#f0f2ea'),
+  ]));
+}
+
+/** Baseball bat standing out of the fist at right angles to the forearm. */
+export function batGeometry() {
+  const d = new THREE.Vector3(0, -0.3, 1).normalize();
+  const g = new THREE.CylinderGeometry(0.038, 0.022, 0.84, 6);
+  g.translate(0, 0.36, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, d));
+  return inHand(C(g, '#c99a5e'));
+}
+
+/** Unit ball (radius 1), coloured per instance. */
+export function ballGeometry() {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  g.deleteAttribute('uv');
+  return g;
+}
