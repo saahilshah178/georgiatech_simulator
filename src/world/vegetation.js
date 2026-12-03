@@ -82,7 +82,7 @@ function masks(data, terrain) {
     path(r.pts, false);
     ctx.stroke();
   }
-  for (const p of data.paths) {
+  for (const p of data.paths.concat(data.doorWalks || [])) {
     ctx.lineWidth = (p.width + 0.8) * S;
     path(p.pts, false);
     ctx.stroke();

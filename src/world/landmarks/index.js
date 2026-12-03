@@ -7,6 +7,7 @@ import { buildMidtown } from './midtown.js';
 import { buildCampus } from './campus.js';
 import { buildSkyline } from './skyline.js';
 import { buildFurniture } from './furniture.js';
+import { buildEntryProps } from './entryprops.js';
 import { authoredFor } from '../facade/authored.js';
 
 // Hand-built hero landmarks + street furniture layered on top of the extruded OSM buildings.
@@ -55,7 +56,7 @@ export function createLandmarks(world) {
 
   const api = { group, materials: mats };
   // each builder is independent: a missing OSM feature just skips that landmark
-  const builders = [buildTechTower, buildCampanile, buildStadium, buildMidtown, buildCampus, buildSkyline, buildFurniture];
+  const builders = [buildTechTower, buildCampanile, buildStadium, buildMidtown, buildCampus, buildSkyline, buildFurniture, buildEntryProps];
   for (const build of builders) {
     try {
       Object.assign(api, build(ctx) || {});

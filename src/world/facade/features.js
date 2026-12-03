@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeRng } from '../../core/math.js';
 import { KIND, offsetRing, orientedBox, signedArea, wallRuns } from './mesh.js';
 import { materialIndex } from './materials.js';
 import { FACADE_DEFAULTS, STYLES, sideOf } from './spec.js';
@@ -88,7 +89,7 @@ function anchor(b, ft) {
 }
 
 export function buildFeatures(cb, b, f, ctx) {
-  const list = f.features || [];
+  const list = withDoors(b, f, f.features || []);
   for (const ft of list) {
     const fn = TYPES[ft.type];
     if (!fn) {
@@ -115,7 +116,8 @@ function nameplate(cb, b, f, list, ctx) {
   if (!name || f.nameplate === false) return;
   if (b.x < -1080 || b.x > 780 || b.z < -700 || b.z > 580) return;
   if (list.some((ft) => ft.type === 'sign')) return NAMED.set(name, NAMED.get(name) ?? b.id);
-  const door = list.find((ft) => ft.type === 'entrance' && !ft.y) || list.find((ft) => ft.type === 'canopy' && (ft.y ?? 3.2) < 6);
+  const door = list.find((ft) => ft.type === 'entrance' && !ft.y) || list.find((ft) => ft.type === 'canopy' && (ft.y ?? 3.2) < 6)
+    || list.find((ft) => ft.type === 'door' && ft.kind === 'main' && ft.letters !== false);
   if (!door) return;
   const owner = NAMED.get(name);
   if (owner !== undefined && owner !== b.id) return;
@@ -123,20 +125,23 @@ function nameplate(cb, b, f, list, ctx) {
   if (text.length < 3) return;
   const a = anchor(b, door);
   const units = text.length * 5.6 - 1.6;
+  // a placed door has a name board out by the walk as well, so only a short name goes up over it
+  if (door.auto && text.length > 16) return;
   const size = Math.min(0.62, (Math.min(a.len * 0.9, 22) / units) * 6);
   if (size < 0.34) return;
   NAMED.set(name, b.id);
   const y = door.type === 'canopy'
     ? (door.y ?? 3.2) + (door.th ?? 0.28) + 0.35
-    : (door.h ?? 2.7) + (door.canopy ? 1.05 : 0.5);
+    : door.type === 'door' ? doorHead(b, f, door, ctx) - ctx.yFloor + 0.4
+      : (door.h ?? 2.7) + (door.canopy ? 1.05 : 0.5);
   const c = _c.set(f.wall || '#888888');
   const glassy = f.style === 'curtain';
   const dark = glassy || c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.3;
   // letters straight on glass vanish in the reflections, so a glass front gets a dark fascia behind them
-  sign(cb, b, f, { at: door.at, side: door.side, t: door.t, face: door.face, text, y, size, th: Math.max(0.08, size * 0.17), d: 0.14, color: dark ? '#f1eee6' : '#26292c', board: glassy ? '#1d2023' : null, pad: size * 0.45 }, ctx);
+  sign(cb, b, f, { at: door.at, side: door.side, t: door.t, face: door.face, free: door.free, text, y, size, th: Math.max(0.08, size * 0.17), d: 0.14, color: dark ? '#f1eee6' : '#26292c', board: glassy ? '#1d2023' : null, pad: size * 0.45 }, ctx);
 }
 
-const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice, ribs, sign };
+const TYPES = { portico, canopy, entrance, door, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice, ribs, sign };
 
 // ---- classical portico: steps, a row of columns, entablature, optional pediment
 function portico(cb, b, f, ft, { yFloor }) {
@@ -244,6 +249,279 @@ function entrance(cb, b, f, ft, { yFloor }) {
     for (const s of [-1, 1]) cb.box(ox + a.tx * s * (w / 2 + 0.14 + sw / 2), y0, oz + a.tz * s * (w / 2 + 0.14 + sw / 2), sw, h + 0.16, 0.3, sc, stone, a.yaw);
   }
   if (ft.canopy) canopy(cb, b, f, { at: ft.at, side: ft.side, t: ft.t, face: ft.face, w: w + 1.6, d: 2.2, y: h + 0.35, ...(ft.canopy === true ? {} : ft.canopy) }, { yFloor });
+}
+
+// ---- a door at grade: glazed or solid leaves, and what stands round it (stoop, canopy or surround,
+// lights, planters, a bench). Placed by src/world/doors.js from the map, or authored like any feature.
+const DOOR_PAINT = ['#7a2e2a', '#1f3a52', '#2f4a3a', '#26292c', '#ece7db', '#8a5a2b', '#5b2333', '#3b4f58'];
+const DOOR_SIZE = {
+  house: { main: [1.0, 2.1], side: [1.0, 2.1], back: [0.9, 2.05] },
+  classic: { main: [2.2, 2.6], side: [1.2, 2.3], back: [1.0, 2.1] },
+  glass: { main: [3.6, 2.8], side: [1.9, 2.5], back: [1.0, 2.1] },
+  modern: { main: [3.0, 2.6], side: [1.8, 2.4], back: [1.0, 2.1] },
+  service: { main: [1.8, 2.2], side: [1.0, 2.1], back: [1.0, 2.1] },
+};
+const LAMP = col('#ffd9a0');
+
+/** Which kind of door suits a building's style. */
+function doorFamily(f) {
+  const s = f.style;
+  if (s === 'house') return 'house';
+  if (s === 'greek' || s === 'collegiate' || s === 'civic' || s === 'church') return 'classic';
+  if (s === 'curtain') return 'glass';
+  if (s === 'blank' || s === 'deck' || s === 'canopy') return 'service';
+  return 'modern';
+}
+
+function doorSize(f, ft) {
+  const [w, h] = DOOR_SIZE[ft.family || doorFamily(f)][ft.kind || 'main'];
+  return [ft.w ?? w, ft.h ?? h];
+}
+
+/** Threshold height: the ground just outside, kept between the wall's foot and its eaves. */
+function doorSill(b, ft, a, ctx, h) {
+  if (ft.y !== undefined) return ctx.yFloor + ft.y;
+  const g = ctx.terrain ? ctx.terrain.heightAt(a.x + a.nx * 0.6, a.z + a.nz * 0.6) : ctx.yFloor;
+  return Math.max(b.groundMin - 1.2, Math.min(g + 0.03, ctx.yEave - h - 0.25));
+}
+
+/** What a door wears over its head: nothing, a stone hood, a porch roof or a canopy. */
+function doorCrown(f, ft, fam, kind, rng) {
+  const main = kind === 'main';
+  if (fam === 'classic') return main ? 'hood' : 'lintel';
+  if (fam === 'house') return main || rng() < 0.6 ? 'porch' : '';
+  if (fam !== 'service' && kind !== 'back' && ft.canopy !== false && (main || rng() < 0.65)) return 'canopy';
+  return '';
+}
+
+const doorRng = (a) => makeRng((Math.round(a.x * 7) * 73856093) ^ (Math.round(a.z * 7) * 19349663));
+const CROWN_H = { hood: 0.66, lintel: 0.3, porch: 0.32, canopy: 0.5, '': 0 };
+
+/** Height of the top of a door and whatever crowns it (for the lettering that goes above). */
+function doorHead(b, f, ft, ctx) {
+  const a = anchor(b, ft);
+  const fam = ft.family || doorFamily(f), kind = ft.kind || 'main';
+  let [, h] = doorSize(f, ft);
+  h = Math.min(h, Math.max(1.95, ctx.yEave - b.groundMin - 0.3));
+  return doorSill(b, ft, a, ctx, h) + h + 0.12 + CROWN_H[doorCrown(f, ft, fam, kind, doorRng(a))];
+}
+
+/**
+ * The doors src/world/doors.js gave this building, as features, after the authored ones. One that
+ * sits where an authored entrance already is, or that will not fit its wall, is left out.
+ */
+function withDoors(b, f, list) {
+  if (!b.doors || !b.doors.length || f.doors === false) return list;
+  const taken = [];
+  for (const ft of list) {
+    if (ft.type !== 'entrance' && ft.type !== 'portico' && ft.type !== 'portal' && ft.type !== 'door' && ft.type !== 'colonnade' && !(ft.type === 'canopy' && (ft.y ?? 3.2) < 6)) continue;
+    const a = anchor(b, ft);
+    taken.push(a.x, a.z, Math.max(4.5, (ft.w ?? 4) * 0.5 + 2.5));
+  }
+  const out = list.slice();
+  const fam = doorFamily(f);
+  for (const d of b.doors) {
+    let hit = false;
+    for (let i = 0; i < taken.length; i += 3) if (Math.hypot(d.x - taken[i], d.z - taken[i + 1]) < taken[i + 2]) hit = true;
+    if (hit) continue;
+    const kind = d.kind === 1 ? 'main' : d.kind === 2 ? 'back' : 'side';
+    let [w, h] = DOOR_SIZE[fam][kind];
+    // keep the opening clear of the wall's ends: slide it along a wall that has room, else narrow it
+    const room = d.left + d.right;
+    if (room < 1.3) continue;
+    if (w > room - 0.5) w = room - 0.5;
+    const need = w / 2 + 0.3;
+    const slide = d.left < need ? need - d.left : d.right < need ? d.right - need : 0;
+    const left = d.left + slide, right = d.right - slide;
+    // room either side as the feature sees it: [toward -tangent, toward +tangent]
+    const fwd = d.ux * -d.nz + d.uz * d.nx > 0;
+    out.push({
+      type: 'door', kind, family: fam, w, h, auto: true,
+      at: [d.x + d.ux * slide, d.z + d.uz * slide],
+      face: Math.atan2(d.nx, -d.nz) / D2R, free: true,
+      room: fwd ? [left, right] : [right, left],
+    });
+  }
+  return out;
+}
+
+// Doors are on a thousand buildings, so they are drawn with only the faces that can be seen:
+// `sides` picks them from f(ront) k(back) l r t(op) b(ottom). A zero depth with 'f' is a flat panel.
+function shell(cb, a, s, u, y, sx, sy, sz, c, layer, sides = 'flrt', surf = KIND.SOLID, sa = 0) {
+  const P = (i, j, k) => [a.x + a.tx * (s + (i * sx) / 2) + a.nx * (u + (k * sz) / 2), y + (j > 0 ? sy : 0), a.z + a.tz * (s + (i * sx) / 2) + a.nz * (u + (k * sz) / 2)];
+  const quad = (p, q, r, t, ox, oy, oz) => {
+    const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2];
+    const vx = t[0] - p[0], vy = t[1] - p[1], vz = t[2] - p[2];
+    const out = (uy * vz - uz * vy) * ox + (uz * vx - ux * vz) * oy + (ux * vy - uy * vx) * oz;
+    if (out >= 0) cb.face(p, q, r, t, c, layer, surf, sa);
+    else cb.face(p, t, r, q, c, layer, surf, sa);
+  };
+  for (const side of sides) {
+    if (side === 'f') quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), a.nx, 0, a.nz);
+    else if (side === 'k') quad(P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1), -a.nx, 0, -a.nz);
+    else if (side === 'l') quad(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), -a.tx, 0, -a.tz);
+    else if (side === 'r') quad(P(1, -1, -1), P(1, -1, 1), P(1, 1, 1), P(1, 1, -1), a.tx, 0, a.tz);
+    else if (side === 't') quad(P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), 0, 1, 0);
+    else if (side === 'b') quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), 0, -1, 0);
+  }
+}
+
+/** A six-sided tub with a lid (a clipped shrub, a bin). */
+function tub(cb, x, y0, z, r, h, c, layer) {
+  const ring = [];
+  for (let i = 0; i < 6; i++) ring.push([x + Math.cos((i * Math.PI) / 3) * r, z + Math.sin((i * Math.PI) / 3) * r]);
+  for (let i = 0; i < 6; i++) {
+    const p = ring[i], q = ring[(i + 1) % 6];
+    cb.face([q[0], y0, q[1]], [p[0], y0, p[1]], [p[0], y0 + h, p[1]], [q[0], y0 + h, q[1]], c, layer);
+  }
+  const top = (i) => [ring[i][0], y0 + h, ring[i][1]];
+  cb.face(top(3), top(2), top(1), top(0), c, layer);
+  cb.face(top(0), top(5), top(4), top(3), c, layer);
+}
+
+function door(cb, b, f, ft, ctx) {
+  const a = anchor(b, ft);
+  const kind = ft.kind || 'main';
+  const fam = ft.family || doorFamily(f);
+  let [w, h] = doorSize(f, ft);
+  if (ctx.yEave - b.groundMin < 2.3) return;
+  h = Math.min(h, Math.max(1.95, ctx.yEave - b.groundMin - 0.3));
+  const y0 = doorSill(b, ft, a, ctx, h);
+  const plain = materialIndex('plain');
+  const rng = doorRng(a);
+  const main = kind === 'main';
+  const crown = doorCrown(f, ft, fam, kind, rng);
+  const solid = kind === 'back' || fam === 'house' || fam === 'service' || (fam === 'classic' && !main);
+  const at = (s, u) => [a.x + a.tx * s + a.nx * u, a.z + a.tz * s + a.nz * u];
+  const box = (s, u, y, sx, sy, sz, c, sides, layer = plain, surf = KIND.SOLID, sa = 0) => shell(cb, a, s, u, y, sx, sy, sz, c, layer, sides, surf, sa);
+  const flat = (s, u, y, sx, sy, c, surf = KIND.SOLID, sa = 0) => shell(cb, a, s, u, y, sx, sy, 0, c, surf === KIND.GLASS ? 0 : plain, 'f', surf, sa);
+  const frame = col(ft.frame || (fam === 'house' ? '#efece4' : fam === 'classic' ? f.trim : fam === 'service' ? '#5d6166' : f.frame || '#2b2f34'));
+
+  // ---- casing, then the leaves as panels on it
+  const cw = 0.12;
+  box(0, 0.07, y0, w + 2 * cw, h + cw, 0.14, frame, 'flrt');
+  if (solid) {
+    const paint = col(ft.color || (fam === 'house' ? DOOR_PAINT[(rng() * DOOR_PAINT.length) | 0] : fam === 'classic' ? '#3b2a20' : '#6b7075'));
+    flat(0, 0.16, y0, w, h, paint);
+    const leaves = w > 1.5 ? 2 : 1;
+    const lw = w / leaves;
+    const shade = paint.clone().multiplyScalar(0.8);
+    for (let i = 0; i < leaves; i++) {
+      const s = (i + 0.5) * lw - w / 2;
+      if (fam !== 'service') {
+        flat(s, 0.18, y0 + 0.22, lw - 0.3, h * 0.33, shade);
+        flat(s, 0.18, y0 + 0.36 + h * 0.33, lw - 0.3, h * 0.42, shade);
+      }
+      flat(s + (leaves === 2 ? (i ? -1 : 1) : 1) * (lw / 2 - 0.12), 0.2, y0 + 0.98, 0.06, 0.16, col('#c9b27a'));
+    }
+    if (leaves === 2) flat(0, 0.18, y0, 0.035, h, paint.clone().multiplyScalar(0.55));
+  } else {
+    flat(0, 0.16, y0 + 0.14, w, h - 0.14, col(ft.glass || '#2a3a45'), KIND.GLASS, 1);
+    const leaves = Math.max(1, Math.round(w / 0.95));
+    for (let i = 1; i < leaves; i++) flat((i / leaves - 0.5) * w, 0.18, y0, 0.07, h, frame);
+    if (h > 2.45) flat(0, 0.18, y0 + 2.12, w, 0.07, frame);
+    flat(0, 0.18, y0, w, 0.16, frame);
+    flat(0, 0.2, y0 + 0.98, w - 0.24, 0.05, col('#b9bcc0'));
+  }
+
+  // ---- what frames it: a stone surround, a canopy, a porch
+  let top = y0 + h + cw;
+  let lit = false;
+  if (crown === 'hood' || crown === 'lintel') {
+    const sc = col(ft.surround && ft.surround !== true ? ft.surround : f.trim);
+    const stone = materialIndex('stone');
+    if (crown === 'hood') {
+      const sw = 0.42;
+      for (const s of [-1, 1]) box(s * (w / 2 + cw + sw / 2), 0.15, y0, sw, h + cw, 0.3, sc, 'flr', stone);
+      box(0, 0.15, top, w + 2 * (cw + sw), 0.46, 0.3, sc, 'flr', stone);
+      box(0, 0.31, top + 0.46, w + 2 * (cw + sw) + 0.5, 0.2, 0.62, sc, 'flrtb', stone);
+      top += 0.66;
+    } else {
+      box(0, 0.1, top, w + 0.5, 0.3, 0.2, sc, 'flrtb', stone);
+      top += 0.3;
+    }
+  } else if (crown === 'porch') {
+    // a little porch roof on two posts
+    const pd = 1.3, pw = w + 1.5;
+    box(0, pd / 2, top + 0.12, pw, 0.14, pd, col('#e9e6de'), 'flrb');
+    box(0, pd / 2, top + 0.26, pw + 0.2, 0.06, pd + 0.15, col(f.roof?.color || '#55504c'), 'flrt');
+    for (const s of [-1, 1]) box(s * (pw / 2 - 0.12), pd - 0.12, y0, 0.11, top + 0.12 - y0, 0.11, col('#efece4'), 'fklr');
+    box(0, pd * 0.5, top + 0.11, 0.5, 0, 0.3, LAMP, 'b', plain, KIND.GLOW, 0.8);
+    lit = true;
+  } else if (crown === 'canopy') {
+    const glassy = fam === 'glass';
+    const d = main ? (glassy ? 2.6 : 2.2) : 1.15;
+    const cwid = w + (main ? 1.8 : 0.7);
+    const th = glassy ? 0.12 : main ? 0.24 : 0.16;
+    const cy = top + 0.22;
+    box(0, d / 2, cy, cwid, th, d, col(ft.canopyColor || (glassy ? '#2b2f34' : f.trim)), 'flrtb');
+    if (glassy) box(0, d / 2, cy + th + 0.02, cwid - 0.3, 0, d - 0.3, col('#6f8794'), 't', 0, KIND.GLASS, 0);
+    // downlight under it
+    box(0, d * 0.55, cy - 0.015, Math.min(cwid * 0.5, 2.4), 0, 0.22, LAMP, 'b', plain, KIND.GLOW, 0.9);
+    lit = true;
+    top = cy + th;
+  }
+  // lights: lanterns either side of a main door, one over any other
+  if (!lit) {
+    if (main && fam !== 'house') for (const s of [-1, 1]) box(s * (w / 2 + (fam === 'classic' ? 1.0 : 0.5)), 0.2, y0 + 1.95, 0.17, 0.32, 0.15, LAMP, 'flr', plain, KIND.GLOW, 0.9);
+    else box(0, 0.16, top + 0.12, 0.3, 0.11, 0.14, LAMP, 'flrb', plain, KIND.GLOW, 0.85);
+  }
+
+  // every door has a light over or beside it: where it falls on the ground after dark
+  if (ctx.lights) {
+    const [lx, lz] = at(0, main ? 1.6 : 1.1);
+    ctx.lights.push(lx, y0, lz, main ? 4.2 : 2.8);
+  }
+
+  // ---- the stoop: a landing at the threshold, and steps where the ground falls away from it
+  if (ft.stoop !== false) {
+    const concrete = materialIndex('concrete');
+    const sc = col(ft.stoopColor || '#b9b4a8');
+    const sd = main ? (fam === 'house' ? 1.4 : 2.0) : 1.15;
+    const sw = w + (main ? 1.4 : 0.7);
+    box(0, sd / 2, y0 - 0.8, sw, 0.8, sd, sc, 'flrt', concrete);
+    if (ctx.terrain) {
+      const [ex, ez] = at(0, sd + 0.3);
+      const drop = y0 - ctx.terrain.heightAt(ex, ez);
+      const n = Math.min(4, Math.round(drop / 0.17) - 1);
+      const tread = sc.clone().multiplyScalar(0.95);
+      for (let i = 0; i < n; i++) box(0, sd + 0.15 + i * 0.3, y0 - 0.8 - (i + 1) * 0.17, sw, 0.8, 0.3, tread, 'flrt', concrete);
+    }
+  }
+
+  // ---- the main entrance of a named building is dressed: planters either side, a bench and a bin
+  if (!main || fam === 'house' || fam === 'service' || ft.dress === false || !ctx.terrain || ctx.lowres) return;
+  if (ft.auto && !b.name && !b.partOf?.name) return;
+  const room = ft.room || [6, 6];
+  const yAt = (s, u) => {
+    const [x, z] = at(s, u);
+    return ctx.terrain.heightAt(x, z);
+  };
+  const sideRoom = (dir) => room[dir < 0 ? 0 : 1];
+  const inset = fam === 'classic' ? 1.55 : 1.2;
+  for (const dir of [-1, 1]) {
+    if (sideRoom(dir) < w / 2 + inset + 0.7) continue;
+    const s = dir * (w / 2 + inset), u = 0.7;
+    const y = yAt(s, u);
+    box(s, u, y - 0.3, 0.95, 0.8, 0.95, col('#8d8a84'), 'fklrt', materialIndex('concrete'));
+    const [px, pz] = at(s, u);
+    tub(cb, px, y + 0.48, pz, 0.47, 0.6, col(rng() < 0.5 ? '#3f6b3a' : '#4d7a45'), plain);
+    ctx.collision?.addCircle(px, pz, 0.55, y + 0.9, 'planter');
+  }
+  if (!ft.auto) return;
+  const benchDir = rng() < 0.5 ? -1 : 1;
+  if (sideRoom(benchDir) > w / 2 + inset + 3.6) {
+    const s = benchDir * (w / 2 + inset + 2.3), u = 0.5;
+    const y = yAt(s, u);
+    const wood = col('#8a6a46');
+    box(s, u, y + 0.42, 1.7, 0.07, 0.46, wood, 'flrtb');
+    box(s, u - 0.2, y + 0.5, 1.7, 0.42, 0.06, wood, 'fklrt');
+    for (const k of [-0.7, 0.7]) box(s + k, u, y - 0.2, 0.07, 0.62, 0.44, col('#2f3337'), 'flr');
+  }
+  if (sideRoom(-benchDir) > w / 2 + inset + 2.2) {
+    const [x, z] = at(-benchDir * (w / 2 + inset + 1.5), 0.5);
+    tub(cb, x, ctx.terrain.heightAt(x, z) - 0.4, z, 0.3, 1.32, col('#2d4a3a'), plain);
+  }
 }
 
 // ---- a row of columns carrying a beam (arcade, pergola, covered walk)

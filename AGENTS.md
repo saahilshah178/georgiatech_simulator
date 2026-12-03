@@ -56,8 +56,9 @@ There is no unit-test suite. Changes are checked by driving the real game headle
   `(sin h, cos h)`.
 - `tools/build_campus.py` bakes `data/raw/` (an Overpass export, terrain tiles, sampled roof
   colours) into `public/data/campus.json` + `terrain.bin`; `tools/build_surfaces.py` adds
-  `surfaces.json` (path surfaces, bike lanes, speed tables). `src/world/data.js` and
-  `src/world/surfaces.js` load them; the URLs carry a content hash (`__DATA_VERSION__` from
+  `surfaces.json` (path surfaces, bike lanes, speed tables) and `tools/build_doors.py` adds
+  `doors.json` (mapped entrances, bollards, planters, picnic tables). `src/world/data.js`,
+  `src/world/surfaces.js` and `src/world/doors.js` load them; the URLs carry a content hash (`__DATA_VERSION__` from
   `vite.config.js`) so a redeploy never leaves a player on stale map data, and `vercel.json`
   caches `/data` and `/assets` for a year. A new data file must be added to that hash.
 - A building record: `{ id, name, kind, ring, holes, x, z, radius, area, height, base, top, ... }`.

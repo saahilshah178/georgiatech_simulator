@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 // into the URL (see src/world/data.js) so players never see an old map after a deploy.
 const dataVersion = (() => {
   const h = createHash('sha1');
-  for (const f of ['public/data/campus.json', 'public/data/terrain.bin', 'public/data/surfaces.json']) h.update(readFileSync(new URL(f, import.meta.url)));
+  for (const f of ['public/data/campus.json', 'public/data/terrain.bin', 'public/data/surfaces.json', 'public/data/doors.json']) h.update(readFileSync(new URL(f, import.meta.url)));
   return h.digest('hex').slice(0, 12);
 })();
 

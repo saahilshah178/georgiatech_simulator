@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 // Pools of light under street lamps and in front of headlights after dark, without real lights.
-//  - Street / path lamps (world.landmarks.lampPools) are baked once into a low-resolution light map
+//  - Street / path lamps (world.landmarks.lampPools) and the lights over doors (world.doorLights)
+//    are baked once into a low-resolution light map
 //    over the whole map (one RG8 texture, ~1.6 m per texel; G holds the tree contact shade).
 //  - Headlights: the HEADS vehicles nearest the camera (plus the player's ride) are passed as a small
 //    uniform array and evaluated as soft cones.
@@ -85,6 +86,9 @@ function bakeGroundMap(world) {
   const acc = new Float32Array(w * d * 2);
   const pools = world.landmarks?.lampPools || [];
   for (let i = 0; i < pools.length; i += 4) splat(acc, w, d, pools[i], pools[i + 2], pools[i + 3] * 1.35, 0.75, 0, B);
+  // the lights over doors (world/buildings.js): smaller and dimmer than a lamp post's
+  const doors = world.doorLights || [];
+  for (let i = 0; i < doors.length; i += 4) splat(acc, w, d, doors[i], doors[i + 2], doors[i + 3], 0.45, 0, B);
   for (const t of world.vegetation?.trees || []) splat(acc, w, d, t.x, t.z, (t.type === 1 ? 2.4 : 3.6) * t.s, 0.8, 1, B);
   const data = new Uint8Array(w * d * 2);
   for (let i = 0; i < acc.length; i++) data[i] = Math.round(255 * (1 - Math.exp(-acc[i] * 1.4)));

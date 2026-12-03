@@ -439,7 +439,7 @@ function paintGround(ctx, data, terrain, plan, toPx, scale, W, H, cls) {
   }
 
   // ---- soft underlay below the street and path ribbons (what shows from far away)
-  for (const p of data.paths) {
+  for (const p of data.paths.concat(data.doorWalks || [])) {
     if (p.bridge || p.passage) continue;
     const surf = pathSurface(p);
     if (surf === 'crossing') continue;

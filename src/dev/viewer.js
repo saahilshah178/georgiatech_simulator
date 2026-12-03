@@ -8,6 +8,7 @@ import { Collision } from '../world/collision.js';
 import { Dynamics } from '../world/dynamics.js';
 import { createGroundMaterial } from '../world/ground.js';
 import { createBuildings } from '../world/buildings.js';
+import { assignDoors, loadDoorData } from '../world/doors.js';
 import { applyAuthoredMassing, authoredFor } from '../world/facade/authored.js';
 import { createLandmarks } from '../world/landmarks/index.js';
 import { Sky } from '../world/sky.js';
@@ -40,8 +41,10 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').tr
 
 async function boot() {
   const data = await loadCampusData(() => {});
+  await loadDoorData(data);
   const terrain = new Terrain(data.meta, data.heights);
   applyAuthoredMassing(data, terrain);
+  assignDoors(data);
   const collision = new Collision(terrain, data.bounds);
   for (const b of data.buildings) collision.addBuilding(b);
   const world = {

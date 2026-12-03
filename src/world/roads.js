@@ -978,7 +978,7 @@ export function createRoads(data, terrain, collision) {
 
   // ---- paths --------------------------------------------------------------
   const walkColor = new THREE.Color();
-  for (const p of data.paths) {
+  for (const p of data.paths.concat(data.doorWalks || [])) {
     if (p.passage) continue;
     const rs = resample(p.pts, 4);
     if (rs.pts.length < 4) continue;

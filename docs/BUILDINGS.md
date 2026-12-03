@@ -144,6 +144,7 @@ you do not need to author basements.
 | type | what | main fields |
 |---|---|---|
 | `entrance` | glazed doors in a frame | `w`, `h`, `surround` (true or a colour), `canopy` (true or canopy fields) |
+| `door` | a door at grade and what stands round it: a stoop (with steps where the ground falls away), a canopy, stone hood or porch chosen by the style, lights, and at a named building's main door planters, a bench and a bin | `kind` (`'main'`, `'side'`, `'back'`), `family` (`'glass'`, `'modern'`, `'classic'`, `'house'`, `'service'`; default from the style), `w`, `h`, `y`, `color`, `frame`, `canopy: false`, `stoop: false`, `dress: false` |
 | `canopy` | flat slab over a door | `w`, `d`, `y`, `th`, `posts`, `glass`, `color` |
 | `portico` | steps, columns, entablature | `w`, `d`, `h`, `columns`, `square`, `pediment` (true or its rise), `color` |
 | `colonnade` | row of columns carrying a beam | `w`, `d`, `h`, `spacing`, `square`, `roof` |
@@ -166,7 +167,23 @@ you do not need to author basements.
 | `box`, `cylinder`, `dome`, `spire` | plain solids on the roof (`on: 'ground'` for the floor line) | `at`, `w`/`d`/`h` or `r`/`h`, `y`, `yaw`, `color`, `mat` (`'glass'` for a glass box) |
 | `chimney` | chimney through a pitched roof | `at`, `w`, `d`, `h` |
 
-Named campus buildings also get their name in raised letters over the front door (the first ground-level `entrance`, else the first low `canopy`) without being asked. A spec with its own `sign` keeps just that; `nameplate: false` turns the automatic one off, and `nameplate: 'SHORTER NAME'` words it differently.
+Named campus buildings also get their name in raised letters over the front door (the first ground-level `entrance`, else the first low `canopy`, else a placed main door when the name is sixteen characters or fewer) without being asked. A spec with its own `sign` keeps just that; `nameplate: false` turns the automatic one off, and `nameplate: 'SHORTER NAME'` words it differently.
+
+### Doors
+
+Every building that can have a door gets one without being asked (`src/world/doors.js`). In order:
+the entrance nodes mapped on its outline (`public/data/doors.json`, baked from
+`data/raw/entrances_osm.json` by `tools/build_doors.py`), footpaths that stop dead at a wall, and
+for a building that still has none, one front door on the wall that faces the nearest walk or
+street. Each is drawn as a `door` feature sized and dressed for the building's style, at the height
+of the ground outside it.
+
+A placed door steps aside for an authored `entrance`, `portico`, `portal`, `colonnade`, low `canopy`
+or `door` within a few metres, and a building whose spec has one of those gets no rule-made front
+door at all, so a spec that draws its own way in keeps it. `doors: false` in a spec turns placed
+doors off for that footprint. Doors are drawn from single faces rather than boxes (`shell` in
+`features.js`): there are about 1,450 of them, and together they add a fifth to the building
+triangles.
 
 When a feature needs more than this, add a type to `TYPES` in `src/world/facade/features.js`
 (each is a short function that pushes boxes and quads into the chunk) and document it here.

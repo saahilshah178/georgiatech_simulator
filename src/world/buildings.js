@@ -198,10 +198,11 @@ function addRoofPlant(cb, b, yRoof, rng) {
 
 /**
  * Build all building meshes.
- * `terrain` lets walls follow the ground (storeys below the floor line on falling sites).
- * @returns {{group: THREE.Group, material: THREE.Material, uniforms: object}}
+ * `terrain` lets walls follow the ground (storeys below the floor line on falling sites) and puts
+ * doors at grade; `collision` gets the planters that stand at main entrances.
+ * @returns {{group: THREE.Group, material: THREE.Material, uniforms: object, doorLights: Float32Array}}
  */
-export function createBuildings(data, { lowres = false, anisotropy = 8, terrain = null } = {}) {
+export function createBuildings(data, { lowres = false, anisotropy = 8, terrain = null, collision = null } = {}) {
   const atlas = createMaterialAtlas({ size: lowres ? 256 : 512, anisotropy });
   const table = new FacadeTable();
   const uniforms = {
@@ -222,6 +223,8 @@ export function createBuildings(data, { lowres = false, anisotropy = 8, terrain 
     return cb;
   };
   const plain = materialIndex('plain');
+  // x, y, z, radius of the pool each door light throws on the ground (world/nightlights.js)
+  const lights = [];
 
   for (const b of data.buildings) {
     if (b.hidden) continue;
@@ -285,7 +288,7 @@ export function createBuildings(data, { lowres = false, anisotropy = 8, terrain 
     if (proj > 0.05 && !tiny) {
       addCornice(cb, b.ring, false, yEave, Math.min(f.cornice, 1.2) * 0.55, proj, trimColor, materialIndex(f.trimMat));
     }
-    buildFeatures(cb, b, f, { yFloor, yEave, H, prof, table, rng });
+    buildFeatures(cb, b, f, { yFloor, yEave, H, prof, table, rng, terrain: floating ? null : terrain, collision, lowres, lights });
   }
 
   uniforms.uFacadeTex.value = table.texture();
@@ -295,5 +298,5 @@ export function createBuildings(data, { lowres = false, anisotropy = 8, terrain 
     const mesh = cb.build(material);
     if (mesh) group.add(mesh);
   }
-  return { group, material, uniforms, facades: table.rows.length };
+  return { group, material, uniforms, facades: table.rows.length, doorLights: new Float32Array(lights) };
 }

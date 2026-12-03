@@ -9,6 +9,7 @@ import { Dynamics } from './world/dynamics.js';
 import { createGroundMaterial } from './world/ground.js';
 import { loadSurfaceData } from './world/surfaces.js'; // ground surfaces: OSM surface / bike-lane tags
 import { createBuildings } from './world/buildings.js';
+import { assignDoors, loadDoorData } from './world/doors.js';
 import { applyAuthoredMassing } from './world/facade/authored.js';
 import { createRoads } from './world/roads.js';
 import { createVegetation } from './world/vegetation.js';
@@ -45,11 +46,13 @@ async function boot() {
 
   const data = await loadCampusData((p, msg) => hud.setLoading(p, msg));
   await loadSurfaceData(data); // ground surfaces: tags from public/data/surfaces.json onto data.roads / data.paths
+  await loadDoorData(data); // mapped entrances and the furniture round them, from public/data/doors.json
   hud.setLoading(0.35, 'Grading The Hill');
   await nextFrame();
 
   const terrain = new Terrain(data.meta, data.heights);
   applyAuthoredMassing(data, terrain);
+  assignDoors(data);
   const collision = new Collision(terrain, data.bounds);
   const dynamics = new Dynamics();
   for (const b of data.buildings) collision.addBuilding(b);
@@ -92,9 +95,10 @@ async function boot() {
   hud.setLoading(0.5, 'Laying brick');
   await nextFrame();
 
-  const buildings = createBuildings(data, { lowres: isMobile || params.has('lowres'), anisotropy: renderer.capabilities.getMaxAnisotropy(), terrain });
+  const buildings = createBuildings(data, { lowres: isMobile || params.has('lowres'), anisotropy: renderer.capabilities.getMaxAnisotropy(), terrain, collision });
   scene.add(buildings.group);
   world.buildingUniforms = buildings.uniforms;
+  world.doorLights = buildings.doorLights;
   hud.setLoading(0.62, 'Paving Ferst Drive');
   await nextFrame();
 
