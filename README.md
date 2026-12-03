@@ -22,6 +22,13 @@ Square, or fly a drone over all of it.
   twenty archetypes, so a street of houses is not a street of boxes. Campus buildings wear their
   names in raised letters over the front door, a name sign stands outside each one, and the HUD
   tells you which building you are next to. See [docs/BUILDINGS.md](docs/BUILDINGS.md).
+- **Doors everywhere.** About 1,450 of them: where OpenStreetMap maps an entrance, where a footpath
+  ends at a wall, and otherwise on the wall that faces the nearest walk. Each suits its building
+  (glass doors under a canopy, a stone surround, a painted door under a porch roof), sits on a
+  stoop with steps where the ground falls away, has a light over it that pools on the ground at
+  night, and a paved walk out to the path. Main entrances of named buildings get planters, a bench
+  and a bin, and on campus a pair of lamp posts with navy and gold banners; mapped bollards and
+  picnic tables stand where they really are.
 - **Ground you can read.** Streets have lane lines, bike lanes, stop bars, zebra crossings, curbs
   and gutters; walks are poured concrete, Georgia Tech red brick, gravel or dirt according to the
   map; lawns are mown in stripes with mulch beds under the trees; the oaks, pines, magnolias and
@@ -54,10 +61,15 @@ Square, or fly a drone over all of it.
   hitting you just knocks you about. Swing or fly away and they open up with tasers, bean-bag
   rounds and nets, each with a visible aim line that you dodge by changing direction when it
   locks. Lose them by breaking line of sight and staying hidden. The fine grows with how long you
-  held out (a multiplier on the charges), and the arrest report keeps your personal best.
+  held out (a multiplier on the charges), and the arrest report keeps your personal best. Run
+  Buzz over with a car and it is five stars on the spot. From three stars GTPD jams drone
+  take-off and fast travel is off until you lose some. The blue-light emergency phones work:
+  press one and a cruiser comes to check on you (press them for fun and that is a charge; press
+  one while wanted and you have told them where you are).
 - **Things to do.** Seven timed missions (Late for Class, the Waffle House Run…), 70 hidden
   golden T's, 30-odd achievements, stealing the T off Tech Tower, a photo mode that freezes the
-  moment, a day/night cycle with lit streets, an avatar editor, and all-procedural sound.
+  moment, a day/night cycle with lit streets (or stop the clock at any hour in Settings), an
+  avatar editor, and all-procedural sound.
 
 ## Controls
 
@@ -71,7 +83,7 @@ Square, or fly a drone over all of it.
 | `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) |
 | `1`–`6` | Walk · Scooter · Bike · Ramblin' Wreck · Swing · Drone |
 | `Tab` | Next ride |
-| `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) |
+| `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) · press a blue-light phone |
 | `R` | Take the wheel of the bus you are riding |
 | `H` | Horn or bell on a ride · quick help on foot |
 | `Q` / right click | Web-zip to whatever you are looking at (Swing) |
@@ -114,13 +126,15 @@ node tools/portrait.cjs --out /tmp/p "Van Leer Building"
 
 ### Map data
 
-`public/data/campus.json`, `terrain.bin` and `surfaces.json` are generated from the raw extracts in
-`data/raw/` (an Overpass API export and AWS/Mapzen terrain tiles):
+`public/data/campus.json`, `terrain.bin`, `surfaces.json` and `doors.json` are generated from the
+raw extracts in `data/raw/` (an Overpass API export, entrance nodes from the OpenStreetMap API and
+AWS/Mapzen terrain tiles):
 
 ```bash
 python3 tools/sample_aerial.py --cache /tmp/aerial   # optional: re-sample roof colours from USGS imagery
 python3 tools/build_campus.py                        # needs numpy + Pillow
 python3 tools/build_surfaces.py                      # path surfaces, bike lanes and speed tables -> surfaces.json
+python3 tools/build_doors.py                         # mapped entrances and the furniture round them -> doors.json
 python3 tools/build_stinger.py                       # optional: refresh the bus routes from gatech.transloc.com
 ```
 

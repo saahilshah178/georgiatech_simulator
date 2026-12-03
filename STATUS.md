@@ -7,6 +7,43 @@ Live: https://georgiatech-simulator.vercel.app
 
 ## What the last round changed
 
+**Doors and what stands round them**
+
+- Every building that can have a door has one: about 1,450. They come from the entrance nodes
+  mapped on OpenStreetMap (`public/data/doors.json`), from footpaths that stop at a wall, and for
+  the rest from a rule that puts a front door on the wall facing the nearest walk or street. Before
+  this only the 45 or so buildings with an authored entrance had a way in.
+- A door suits its building: glass doors under a canopy, a stone surround with a hood, a painted
+  door under a porch roof, a steel service door. Each stands on a stoop at the height of the ground
+  outside, with steps where the ground falls away, and has a light over it or lanterns beside it.
+- About 770 doors get a paved walk out to the path or street they face. After dark the door lights
+  throw pools on the ground like the lamp posts do.
+- Main entrances of named buildings get planters, a bench and a bin, and on campus a pair of lamp
+  posts with navy and gold banners (none of this on phones). Short building names go up in letters
+  over a placed main door.
+- The bollards, planters and picnic tables that are on the map stand where they really are.
+
+**GTPD**
+
+- Running Buzz over with a car knocks him flying and is five stars at once, with its own line on
+  the charge sheet. On a scooter or bike it only counts as knocking someone over.
+- From three stars the drone cannot take off (the slot greys out and `Tab` skips it) and fast
+  travel on the map is off. Swinging off the companion drone still works.
+- The blue-light emergency phones work. Press one with `E`: the lamp strobes, a cruiser drives to
+  the nearest kerb, an officer walks over, has a word and leaves. The third call in five minutes is
+  a charge and one star. Pressing one while wanted tells dispatch where you are. The fifteen phones
+  on the map stand where they really are; the rest are spaced along the walks as before.
+- A one-star ticket for a player on foot now completes (the officer used to stop short).
+
+**Clock**
+
+- Switching the day/night cycle off holds the clock, in daylight: if it is dark when you switch it
+  off the clock goes to mid-afternoon. The time-of-day slider and `T` still set the held hour, and
+  it survives an arrest and a reload.
+- The controls panel says what `F` does ("Switch view: first / third person") in every mode.
+
+## What the round before changed
+
 **Buildings**
 
 - The building renderer was rebuilt: procedural materials (brick, limestone, concrete, metal panel,
@@ -91,15 +128,26 @@ Headless play-tests against a production build served with the production header
   and on the scooter without a crash.
 - Sharing: hostile markup fed to the toast sanitiser comes out as plain text, with and without the
   Content-Security-Policy; links with `?x=a`, `?x=Infinity` and `?h=NaN` start at Tech Green; the
-  bundle holds only `index.html`, one script, one stylesheet and the three data files, with no
+  bundle holds only `index.html`, one script, one stylesheet and the data files, with no
   source maps; every source file passes a static check for undefined names.
 - Buildings: contact sheets of each authored building from the dev viewer, and street-level
   screenshots in the game at Tech Green, the Library, Tech Tower, Klaus, Tech Square, Peterson,
   West Village, the Fox and Bank of America Plaza.
 - Draw calls stay between 80 and 350 a frame; triangles between 0.4 and 1.3 million.
+- This round: the doors on contact sheets from the dev viewer by style, and in the game by day and
+  night; the door system adds 113,000 triangles to the 520,000 of the buildings and no draw calls.
+  Buzz hit at 14 m/s in the Wreck gives five stars and the charge; at five stars the drone and
+  fast travel refuse, at two they work. The cycle switch was clicked with the mouse at 10:35 PM
+  (clock to 3:30 PM, held), then `T`, an arrest and a reload. A blue-light call was followed from
+  the button to the cruiser leaving at four phones between 11 and 122 m from a road.
 
 ## Known gaps
 
+- Doors do not open and there are no interiors. A rule-made front door faces the nearest walk,
+  which is not always the side the real entrance is on; an authored `entrance` or `door` in the
+  building's spec overrides it. The steps at a door are drawn, not collided with.
+- A blue-light phone far from any road (the middle of Tech Green) means a long walk for the
+  officer: up to a minute before anyone reaches you.
 - Roughly a hundred building specs were authored from the satellite view and general knowledge
   only, because street-level reference was not available for them; their `note:` says so. The
   least certain: Boggs, the Ferst Center, Bunger-Henry and Pettit (walls), several fraternity

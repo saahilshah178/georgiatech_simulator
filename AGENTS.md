@@ -5,7 +5,7 @@ Notes for anyone (person or coding agent) changing this repo. `README.md` says w
 
 ## Ground rules
 
-- **It is a static site.** The shipped game is HTML, JS, CSS and three data files. It calls no API,
+- **It is a static site.** The shipped game is HTML, JS, CSS and four data files. It calls no API,
   has no backend and holds no secrets, and it has to stay that way: nothing with a key, a token or a
   private endpoint may be reachable from `src/`, `public/` or `index.html`. The only third-party
   origin is Google Fonts. `vercel.json` sends a Content-Security-Policy that enforces this
@@ -43,7 +43,9 @@ There is no unit-test suite. Changes are checked by driving the real game headle
   Read its header. It is slow (seconds per frame) and the whole game in a software-rendered browser
   takes 6-7 GB, so at most two run at once (a slot lock in the temp dir shared with the portrait
   tool; `GT_PLAYTEST_SLOTS` changes the count). Three at once on a 16 GB machine gets processes
-  killed. Against a production build the test hook needs `--query debug`.
+  killed. Against a production build the test hook needs `--query debug`. The dev server reloads
+  the page when a source file changes, which ends a running script: to keep editing while a test
+  runs, test a build served by `npx vite preview` instead.
 - `tools/portrait.cjs` renders contact sheets of one building or one spot with the dev viewer
   (`viewer.html`, `src/dev/viewer.js`): much lighter than the game, and the right tool for building
   work.
