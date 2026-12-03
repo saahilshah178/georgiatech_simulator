@@ -68,8 +68,9 @@ Live: https://georgiatech-simulator.vercel.app
   sanitiser that keeps a handful of inline tags and one hex colour; saved progress is normalised
   when read; a spawn point in the link is used only if it is a finite spot on the map.
 - The debug hook `window.__gt` exists only in dev builds or with `?debug`.
-- Reference imagery used while modelling is not in the repo or the bundle, and the authoring notes
-  on the specs are stripped from the production build.
+- Reference imagery used while modelling is not in the repo or the bundle. The authoring notes on
+  the specs are stripped from the production build, apart from about twenty in `west.js` that are
+  passed through helper functions; those only describe what a building looks like.
 - An independent review of the tree, the history and the bundle found no key, token or private
   endpoint and no way for a link or saved state to run script. What it did find (a crafted link
   that stopped the game from starting, map names that reached toasts unescaped) is fixed.
