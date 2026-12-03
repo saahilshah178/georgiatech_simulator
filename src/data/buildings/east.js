@@ -115,7 +115,12 @@ export default {
     accent: '#d2cdc1', frame: '#b9bdbf', glass: '#2b3a43', reflect: 0.5,
     bay: 1.6, floorH: 4.0, winW: 9, winH: 2.3, sill: 1.05, mullX: 1, mullY: 2, pierEvery: 0, band: 0, cornice: 0.5, lintel: 0, sillH: 0,
     parapet: 0.3, roof: { type: 'flat', mat: 'membrane', color: '#dad9d4' },
-    note: 'ref: sv_01 from the N (ribbon windows between concrete floor bands, glass entrance), sv_04 from the W (piloti, set-back glazing), sat (white roofs). sv_03 shows a low red-brick studio wing with a clerestory band on the S that the map merges into this footprint at full height: not split out. Piloti not modelled.',
+    sides: {
+      E: { mat: 'brick', wall: '#9a5642', accent: '#9a5642', trim: '#d6d1c6', bay: 3.2, winW: 1.6, winH: 1.5, sill: 1.0, mullX: 2, mullY: 1, frame: '#3c4044' },
+      W: { mat: 'brick', wall: '#9a5642', accent: '#9a5642', trim: '#d6d1c6', bay: 3.2, winW: 9, winH: 1.3, sill: 1.6, mullX: 3, mullY: 1, frame: '#3c4044' },
+      S: { mat: 'brick', wall: '#9a5642', accent: '#9a5642', trim: '#d6d1c6', bay: 3.2, winW: 9, winH: 1.3, sill: 1.6, mullX: 3, mullY: 1, frame: '#3c4044' },
+    },
+    note: 'ref: g3d_n/e/s/w/top (N bar: four storeys of ribbon glazing between concrete bands; the stem and S block are red brick with smaller windows / window bands; white roofs), sv_01 from the N (ribbon windows between concrete floor bands, glass entrance), sv_04 from the W (piloti, set-back glazing), sat (white roofs). sv_03 shows a low red-brick studio wing with a clerestory band on the S that the map merges into this footprint at full height: not split out. Piloti not modelled.',
   },
 
   'Thomas Hinman Highbay Research Building': {

@@ -362,6 +362,52 @@ export default {
     note: 'housing photo: central gable with oculus over a white cast-stone bay window stack',
   },
   'Campus Recreation Center': CRC,
+  'Georgia Tech Police': {
+    style: 'midcentury', height: 10, mat: 'brick', wall: '#b0683f', trim: '#c9c3b6', trimMat: 'concrete', frame: '#8e959b',
+    glass: '#3d4c55', reflect: 0.45, bay: 4, floorH: 4.6, groundH: 4.8, winW: 3.2, winH: 1.8, sill: 1.0, mullX: 4,
+    parapet: 0.5, cornice: 0.25,
+    roof: { type: 'flat', mat: 'membrane', color: '#e7e5df' },
+    features: [
+      // W end: three-storey glass box under an up-swept white roof blade; glass wraps onto the S front
+      { type: 'patch', side: 'W', t: 0.5, w: 17, style: 'curtain', winW: 3, winH: 4.4, sill: 0, mullX: 2, mullY: 2, frame: '#b4bbc0', glass: '#3e4f58' },
+      { type: 'patch', at: [-655, -600], w: 14, style: 'curtain', winW: 3, winH: 4.4, sill: 0, mullX: 2, mullY: 2, frame: '#b4bbc0', glass: '#3e4f58' },
+      { type: 'ledge', side: 'W', y: 10.2, top: 10.3, d: 2.2, th: 0.35, color: '#eeeeea' },
+      { type: 'entrance', at: [-645, -600], w: 3, h: 3, canopy: true },
+      { type: 'panel', side: 'E', t: 0.35, w: 3.5, y: 0, h: 3.6, color: '#c2bcb0' },
+      { type: 'panel', side: 'E', t: 0.6, w: 3.5, y: 0, h: 3.6, color: '#c2bcb0' },
+    ],
+    note: 'street views N/E/S/W 2025 + satellite: long tan-orange brick station with strip windows, a three-storey glass '
+      + 'W end under an up-swept white roof edge, garage doors on the E; map height 8 raised to 10',
+  },
+  'CREATE-X': {
+    style: 'midcentury', height: 8, mat: 'brick', wall: '#9b4f37', trim: '#c4bcab', frame: '#2c3034', glass: '#2a343b',
+    bay: 3.4, floorH: 4, winW: 2.4, winH: 1.8, sill: 0.9, mullX: 2, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#ecebe6' },
+    features: [...[-950, -945, -940, -935].map((x) => ({ type: 'box', at: [x, -376], w: 3, d: 14, h: 1.2, color: '#9aa3a8', mat: 'glass' }))],
+    note: 'satellite only (no street view returned): low brick building with a white roof and a row of skylights; storeys '
+      + 'and wall colour assumed; map height 14.2 cut to 8',
+  },
+  'Georgia Tech Human Resources Building': {
+    style: 'midcentury', height: 8, mat: 'brick', wall: '#a35a3e', trim: '#d8d2c4', frame: '#33373b', glass: '#2c3840',
+    bay: 3.4, floorH: 4, winW: 2.2, winH: 1.8, sill: 0.9, mullX: 2, band: 0.3, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#eeede8' },
+    note: 'satellite only (no street view returned): two-storey office with rounded corners and a white roof; brick assumed',
+  },
+  'Commander Building': {
+    style: 'midcentury', height: 11, mat: 'brick', wall: '#a35a3e', trim: '#cfc8b8', frame: '#33373b', glass: '#2c3840',
+    bay: 3.2, floorH: 3.6, winW: 1.3, winH: 1.6, sill: 0.9, mullX: 1, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#e8e7e2' },
+    note: 'satellite only: square three-storey block with a white roof between the West Campus dorms; brick assumed '
+      + '(the brick wall with a roll-up door in the West Village street view may be this building)',
+  },
+  'Southern Regional Education Board': {
+    style: 'midcentury', height: 11, mat: 'brick', wall: '#9a4d38', trim: '#d6d0c3', frame: '#3b4045', glass: '#2d3b44',
+    reflect: 0.4, bay: 3.4, floorH: 3.7, winW: 2.8, winH: 1.7, sill: 0.9, mullX: 2, band: 0.35, parapet: 0.7,
+    roof: { type: 'flat', mat: 'membrane', color: '#eceae4' },
+    features: [{ type: 'entrance', side: 'S', t: 0.5, w: 4, h: 3.2, canopy: true }],
+    note: 'satellite only (street views came back blank): three-storey office block with a white roof and S parking; '
+      + 'red brick with strip windows assumed',
+  },
   'Colonel Frank F. Groseclose Building': iseBrick(12, 'street views W/SW/NW 2025 + satellite: three-storey orange-red '
     + 'brick ISyE block with long dark ribbon windows, glazed recessed corner entrance with a white column, grey gravel roof',
     { features: [{ type: 'patch', at: [-509, -12], w: 7, y: 0, h: 8, winW: 3, winH: 3.4, sill: 0.3, mullX: 2, mullY: 2, wall: '#e9e8e4', mat: 'panel' },

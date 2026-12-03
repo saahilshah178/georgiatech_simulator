@@ -566,6 +566,45 @@ export default {
     note: 'ref: sat.jpg: long narrow building under a low-pitched tan metal roof with a covered walk on the W, shade sails over the play yard. Walls barely visible in sv: assumed light siding.',
   },
   'Grace Midtown Church Pavilion': { style: 'canopy', roof: { type: 'gable', mat: 'seam', color: '#d8d2c2', pitch: 15 }, note: 'ref: sat.jpg: open shelter by the play yard with fabric shade sails.' },
+  // ============================================================ West Midtown / English Ave fringe
+  'Antioch Baptist Church North': {
+    style: 'church', mat: 'brick', wall: '#9b6a52', trim: '#e2ddd2', base: '#8a7b6c', baseMat: 'brick', frame: '#e8e6e0', glass: '#3b3440',
+    bay: 4.5, floorH: 7, winW: 1.3, winH: 3.6, sill: 1.5, arch: 0.3, mullX: 2, mullY: 5, height: 7,
+    roof: { type: 'hip', mat: 'seam', color: '#5e4c40', pitch: 30, overhang: 0.5 },
+    features: [{ type: 'spire', at: [-815, 866], y: 4, h: 12, w: 3, color: '#e9e6df', mat: 'plain' }],
+    note: 'ref: sat.jpg only (no street coverage): large cross-plan sanctuary under brown standing-seam hipped/gabled roofs with a glazed ridge skylight, flat-roofed white annexes on the E. Walls and steeple assumed (brown-red brick, white steeple at the crossing).',
+  },
+  'Public Storage': {
+    style: 'warehouse', mat: 'stucco', wall: '#d9cdb5', trim: '#e57b2a', trimMat: 'plain', base: '#b9ad97', baseMat: 'block', baseH: 1.2,
+    bay: 5, winW: 1.6, winH: 1.2, sill: 2.2, floorH: 3.8, cornice: 0.7, parapet: 0.9,
+    roof: { type: 'flat', mat: 'membrane', color: '#3a3d40' },
+    note: 'ref: sat.jpg only: stepped-corner block with a dark membrane roof by the railway. Walls assumed from the chain standard (beige stucco, orange cornice band).',
+  },
+  'Live 8 West Apartments': {
+    ...APT_MOD, wall: '#e3ddd0', accent: '#7f8a8f', base: '#7d6a5c',
+    walls: [{ at: [-1028, -330], wall: '#a85d43', mat: 'brick' }],
+    note: 'ref: sat.jpg only: 4-storey courtyard block with a pool court, white membrane roof, row of tan facade bays. Walls assumed from the usual idiom of these 2010s blocks (cream panels, brick base and accents).',
+  },
+  'Williams Street Productions, LLC.': {
+    style: 'warehouse', mat: 'brick', wall: '#8e5b45', trim: '#7c5040', base: '#6f6760', bay: 6, winW: 2.4, winH: 1.6, sill: 2.4, floorH: 4,
+    roof: { type: 'flat', mat: 'membrane', color: '#dedcd6' },
+    note: 'ref: sat.jpg: big white-roofed industrial block between Williams St and the Connector (Adult Swim studios). Walls not seen (sv points elsewhere): old brick assumed.',
+  },
+  'The Grace Residences': {
+    ...APT_MOD, wall: '#d4d1c9', accent: '#4a4f55', base: '#8a4a36',
+    note: 'ref: sat.jpg: new 4-5 storey U-shaped block with white roofs, nearly complete when imaged. Facades assumed (light panels, brick base).',
+  },
+  'Lily of the Valley Baptist Church': {
+    style: 'church', mat: 'brick', wall: '#a7413c', trim: '#efece4', base: '#8b3b35', baseMat: 'brick', baseH: 0.8, frame: '#efece4', height: 5.5, floorH: 5,
+    winW: 1.0, winH: 2.4, sill: 1.2, arch: 0.4, mullX: 1, mullY: 3, bay: 3.6,
+    roof: { type: 'gable', mat: 'shingle', color: '#5a5450', pitch: 38, overhang: 0.35 },
+    features: [{ type: 'canopy', side: 'N', w: 3.5, d: 1.8, y: 2.8, posts: true, color: '#efece4' }, { type: 'steps', side: 'N', w: 3, n: 6 }],
+    note: 'ref: sv_01_n: small derelict church, brick painted red, gable front with an arched fanlight and white cross, little gabled door canopy on white posts, steps up from the street.',
+  },
+  'Peachtree Walk Resident and Guest Parking': {
+    style: 'deck', wall: '#c2bdb2', accent: '#b7b1a5', bay: 8, floorH: 3.0,
+    note: 'sv_01/02 unusable (blanked). Plain concrete deck assumed.',
+  },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */
