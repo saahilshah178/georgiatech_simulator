@@ -144,7 +144,7 @@ you do not need to author basements.
 | type | what | main fields |
 |---|---|---|
 | `entrance` | glazed doors in a frame | `w`, `h`, `surround` (true or a colour), `canopy` (true or canopy fields) |
-| `door` | a door at grade and what stands round it: a stoop (with steps where the ground falls away), a canopy, stone hood or porch chosen by the style, lights, and at a named building's main door planters, a bench and a bin | `kind` (`'main'`, `'side'`, `'back'`), `family` (`'glass'`, `'modern'`, `'classic'`, `'house'`, `'service'`; default from the style), `w`, `h`, `y`, `color`, `frame`, `canopy: false`, `stoop: false`, `dress: false` |
+| `door` | a door at grade and what stands round it: a stoop (with steps where the ground falls away), a canopy, stone hood or porch chosen by the style, lights, and at a named building's main door planters, a bench and a bin, with a pair of banner lamp posts on campus | `kind` (`'main'`, `'side'`, `'back'`), `family` (`'glass'`, `'modern'`, `'classic'`, `'house'`, `'service'`; default from the style), `w`, `h`, `y`, `color`, `frame`, `canopy: false`, `stoop: false`, `dress: false` |
 | `canopy` | flat slab over a door | `w`, `d`, `y`, `th`, `posts`, `glass`, `color` |
 | `portico` | steps, columns, entablature | `w`, `d`, `h`, `columns`, `square`, `pediment` (true or its rise), `color` |
 | `colonnade` | row of columns carrying a beam | `w`, `d`, `h`, `spacing`, `square`, `roof` |

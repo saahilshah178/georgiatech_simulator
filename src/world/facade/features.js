@@ -106,6 +106,9 @@ export function buildFeatures(cb, b, f, ctx) {
   nameplate(cb, b, f, list, ctx);
 }
 
+// Georgia Tech's own ground: names over doors and banner posts belong here, not in Midtown.
+const CAMPUS = { minX: -1080, maxX: 780, minZ: -700, maxZ: 580 };
+
 // Which footprint carries each building name over its door: the first one meshed keeps it.
 const NAMED = new Map();
 
@@ -114,7 +117,7 @@ const NAMED = new Map();
 function nameplate(cb, b, f, list, ctx) {
   const name = b.name || b.partOf?.name;
   if (!name || f.nameplate === false) return;
-  if (b.x < -1080 || b.x > 780 || b.z < -700 || b.z > 580) return;
+  if (b.x < CAMPUS.minX || b.x > CAMPUS.maxX || b.z < CAMPUS.minZ || b.z > CAMPUS.maxZ) return;
   if (list.some((ft) => ft.type === 'sign')) return NAMED.set(name, NAMED.get(name) ?? b.id);
   const door = list.find((ft) => ft.type === 'entrance' && !ft.y) || list.find((ft) => ft.type === 'canopy' && (ft.y ?? 3.2) < 6)
     || list.find((ft) => ft.type === 'door' && ft.kind === 'main' && ft.letters !== false);
@@ -507,6 +510,23 @@ function door(cb, b, f, ft, ctx) {
     const [px, pz] = at(s, u);
     tub(cb, px, y + 0.48, pz, 0.47, 0.6, col(rng() < 0.5 ? '#3f6b3a' : '#4d7a45'), plain);
     ctx.collision?.addCircle(px, pz, 0.55, y + 0.9, 'planter');
+  }
+  // on campus a pair of lamp posts with Tech banners marks the front door from across a quad
+  if (b.x > CAMPUS.minX && b.x < CAMPUS.maxX && b.z > CAMPUS.minZ && b.z < CAMPUS.maxZ) {
+    const post = col('#25282b');
+    for (const dir of [-1, 1]) {
+      const s = dir * (w / 2 + 1.6), u = 3;
+      const [px, pz] = at(s, u);
+      if (ctx.collision?.buildingAt(px, pz)) continue;
+      const y = ctx.terrain.heightAt(px, pz);
+      box(s, u, y, 0.1, 3.5, 0.1, post, 'fklr');
+      box(s, u, y + 3.5, 0.34, 0.42, 0.34, LAMP, 'fklr', plain, KIND.GLOW, 0.9);
+      box(s, u, y + 3.92, 0.44, 0.07, 0.44, post, 'fklrtb');
+      box(s + dir * 0.36, u, y + 1.95, 0.52, 1.25, 0.03, col('#003057'), 'fk');
+      box(s + dir * 0.36, u, y + 2.05, 0.52, 0.16, 0.05, col('#b3a369'), 'fk');
+      ctx.collision?.addCircle(px, pz, 0.12, y + 3.6, 'pole');
+      ctx.lights?.push(px, y, pz, 4.6);
+    }
   }
   if (!ft.auto) return;
   const benchDir = rng() < 0.5 ? -1 : 1;
