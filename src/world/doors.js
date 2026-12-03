@@ -282,7 +282,8 @@ export function assignDoors(data) {
     count += b.doors.length;
     const house = style(b) === 'house';
     for (const d of b.doors) {
-      if (d.kind === DOOR.BACK) continue;
+      // no walk to a back door, or to a spot too tight for the door to be drawn
+      if (d.kind === DOOR.BACK || d.left + d.right < 1.3) continue;
       const t = front(d.x, d.z, d.nx, d.nz);
       if (!t) continue;
       // straight out past the stoop, then across to the near edge of the way
