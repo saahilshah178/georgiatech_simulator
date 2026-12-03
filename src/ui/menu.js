@@ -278,6 +278,9 @@ export class Menu {
         ${stat('clock', hms(L.playtime), 'play time')}
         ${stat('swap', L.crashes, 'wipeouts')}
         ${stat('police', L.redLights, 'red lights run')}
+        ${stat('police', L.escapes, 'GTPD escapes')}
+        ${stat('trophy', `$${Math.round(L.bestFine).toLocaleString('en-US')}`, 'biggest fine')}
+        ${stat('clock', `${Math.floor(L.longestEvade / 60)}:${String(Math.floor(L.longestEvade % 60)).padStart(2, '0')}`, 'longest chase')}
         ${stat('token', `${this.game.collectibles?.count ?? 0}/${this.game.collectibles?.total ?? 0}`, "golden T's")}
         ${stat('star', `${pois?.discoveredCount ?? 0}/${pois?.total ?? '–'}`, 'landmarks')}
         ${stat('trophy', `${ach.filter((a) => a.unlocked).length}/${ach.length}`, 'achievements')}

@@ -92,8 +92,7 @@ export function createTraffic(world) {
       }
       const T = TYPES[type];
       const isPolice = type === T_POLICE;
-      // a hijacked bus is a carjack like any other car taken from the road
-      police.onCarjack(c.kind === 'bus' ? 'traffic' : c.kind, isPolice);
+      police.onCarjack(c.kind, isPolice);
       return { type, name: T.name, colour, mesh: buildVehicleMesh(type, colour), hw: T.hw, hz: T.hz, h: T.h, police: isPolice, bus: type === T_BUS };
     },
 

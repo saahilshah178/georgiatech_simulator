@@ -41,19 +41,29 @@ export const ACHIEVEMENTS = [
   { id: 'gold_all', icon: '🥇', title: 'Gold Standard', text: 'Gold medal on every mission' },
 ];
 
+const MEDALS = new Set(['gold', 'silver', 'bronze']);
+const record = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+// What was saved is only data: numbers stay numbers, medals come from the known three, and nothing
+// from storage is ever used as text on the page.
+function clean(saved) {
+  const d = record(saved);
+  // ach: id -> { t }, best: mission id -> seconds, medals: mission id -> 'gold' | 'silver' | 'bronze'
+  const data = { ach: {}, best: {}, medals: {}, tokens: [], life: { ...LIFE }, seenModes: {}, onboard: 0 };
+  for (const [id, a] of Object.entries(record(d.ach))) if (a) data.ach[id] = { t: Number.isFinite(a.t) ? a.t : 0 };
+  for (const [id, t] of Object.entries(record(d.best))) if (Number.isFinite(t) && t > 0) data.best[id] = t;
+  for (const [id, m] of Object.entries(record(d.medals))) if (MEDALS.has(m)) data.medals[id] = m;
+  for (const [k, v] of Object.entries(record(d.life))) if (Number.isFinite(v) && v >= 0) data.life[k] = v;
+  for (const [k, v] of Object.entries(record(d.seenModes))) if (v) data.seenModes[k] = true;
+  if (Array.isArray(d.tokens)) data.tokens = d.tokens.filter((i) => Number.isInteger(i) && i >= 0);
+  if (Number.isInteger(d.onboard) && d.onboard > 0) data.onboard = d.onboard;
+  return data;
+}
+
 export class Progress {
   constructor(world) {
     this.world = world;
-    const d = readStore(KEY) || {};
-    this.data = {
-      ach: d.ach || {}, // id -> {title, text, icon, t}
-      best: d.best || {}, // mission id -> seconds
-      medals: d.medals || {}, // mission id -> 'gold' | 'silver' | 'bronze'
-      tokens: d.tokens || [],
-      life: { ...LIFE, ...(d.life || {}) },
-      seenModes: d.seenModes || {},
-      onboard: d.onboard || 0,
-    };
+    this.data = clean(readStore(KEY));
     this.defs = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
     this._dirty = false;
     this._saveT = 5;
@@ -125,7 +135,7 @@ export class Progress {
   /** List of all achievements (built-in + ones seen from other systems), with unlock state. */
   list() {
     const out = [];
-    for (const [id, d] of this.defs) out.push({ id, ...d, ...(this.data.ach[id] || {}), unlocked: !!this.data.ach[id] });
+    for (const [id, d] of this.defs) out.push({ id, t: this.data.ach[id]?.t || 0, ...d, unlocked: !!this.data.ach[id] });
     return out;
   }
 

@@ -383,7 +383,8 @@ export class Enforcement {
     const mode = pl.modeName;
     // impulse on the car: along the contact normal (n points from the car to the player), plus spin
     // from the lever arm of the contact point about the car's centre
-    const m = MASS[mode] ?? 0.09;
+    // a hijacked Stinger drives as a car but weighs as much as six of them
+    const m = pl.mode?.isBus ? 6 : MASS[mode] ?? 0.09;
     const J = Math.min(14, (impact * m * 1.6) / (1 + m));
     const jx = -hit.nx * J, jz = -hit.nz * J;
     const rx = pl.pos.x - v.x, rz = pl.pos.z - v.z;
