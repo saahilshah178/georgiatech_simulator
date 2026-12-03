@@ -102,6 +102,38 @@ export function buildFeatures(cb, b, f, ctx) {
     }
   }
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
+  nameplate(cb, b, f, list, ctx);
+}
+
+// Which footprint carries each building name over its door: the first one meshed keeps it.
+const NAMED = new Map();
+
+// A named campus building wears its name over its front door, unless the spec letters it itself
+// (`sign`) or opts out (`nameplate: false`).
+function nameplate(cb, b, f, list, ctx) {
+  const name = b.name || b.partOf?.name;
+  if (!name || f.nameplate === false) return;
+  if (b.x < -1080 || b.x > 780 || b.z < -700 || b.z > 580) return;
+  if (list.some((ft) => ft.type === 'sign')) return NAMED.set(name, NAMED.get(name) ?? b.id);
+  const door = list.find((ft) => ft.type === 'entrance' && !ft.y) || list.find((ft) => ft.type === 'canopy' && (ft.y ?? 3.2) < 6);
+  if (!door) return;
+  const owner = NAMED.get(name);
+  if (owner !== undefined && owner !== b.id) return;
+  const text = (typeof f.nameplate === 'string' ? f.nameplate : name).replace(/\s*\(.*?\)\s*/g, ' ').split(/\s*[|;@]\s*/)[0].toUpperCase().replace(/[^A-Z0-9&.' /+-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (text.length < 3) return;
+  const a = anchor(b, door);
+  const units = text.length * 5.6 - 1.6;
+  const size = Math.min(0.62, (Math.min(a.len * 0.9, 22) / units) * 6);
+  if (size < 0.34) return;
+  NAMED.set(name, b.id);
+  const y = door.type === 'canopy'
+    ? (door.y ?? 3.2) + (door.th ?? 0.28) + 0.35
+    : (door.h ?? 2.7) + (door.canopy ? 1.05 : 0.5);
+  const c = _c.set(f.wall || '#888888');
+  const glassy = f.style === 'curtain';
+  const dark = glassy || c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.3;
+  // letters straight on glass vanish in the reflections, so a glass front gets a dark fascia behind them
+  sign(cb, b, f, { at: door.at, side: door.side, t: door.t, face: door.face, text, y, size, th: Math.max(0.08, size * 0.17), d: 0.14, color: dark ? '#f1eee6' : '#26292c', board: glassy ? '#1d2023' : null, pad: size * 0.45 }, ctx);
 }
 
 const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice, ribs, sign };

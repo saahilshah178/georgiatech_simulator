@@ -166,6 +166,8 @@ you do not need to author basements.
 | `box`, `cylinder`, `dome`, `spire` | plain solids on the roof (`on: 'ground'` for the floor line) | `at`, `w`/`d`/`h` or `r`/`h`, `y`, `yaw`, `color`, `mat` (`'glass'` for a glass box) |
 | `chimney` | chimney through a pitched roof | `at`, `w`, `d`, `h` |
 
+Named campus buildings also get their name in raised letters over the front door (the first ground-level `entrance`, else the first low `canopy`) without being asked. A spec with its own `sign` keeps just that; `nameplate: false` turns the automatic one off, and `nameplate: 'SHORTER NAME'` words it differently.
+
 When a feature needs more than this, add a type to `TYPES` in `src/world/facade/features.js`
 (each is a short function that pushes boxes and quads into the chunk) and document it here.
 

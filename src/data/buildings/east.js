@@ -49,6 +49,7 @@ export default {
   // entrance tower (oriel over the door, paired lancets, open stone parapet). Slate gable roof with
   // gable ends N and S; kitchen and service wing behind (E), lower and flat.
   'Marion L. Brittain Dining Hall': {
+    nameplate: false, // the door is inside the tower's arcade: lettering on the hall wall behind would be cut in two
     ...GOTHIC_DORM,
     hidden: true,
     wall: '#7f3f30', trim: '#d9cfb8',

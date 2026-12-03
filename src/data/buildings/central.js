@@ -355,6 +355,7 @@ export default {
         bay: 99, winW: 0.01, winH: 0.01, parapet: 0.2, cornice: 0.2, roofPlant: false, roof: { type: 'flat', mat: 'seam', color: '#34404d' } },
       // glass lantern + stair towers at the north end, on a stone base
       { box: { at: [15.5, 67], w: 33, d: 20 }, height: 25, ...CLOUGH_GLASS,
+        nameplate: 'CLOUGH UNDERGRADUATE LEARNING COMMONS',
         features: [{ type: 'entrance', side: 'N', t: 0.6, w: 6, h: 3.6 }, { type: 'box', at: [20, 66], w: 16, d: 10, h: 3, color: '#b4b9bc', mat: 'panel' }] },
       // south block: brick and silver metal screens, glazed top floor, upswept white roof, café arcade
       { box: { at: [9, 147.5], w: 44, d: 36 }, height: 20, ...CLOUGH, ground: 'storefront', baseH: 0.4,
