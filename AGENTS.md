@@ -84,7 +84,7 @@ src/player             player, camera rig, character, modes (walk, scooter, bike
 src/traffic            road network, signals, cars, parked cars, Stinger buses, and GTPD: police.js
                        (wanted level, crimes, fines), units.js (cruisers), officers.js (on foot),
                        weapons.js (taser, bean-bag, net, jammer), pathing.js (routes for both)
-src/npc                the campus crowd
+src/npc                the campus crowd, and the people playing on courts and fields (sports.js)
 src/game               missions, collectibles, achievements, info cards, audio, settings, resume
 src/ui                 HUD, controls panel, reticle, big map, TransLoc tracker, menus, pursuit HUD,
                        arrest report, html.js (escaping)

@@ -35,6 +35,19 @@ Live: https://georgiatech-simulator.vercel.app
   on the map stand where they really are; the rest are spaced along the walks as before.
 - A one-star ticket for a player on foot now completes (the officer used to stop short).
 
+**People playing**
+
+- The courts and fields are in use. Doubles and singles rallies on the tennis courts, a football
+  play running on Grant Field and the Rose Bowl Field, soccer on Roe Stamps, a pitcher, batter and
+  fielders at Russ Chandler and the softball diamond, two-a-side basketball with hoops, sand
+  volleyball, table tennis, and runners in the lanes of the tracks. The nets, hoops and goals the
+  map lacks are drawn too.
+- They play from about 7 in the morning (the tracks from 6) until about 9 at night, with the
+  smaller courts not always taken, and walk off when it gets late. A game exists only while you
+  are within about 230 m of it (150 m on phones), so the rest of the map costs nothing.
+- Drive or ride into a game and the players you hit go down like anyone else in the crowd, and it
+  counts against you the same way.
+
 **Clock**
 
 - Switching the day/night cycle off holds the clock, in daylight: if it is dark when you switch it
@@ -139,7 +152,10 @@ Headless play-tests against a production build served with the production header
   Buzz hit at 14 m/s in the Wreck gives five stars and the charge; at five stars the drone and
   fast travel refuse, at two they work. The cycle switch was clicked with the mouse at 10:35 PM
   (clock to 3:30 PM, held), then `T`, an arrest and a reload. A blue-light call was followed from
-  the button to the cruiser leaving at four phones between 11 and 122 m from a road.
+  the button to the cruiser leaving at four phones between 11 and 122 m from a road. Each sport
+  was seen in play in a screenshot at its own venue; a view with a game in it costs 8 to 12 more
+  draw calls and 17,000 to 82,000 more triangles, the update takes under 0.2 ms a frame, and the
+  games are gone 400 m away and at 3 in the morning.
 
 ## Known gaps
 
@@ -148,6 +164,10 @@ Headless play-tests against a production build served with the production header
   building's spec overrides it. The steps at a door are drawn, not collided with.
 - A blue-light phone far from any road (the middle of Tech Green) means a long walk for the
   officer: up to a minute before anyone reaches you.
+- The games are a show: no score is kept and you cannot join in. Tennis and volleyball nets are
+  solid dark bands, not mesh. Runners on the tracks are hard to pick out from far off. The games
+  were checked on the low-resolution path with full quality switched on by the test, not in a
+  desktop session, and not on a phone.
 - Roughly a hundred building specs were authored from the satellite view and general knowledge
   only, because street-level reference was not available for them; their `note:` says so. The
   least certain: Boggs, the Ferst Center, Bunger-Henry and Pettit (walls), several fraternity

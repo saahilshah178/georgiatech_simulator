@@ -52,7 +52,9 @@ Square, or fly a drone over all of it.
 - **A living campus.** ~150 students walking, scooting, biking and skating the paths, class-change
   rushes when the steam whistle blows, Buzz dancing on Tech Green, squirrels, a campus tour, and
   George P. Burdell, if you can catch him. People hold their line when you drive at them; hit one
-  and it is on you.
+  and it is on you. From morning to evening the courts and fields are in use: tennis at Ken Byers,
+  football on Grant Field, soccer on Roe Stamps, baseball at Russ Chandler, basketball, sand
+  volleyball, and runners lapping the tracks.
 - **Traffic and GTPD.** Signals at the real intersections, cars that queue, the Connector flowing
   under the bridges. Run reds, knock people down, take a car or hijack a Stinger and the wanted
   stars climb. One star is a pull-over and a ticket. From two stars it is a pursuit: cruisers
@@ -164,7 +166,7 @@ src/world     terrain, ground and road surfaces, collision, buildings (mesher + 
 src/data      authored building looks per zone, researched info cards
 src/player    player, camera, character rig, transport modes
 src/traffic   signals, cars, buses, GTPD
-src/npc       the campus crowd
+src/npc       the campus crowd and the people playing on the courts and fields
 src/game      audio, missions, collectibles, achievements, info cards
 src/ui        HUD, menus, map
 ```
