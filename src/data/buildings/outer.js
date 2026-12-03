@@ -137,6 +137,19 @@ const INSPIRE = {
   roof: { type: 'flat', mat: 'membrane', color: '#e3e2de' },
   note: 'ref: sat.jpg (white roofs, courtyards with pool deck, red-brick strips at the edges), sv_02_ne background (red brick and grey panel with large windows). Facades only partly seen: approximate.',
 };
+// one-storey shop: plain walls, storefront glazing, flat roof
+const SMALL_SHOP = {
+  style: 'retail', mat: 'stucco', wall: '#d6cfc2', trim: '#e4dfd5', trimMat: 'plain', base: '#7c7870', baseH: 0.4, frame: '#2b2e33',
+  ground: 'storefront', groundH: 4.0, floorH: 4.0, bay: 4.4, height: 5, cornice: 0.5, parapet: 0.8,
+  roof: { type: 'flat', mat: 'membrane', color: '#d9d7d1' },
+};
+// MARTA Midtown station street entrances on 10th St: low granite-and-concrete headhouses with glazed fronts
+const MARTA = {
+  style: 'civic', mat: 'stone', wall: '#a39a8c', trim: '#c9c3b7', base: '#8d867b', baseH: 0.6, frame: '#3a3d40', glass: '#2a3440',
+  bay: 3, floorH: 4, ground: 'storefront', groundH: 4, cornice: 0.6, parapet: 0.6, height: 4.6,
+  roof: { type: 'flat', mat: 'membrane', color: '#8e8c87' },
+  note: 'sat.jpg: small flat-roofed headhouses on the 10th St sidewalk. Granite and glass assumed from the station idiom.',
+};
 
 export default {
   // ============================================================ North Avenue Apartments
@@ -604,6 +617,89 @@ export default {
   'Peachtree Walk Resident and Guest Parking': {
     style: 'deck', wall: '#c2bdb2', accent: '#b7b1a5', bay: 8, floorH: 3.0,
     note: 'sv_01/02 unusable (blanked). Plain concrete deck assumed.',
+  },
+  // ============================================================ North Avenue Research Area (GT research park off North Ave)
+  // No street-level coverage inside the park and no photogrammetry captured: roofs and footprints from
+  // sat.jpg, walls from what is known of each building.
+  'Carbon Neutral Energy Solutions Lab': {
+    style: 'metal', mat: 'panel', wall: '#bfc5c9', trim: '#9aa1a6', trimMat: 'panel', base: '#8d8a84', baseMat: 'concrete', baseH: 1.2,
+    frame: '#4c5359', glass: '#2b3b47', reflect: 0.6, bay: 4.0, floorH: 4.6, winW: 9, winH: 1.8, sill: 1.0, mullX: 3, mullY: 1, cornice: 0.4, parapet: 0.8,
+    roofPlant: false, roof: { type: 'flat', mat: 'membrane', color: '#b9bab7' },
+    features: [
+      { type: 'trellis', at: [-495, 518], yaw: 0, w: 48, d: 12, y: 0.8, every: 1.0, slat: 0.9, th: 0.08, color: '#26303d' },
+      { type: 'trellis', at: [-495, 534], yaw: 0, w: 48, d: 13, y: 0.8, every: 1.0, slat: 0.9, th: 0.08, color: '#26303d' },
+      { type: 'trellis', at: [-489.7, 565.4], yaw: 0, w: 33, d: 11, on: 'ground', y: 3.4, every: 1.0, slat: 0.9, th: 0.1, posts: 4, color: '#26303d', beam: '#8d9399' },
+      { type: 'patch', side: 'S', t: 0.3, w: 14, style: 'curtain', glass: '#33495a', frame: '#7f878d' },
+    ],
+    note: 'ref: sat.jpg: flat roof almost entirely covered in solar arrays, a solar carport in the S lot. 2012 GT net-zero lab: silver metal panel high-bay with strip windows and a glazed office end (from knowledge; walls not seen in any capture).',
+  },
+  // the CNES Lab solar carport, mapped as an unnamed 11 m box: drawn as an open canopy of dark panels on posts
+  // the CNES Lab solar carport, mapped as an unnamed 11 m box: hidden, and drawn as a trellis feature of the lab
+  '#4086980812': { hidden: true, note: 'ref: CNES sat.jpg: solar-panel carport, not a building.' },
+  'Zinn Aerospace Combustion Laboratory': {
+    style: 'metal', mat: 'ribbed', wall: '#d6d3cb', trim: '#b9b6ae', base: '#9c988f', baseMat: 'block', baseH: 1.2,
+    frame: '#4b4f54', bay: 6, floorH: 5.5, winW: 3, winH: 1.2, sill: 3.4, mullX: 3, mullY: 1, cornice: 0.2,
+    height: 9, roof: { type: 'gable', mat: 'seam', color: '#dcdedd', pitch: 10, overhang: 0.6 },
+    note: 'ref: sat.jpg: two long parallel sheds under light standing-seam roofs with a plant court of tanks and stacks between them. Walls assumed: light corrugated metal high-bay. Map height 15.6 m looks high for these sheds; 9 m eaves used.',
+  },
+  'Technology Enterprise Park': {
+    style: 'brick-modern', mat: 'brick', wall: '#9a5a44', trim: '#d6cfc0', trimMat: 'concrete', base: '#c9c2b3', baseH: 1.0,
+    frame: '#3b4046', glass: '#26313a', bay: 3.6, floorH: 4.3, winW: 9, winH: 1.8, sill: 0.9, spandrel: 1, accent: '#c9c2b3', mullX: 4, mullY: 1, band: 0.3, cornice: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#b4b3ae' },
+    roofScreen: { setback: 4, h: 2.5, color: '#9da1a3', mat: 'ribbed' },
+    note: 'ref: sat.jpg: 3-storey lab block with a heavy plant deck (fans, ducts) on the roof, a lower wing at the E end. Walls assumed: brick with precast bands and strip windows (late-1990s GT lab idiom).',
+  },
+  'NARA Food Processing Technology Research': {
+    style: 'brick-modern', mat: 'brick', wall: '#9d5b43', trim: '#d6cfc0', trimMat: 'concrete', base: '#c9c2b3', baseH: 1.0,
+    frame: '#3b4046', glass: '#26313a', bay: 3.6, floorH: 4.6, winW: 2.2, winH: 2.2, mullX: 2, mullY: 2, band: 0.25, cornice: 0.6,
+    roof: { type: 'flat', mat: 'gravel', color: '#9b9891' },
+    features: [{ type: 'canopy', side: 'E', w: 8, d: 3, y: 3.6, posts: true, color: '#d6cfc0' }],
+    note: 'ref: sat.jpg: 3-storey bar with a lower S wing, grey roof with a perimeter rail and plant, entrance drive on the E. Walls assumed (GTRI food processing building: brick with precast trim).',
+  },
+  'Tech Way Building': {
+    style: 'precast', mat: 'concrete', wall: '#d6cfbf', trim: '#e2dccf', frame: '#4a4f54', glass: '#26313a', bay: 3.4, floorH: 4.2,
+    winW: 2.4, winH: 2.0, mullX: 2, mullY: 1, band: 0.3, cornice: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#e3e1db' },
+    note: 'ref: sat.jpg: square block with a bright white membrane roof and roof hatches, small wing on the W. Walls assumed: buff precast office/lab.',
+  },
+  'Science Square Labs': {
+    style: 'curtain', mat: 'panel', wall: '#c9ccca', frame: '#8a9196', glass: '#3d5566', reflect: 0.75, accent: '#6f7b84',
+    bay: 1.6, floorH: 4.4, groundH: 6, winW: 9, winH: 9, sill: 0, spandrel: 2, band: 0.5, cornice: 0.8, parapet: 1.5,
+    height: 58, roof: { type: 'flat', mat: 'membrane', color: '#c8c7c2' },
+    roofScreen: { setback: 6, h: 5, color: '#8f969b', mat: 'ribbed' },
+    note: 'ref: sat.jpg shows the concrete frame under construction. Science Square phase 1 lab tower (about 13 storeys, about 370k sq ft, which matches the 74x36 m footprint): height raised from the map 15 m to 58 m; glass and panel lab facade with deep plant floors assumed from renderings, not verified.',
+  },
+  // ============================================================ small shops and houses (sat only: no street-level coverage could be captured)
+  'Electric Saturation': { ...SMALL_SHOP, mat: 'brick', wall: '#8c5442', height: 6.5, note: 'sat.jpg: small flat-roofed shop on the street front; walls assumed brick.' },
+  'Tokyo Valentino': { ...SMALL_SHOP, mat: 'stucco', wall: '#5a5d62', roof: { type: 'flat', mat: 'membrane', color: '#5b5b58' }, note: 'sat.jpg: one-storey box with a dark brown-grey roof and its own lot; walls assumed dark painted stucco.' },
+  'Steamhouse Lounge': {
+    style: 'house', mat: 'siding', wall: '#d8d0bf', trim: '#f1eee6', height: 5.8, floorH: 2.9,
+    roof: { type: 'hip', mat: 'shingle', color: '#6d6b66', pitch: 26, overhang: 0.5 },
+    features: [{ type: 'colonnade', side: 'S', w: 14, d: 3, h: 3, spacing: 3, square: true }],
+    note: 'sat.jpg: converted two-storey house with a grey hipped shingle roof among trees (seafood bar); porch assumed on the street (S) side.',
+  },
+  'GX Market': { ...SMALL_SHOP, wall: '#d2c8b5', mat: 'block', note: 'sat.jpg: one-storey convenience store with a white roof beside the Exxon canopy.' },
+  'Exxon': {
+    style: 'canopy', wall: '#f1f1ef', trim: '#d0161f', roof: { type: 'flat', mat: 'membrane', color: '#e9e9e6' },
+    features: [{ type: 'ledge', y: 3.8, d: 0.05, th: 0.9, color: '#d0161f' }],
+    note: 'sat.jpg: fuel canopy (white, with the chain red fascia band assumed).',
+  },
+  "Delia's Chicken Sausage Stand": {
+    ...SMALL_SHOP, mat: 'block', wall: '#e9e4d8', trim: '#b8322b', height: 4.5,
+    features: [{ type: 'awning', side: 'E', w: 10, d: 1.6, y: 2.8, color: '#b8322b' }],
+    note: 'sat.jpg: one-storey white-roofed stand at the fork of Howell Mill / Marietta; red trim and awning assumed (brand colours).',
+  },
+  'Broadband Institute Residential Laboratory': {
+    style: 'house', mat: 'siding', wall: '#c9c4b8', trim: '#f1eee6', height: 5.8,
+    roof: { type: 'gable', mat: 'shingle', color: '#4f5254', pitch: 35, overhang: 0.4 },
+    note: 'sat.jpg: two-storey house under a dark grey gable roof set back from 10th St (the GT Aware Home). Siding colour assumed.',
+  },
+  'MARTA - Midtown Transit Station Entrance - Northbound': MARTA,
+  'MARTA - Midtown Transit Station Entrance - Southbound': MARTA,
+  '401': {
+    style: 'house', mat: 'siding', wall: '#dcd6ca', trim: '#f1eee6', height: 6,
+    roof: { type: 'shed', mat: 'membrane', color: '#9a9b98', pitch: 4, high: 'N' },
+    note: 'sat.jpg: narrow two-storey house with a near-flat light roof among cottages. Walls assumed light siding.',
   },
 };
 

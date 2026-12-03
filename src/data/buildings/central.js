@@ -96,6 +96,112 @@ const EATERY = {
 };
 
 export default {
+  'Flag Building (Charles A. Smithgall Jr. Building)': {
+    style: 'brick-modern', height: 11,
+    mat: 'brick', wall: '#b4664c', trim: '#e9e6de', base: '#c8c2b6', baseH: 0.5,
+    bay: 5.0, floorH: 4.6, groundH: 0, winW: 3.8, winH: 2.0, sill: 1.0, mullX: 4, mullY: 1, frame: '#eceae4', glass: '#26323a',
+    band: 0, cornice: 0.4, lintel: 0, parapet: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#e2e0da' },
+    features: [
+      { type: 'tower', at: [-290, 132], w: 5, d: 5, h: 2.5, style: 'blank', wall: '#cfd7cf', roof: { type: 'pyramid', h: 1.8, color: '#6f9a86', mat: 'seam' } },
+      { type: 'tower', at: [-283, 132], w: 5, d: 5, h: 2.5, style: 'blank', wall: '#cfd7cf', roof: { type: 'pyramid', h: 1.8, color: '#6f9a86', mat: 'seam' } },
+      { type: 'tower', at: [-283, 139], w: 5, d: 5, h: 2.5, style: 'blank', wall: '#cfd7cf', roof: { type: 'pyramid', h: 1.8, color: '#6f9a86', mat: 'seam' } },
+      { type: 'entrance', side: 'S', t: 0.55, w: 5, h: 3.2 },
+    ],
+    note: 'ref: street view from the S across the parking lot (two storeys of orange-red brick, wide white-framed window groups, flat roof), sat (white flat roof, three green hipped roof lights near the N edge). N and W faces not seen. Map height 15.4 cut to 11 to match the two visible storeys.',
+  },
+  'Boggs Chemistry Building': {
+    hidden: true,
+    parts: [
+      { ring: [-285.4, -32.0, -326.5, -32.7, -327.8, 41.4, -286.7, 41.6], height: 17,
+        style: 'brick-modern', mat: 'brick', wall: '#8c4d3a', trim: '#cfc8b9', base: '#bdb5a6', baseH: 0.8,
+        bay: 3.2, floorH: 4.1, winW: 1.0, winH: 2.6, sill: 0.8, mullX: 1, mullY: 2, group: 1, band: 0, cornice: 0.5, lintel: 0, frame: '#3a3f44', parapet: 1.0,
+        roof: { type: 'flat', mat: 'membrane', color: '#dcdad4' }, roofPlant: false,
+        features: [
+          // lab exhaust ductwork on the roof
+          { type: 'box', at: [-311, -6], w: 2.2, d: 50, h: 1.6, y: 0.6, color: '#c9ccce', mat: 'panel' },
+          { type: 'box', at: [-294, 2], w: 2.2, d: 60, h: 1.6, y: 0.6, color: '#c9ccce', mat: 'panel' },
+          { type: 'box', at: [-307, -18], w: 8, d: 16, h: 2.4, color: '#a9adb0', mat: 'ribbed' },
+          { type: 'cylinder', at: [-312, -26], r: 0.7, h: 6, color: '#b9bcbe' },
+          { type: 'cylinder', at: [-312, -21], r: 0.7, h: 6, color: '#b9bcbe' },
+        ] },
+      // brick stair/shaft towers at the four corners
+      ...[[-324, -32], [-289, -32], [-324, 30], [-289, 30]].map(([x, z]) => ({ box: { at: [x, z], w: 9, d: 10 }, height: 20.5,
+        style: 'brick-modern', mat: 'brick', wall: '#8c4d3a', trim: '#cfc8b9', bay: 99, winW: 0.01, winH: 0.01, cornice: 0.5, parapet: 0.6, roofPlant: false,
+        roof: { type: 'flat', mat: 'membrane', color: '#dcdad4' } })),
+      // lower south annex
+      { ring: [-297.5, 41.9, -298.2, 79.5, -272.7, 79.9, -272.1, 41.9], height: 9,
+        style: 'brick-modern', mat: 'brick', wall: '#8c4d3a', trim: '#cfc8b9', bay: 3.6, floorH: 4.3, winW: 1.6, winH: 2.0, mullX: 2, frame: '#3a3f44',
+        roof: { type: 'flat', mat: 'membrane', color: '#e4e3de' } },
+    ],
+    note: 'ref: sat ONLY (no street view or 3D capture inside the campus block): long lab block with four corner towers standing proud of the roof and big exhaust ducts, lower white-roofed annex to the S, red-brick parapet visible at the S end. Wall material/window rhythm assumed (dark red brick, narrow vertical windows).',
+  },
+  'Robert H. Ferst Center for the Arts': {
+    hidden: true,
+    parts: [
+      // backstage / scene dock
+      { box: { at: [-251, 32.5], w: 27, d: 16 }, height: 15, style: 'brick-modern', mat: 'brick', wall: '#9a5340', trim: '#d4cec0', bay: 99, winW: 0.01, winH: 0.01, cornice: 0.5, parapet: 0.6, roof: { type: 'flat', mat: 'membrane', color: '#5b5a57' } },
+      // fly tower with its green metal top
+      { box: { at: [-251, 46.8], w: 25, d: 12.5 }, height: 24, style: 'brick-modern', mat: 'brick', wall: '#9a5340', trim: '#d4cec0', bay: 99, winW: 0.01, winH: 0.01, cornice: 0.6, parapet: 0,
+        roof: { type: 'gable', mat: 'seam', color: '#6f9b8c', pitch: 14, ridge: 'short' } },
+      // fan-shaped auditorium
+      { ring: [-263.5, 53, -238.5, 53, -235.5, 83, -266.5, 83], height: 15, style: 'brick-modern', mat: 'brick', wall: '#9a5340', trim: '#d4cec0', bay: 99, winW: 0.01, winH: 0.01,
+        band: 0.4, cornice: 0.6, parapet: 0.6, roof: { type: 'flat', mat: 'membrane', color: '#5b5a57' } },
+      // glazed lobby across the south front
+      { box: { at: [-251, 90.2], w: 36, d: 14.5 }, height: 10, style: 'brick-modern', mat: 'brick', wall: '#9a5340', trim: '#d4cec0', base: '#c8c1b2', baseH: 0.6,
+        bay: 1.8, floorH: 5, groundH: 0, winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 2, frame: '#3a3f44', glass: '#2b3842', reflect: 0.6, cornice: 0.6, parapet: 0.6,
+        sides: { E: { winW: 0.01, winH: 0.01, bay: 99 }, W: { winW: 0.01, winH: 0.01, bay: 99 } },
+        roof: { type: 'flat', mat: 'membrane', color: '#5b5a57' } },
+      // green-roofed entrance pavilion
+      { box: { at: [-251.5, 96.5], w: 10.5, d: 10 }, height: 11, style: 'curtain', bay: 1.75, floorH: 5.5, frame: '#3a3f44', glass: '#2b3842',
+        roof: { type: 'gable', mat: 'seam', color: '#6f9b8c', pitch: 30, overhang: 0.6 },
+        features: [{ type: 'entrance', side: 'S', w: 5, h: 3.6 }] },
+    ],
+    note: 'ref: sat ONLY: rebuilt as scene dock, fly tower with a green metal top, fan-shaped auditorium, glazed lobby and a green-roofed entrance pavilion on the S (Campus side). Red brick and the glass lobby are from general knowledge of the building, not checked against a photo.',
+  },
+  'Bunger-Henry Building': {
+    style: 'midcentury',
+    mat: 'brick', wall: '#94543f', bay: 3.4, floorH: 4.0, winW: 9, winH: 1.6, sill: 1.0, mullX: 3, pierEvery: 1, pierW: 0.5, accent: '#94543f',
+    trim: '#e2dfd8', cornice: 0.6, frame: '#a9adb0',
+    roof: { type: 'flat', mat: 'membrane', color: '#dad8d1' }, roofPlant: false,
+    features: [
+      { type: 'box', at: [-160, 3], w: 10, d: 22, h: 4.5, color: '#c7cacb', mat: 'ribbed' },
+      { type: 'box', at: [-160, -13], w: 13, d: 7, h: 3.5, color: '#55575a', mat: 'panel' },
+      { type: 'box', at: [-160, 19], w: 13, d: 7, h: 3.5, color: '#55575a', mat: 'panel' },
+      { type: 'louvres', side: 'S', w: 40, y: 4, h: 12, d: 0.8, every: 0.6, color: '#d7d9da' },
+    ],
+    note: 'ref: sat ONLY: flat white roof with a ribbed metal penthouse between two dark plant enclosures, a fine pale screen along the S edge. Brick strip-window walls assumed (1960s), not checked against a photo.',
+  },
+  'Manufacturing Related Disciplines Complex': {
+    style: 'precast',
+    mat: 'concrete', wall: '#cdbb9b', trim: '#ddd0b6', base: '#b8a98c', baseH: 0.6, accent: '#cdbb9b',
+    bay: 3.4, floorH: 4.2, winW: 9, winH: 1.5, sill: 1.1, mullX: 3, band: 0.3, cornice: 0.8, frame: '#4a4f53', glass: '#26323a', reflect: 0.55,
+    roof: { type: 'flat', mat: 'membrane', color: '#5d5c59' },
+    note: 'ref: sat (cross-shaped blocks with round drum towers on the corners, dark flat roofs, plant along the spine), street view from the E lot shows a tan curved wall with a dark window band in the distance. Drums kept at full height as mapped (on the sat they look slightly lower with railings).',
+  },
+  'Jesse W. Mason Building': {
+    style: 'brick-modern', height: 17,
+    mat: 'brick', wall: '#9a5741', trim: '#cbc4b5', base: '#b7b0a2', baseH: 0.8,
+    bay: 7.5, floorH: 4.2, winW: 0.9, winH: 3.0, sill: 0.6, group: 2, gap: 1.2, mullX: 1, mullY: 2, band: 0, cornice: 0.4, lintel: 0, frame: '#3a3f44', parapet: 0.8,
+    roof: { type: 'flat', mat: 'membrane', color: '#e1dfd9' },
+    features: [{ type: 'box', at: [-210, -103], w: 9, d: 14, h: 3.5, color: '#d8d6d0', mat: 'panel' }],
+    note: 'ref: street view N (tall nearly blank red-brick walls in Flemish-free stretcher bond, a recessed brick service court), sat (white roofs, W block plus E wing). Window slots assumed sparse.',
+  },
+  'Joseph M. Pettit Microelectronics Research Center': {
+    style: 'brick-modern',
+    mat: 'brick', wall: '#9b5642', trim: '#d5cfc2', base: '#bdb6a8', baseH: 0.8,
+    bay: 4, floorH: 4.6, winW: 2.4, winH: 2.0, sill: 1.0, mullX: 3, mullY: 1, band: 0.3, cornice: 0.5, frame: '#3a3f44',
+    roof: { type: 'flat', mat: 'gravel', color: '#77756f' }, roofPlant: false,
+    features: [
+      // teal metal roof monitors
+      { type: 'box', at: [-84.5, -97.5], w: 5.5, d: 24, h: 2.6, color: '#5d9fb3', mat: 'seam' },
+      { type: 'box', at: [-95.7, -97.5], w: 14, d: 4.6, h: 2.4, color: '#5d9fb3', mat: 'seam' },
+      { type: 'box', at: [-95.2, -127.6], w: 15, d: 5, h: 2.4, color: '#5d9fb3', mat: 'seam' },
+      { type: 'box', at: [-83, -127], w: 6.5, d: 4.5, h: 2.4, color: '#5d9fb3', mat: 'seam' },
+      { type: 'box', at: [-70, -104], w: 10, d: 26, h: 3.0, color: '#a9adb0', mat: 'ribbed' },
+    ],
+    note: 'ref: sat (stepped dark gravel roofs with teal metal roof monitors, clean-room plant on the E), street view E shows only planting. Brick walls assumed, not checked against a photo.',
+  },
   'The Pavilion': { ...EATERY, height: 6.5, note: 'ref: sat only (two pale standing-seam mono-pitch roofs). Walls assumed.' },
   "Dunkin'": { ...EATERY, height: 5.5, note: 'ref: sat only (shares a standing-seam roof with Jimmy John\'s, patio with umbrellas on the W). Walls assumed.' },
   "Jimmy John's": { ...EATERY, height: 5.5, note: 'ref: sat only. Walls assumed.' },
