@@ -351,6 +351,55 @@ export default {
     note: 'housing photo: central gable with oculus over a white cast-stone bay window stack',
   },
   'Campus Recreation Center': CRC,
+  'Ivan Allen College of Liberal Arts': {
+    style: 'collegiate', height: 7.8, mat: 'brick', wall: '#a54a35', trim: '#f2f0ea', frame: '#f2f0ea', glass: '#2f3a40',
+    bay: 3.2, floorH: 3.8, winW: 1.3, winH: 2.0, sill: 0.9, mullX: 2, mullY: 3, lintel: 0.3, sillH: 0.15,
+    base: '#8c4030', baseH: 0.5, cornice: 0.45,
+    roof: { type: 'hip', mat: 'slate', color: '#6d7175', pitch: 30, overhang: 0.5 },
+    features: [
+      { type: 'portico', side: 'S', t: 0.55, w: 9, d: 3, h: 7.8, columns: 4, pediment: true, color: '#f4f2ec' },
+      { type: 'gablet', side: 'S', t: 0.2, w: 9, h: 3.2, d: 0.4 },
+      { type: 'gablet', side: 'S', t: 0.85, w: 9, h: 3.2, d: 0.4 },
+    ],
+    note: 'street views S/W 2025 + satellite: two-storey red-brick Georgian office (former commercial building on '
+      + 'Northside/10th), grey hipped roof with front gables, white columned entrance portico, white sash windows. '
+      + 'Map height 16 cut to 7.8 eaves',
+  },
+  'Georgia Tech Research Institute South Building': {
+    style: 'midcentury', height: 12, mat: 'brick', wall: '#9e4b36', trim: '#9e4b36', frame: '#2c3034', glass: '#2a343b',
+    bay: 4.5, floorH: 4, winW: 1.4, winH: 1.6, sill: 1.0, group: 2, gap: 0.6, parapet: 0.7, cornice: 0,
+    roof: { type: 'flat', mat: 'membrane', color: '#7e7569' },
+    features: [{ type: 'entrance', side: 'N', t: 0.5, w: 4, h: 3, surround: '#7a3a2b' }],
+    note: 'street views N/W/NE 2025 + satellite: plain three-storey red-brick block, few deep-set windows, brown roof '
+      + 'with a raised centre section',
+  },
+  'The Salvation Army': {
+    style: 'retail', height: 6.5, mat: 'brick', wall: '#c8ad86', trim: '#9c8e78', trimMat: 'ribbed', accent: '#9c8e78',
+    frame: '#3a3a38', glass: '#323c40', bay: 4, floorH: 6.5, ground: 'storefront', groundH: 3.6, parapet: 0.4,
+    roof: { type: 'flat', mat: 'membrane', color: '#2f3234' },
+    features: [
+      // the standing-seam metal mansard canopy along the N and E fronts
+      { type: 'awning', side: 'N', d: 3.2, y: 4.6, drop: 1.8, color: '#9d9078' },
+      { type: 'awning', side: 'E', d: 3.2, y: 4.6, drop: 1.8, color: '#9d9078' },
+      { type: 'entrance', side: 'E', t: 0.15, w: 4, h: 3, surround: '#cbb58f' },
+    ],
+    note: 'street views N/E/W 2025 + satellite: one-to-two storey tan-brick community centre, a sloping brown metal '
+      + 'canopy roof over the N/E storefronts, blank tan W wall, black flat roof. Map height 12 cut to 6.5',
+  },
+  'Georgia Tech School of Music - Couch Building': {
+    style: 'collegiate', height: 11, mat: 'brick', wall: '#8d4434', trim: '#c9bfa7', trimMat: 'stone', frame: '#e8e4da',
+    glass: '#2b3338', bay: 3.6, floorH: 4.2, groundH: 3.2, winW: 2.6, winH: 2.6, sill: 0.9, mullX: 3, mullY: 3,
+    band: 0.25, cornice: 0.5, parapet: 0.9, base: '#9c9384', baseMat: 'stone', baseH: 1.2,
+    roof: { type: 'flat', mat: 'membrane', color: '#d8d6cf' },
+    features: [
+      { type: 'portal', side: 'E', t: 0.6, w: 9, h: 6, d: 1.2, open: 2.4, arch: 1, color: '#8d4434' },
+      { type: 'steps', side: 'E', t: 0.6, w: 5, n: 10 },
+      { type: 'box', at: [-737, -300], w: 22, d: 16, h: 2.5, color: '#8d4434', mat: 'brick' },
+    ],
+    note: 'street views N/E/S/W 2025: 1930s red-brick school (former Couch School) with stone trim, big multi-pane '
+      + 'windows, raised basement and a long stair up to an arched entrance on the E; the N recital hall has tall '
+      + 'round-arched windows (approximated by the taller box at its end, the arches are not modelled)',
+  },
   'West Village Dining Commons': {
     style: 'curtain', height: 13.5, mat: 'panel', wall: '#c9cbc8', trim: '#f1f1ee', trimMat: 'panel', accent: '#8f5a3c',
     frame: '#3a3f44', glass: '#41555f', reflect: 0.45, bay: 3.2, floorH: 4.4, groundH: 4.6, ground: 'storefront',

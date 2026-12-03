@@ -509,7 +509,7 @@ export default {
     note: 'sv_01_n shows only the forecourt (building hidden by trees): standard QuikTrip store assumed, beige block with red base and red fascia band, glazed front.',
   },
   'Saint Mark Baptist Church': {
-    style: 'church', mat: 'brick', wall: '#9a4a37', trim: '#efece4', base: '#8a6f62', baseMat: 'brick', frame: '#efece4', glass: '#2c2a30',
+    style: 'church', height: 7.5, mat: 'brick', wall: '#9a4a37', trim: '#efece4', base: '#8a6f62', baseMat: 'brick', frame: '#efece4', glass: '#2c2a30',
     bay: 3.6, floorH: 7, winW: 1.2, winH: 3, sill: 1.2, arch: 0.6, mullX: 2, mullY: 4,
     roof: { type: 'gable', mat: 'shingle', color: '#5a5551', pitch: 30, overhang: 0.3 },
     features: [

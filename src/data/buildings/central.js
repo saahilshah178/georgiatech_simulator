@@ -76,7 +76,48 @@ const WEBER_FRONT = {
 };
 const weberPiers = (side, h) => ({ type: 'fins', side, spacing: 3.0, w: 0.9, d: 1.6, y: 0, h, color: '#efebe2' });
 
+// ---- the 1920s-30s Collegiate Gothic group on North Ave / Atlantic Dr: red brick, cast-stone window
+// surrounds and piers, gables with stone coping, low slate roofs
+const GOTHIC = {
+  style: 'collegiate',
+  mat: 'brick', wall: '#93503d', trim: '#ddd5c1', base: '#c7bfad', baseH: 1.0, accent: '#ddd5c1',
+  bay: 3.6, floorH: 4.0, winW: 2.2, winH: 2.4, sill: 0.9, mullX: 4, mullY: 3, band: 0.25, cornice: 0.6, lintel: 0.35, sillH: 0.15,
+  pierEvery: 1, pierW: 0.55, frame: '#f1efe8', glass: '#24303a',
+  roof: { type: 'hip', mat: 'slate', color: '#5c5f63', pitch: 22, rise: 3.0, overhang: 0.2 },
+};
+
 export default {
+  'Engineering Science and Mechanics Building': {
+    ...GOTHIC, height: 12.5,
+    features: [
+      { type: 'portal', side: 'E', t: 0.82, w: 4.6, h: 5.2, d: 0.8, open: 2.2, arch: 0.6, color: '#ddd5c1' },
+      { type: 'gablet', side: 'E', t: 0.92, w: 9, h: 4, coping: '#ddd5c1' },
+    ],
+    note: 'ref: street views E (red brick, cast-stone piers framing three floors of multi-pane steel windows, Tudor-arched stone entrance under a coped gable), N, S, W. Low slate roof assumed hipped.',
+  },
+  'Daniel Guggenheim School of Aerospace Engineering': {
+    ...GOTHIC, wall: '#a0604c', height: 11, pierEvery: 0, mullY: 4,
+    roof: { type: 'gable', mat: 'slate', color: '#5c5f63', pitch: 40, overhang: 0.2 },
+    features: [
+      { type: 'portal', side: 'S', t: 0.5, w: 5, h: 6, d: 1.0, open: 2.4, arch: 0.8, color: '#e1dac8' },
+      { type: 'gablet', side: 'E', t: 0.3, w: 8, h: 4.5, coping: '#e1dac8' },
+      { type: 'gablet', side: 'N', t: 0.7, w: 8, h: 4.5, coping: '#e1dac8' },
+    ],
+    note: 'ref: street views S (1930 red-pink brick, limestone-trimmed windows, round-arched stone entrance, dormered slate roof), E, N, W (coped gables, later stair addition). gt_01 is a rendering of a proposed building, not used.',
+  },
+  'Montgomery Knight Building': {
+    style: 'brick-modern', height: 16,
+    mat: 'brick', wall: '#a35f45', trim: '#ece8de', base: '#cfc9bc', baseH: 0.6,
+    bay: 6, floorH: 4.0, winW: 1.2, winH: 2.2, sill: 1.0, mullX: 1, mullY: 2, band: 0, cornice: 0.5, lintel: 0, sillH: 0.1, frame: '#3b4045',
+    sides: { W: { winW: 0.01, winH: 0.01 } },
+    features: [
+      { type: 'panel', side: 'N', t: 0.5, w: 2.6, y: 4.2, h: 11, color: '#26323a', mat: 'glass', frame: '#ece8de', mullX: 1, mullY: 4 },
+      { type: 'entrance', side: 'N', t: 0.5, w: 6, h: 3.4, canopy: { color: '#e5e0d4', d: 3 } },
+      { type: 'fins', side: 'W', spacing: 2.6, w: 1.2, d: 0.6, y: 9.5, h: 4, color: '#ece8de' },
+      { type: 'ledge', side: 'W', y: 9.5, d: 0.5, th: 0.6, color: '#ece8de' },
+    ],
+    note: 'ref: street views N (1960s plain brick block, central glazed stair strip over a canopied entrance), W (brick wall in a white precast frame topped by a row of precast fins). E/S views show the neighbouring ESM building.',
+  },
   'Weber Space Science and Technology Building I': {
     ...WEBER, height: 15,
     sides: { W: WEBER_FRONT, S: WEBER_FRONT },

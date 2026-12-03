@@ -211,8 +211,45 @@ export default {
     wall: '#9d4c39', base: '#c9c3b6', baseH: 0.6, frame: '#3b4046', glass: '#1d262e',
     bay: 4, floorH: 3.7, winW: 1.6, winH: 2.0, sill: 0.9, mullX: 2, mullY: 2, band: 0, cornice: 0.5,
     roof: { type: 'flat', mat: 'membrane', color: '#e0e0dc' },
-    features: [{ type: 'canopy', at: [380, -497], w: 12, d: 6, y: 4.6, th: 0.7, posts: true, color: '#e2e4e5' }],
+    features: [{ type: 'canopy', at: [380, -497], w: 12, d: 6, y: 4.6, th: 0.7, posts: 3, color: '#e2e4e5' }],
     note: 'sat + Zelnak N street view: brick block, curved white canopy on round columns by the drive (approximated as a flat canopy).',
+  },
+
+  // ---- softball: Shirley Clements Mewborn Field grandstand, ticket office, dugout
+  'Shirley Clements Mewborn Field': {
+    style: 'brick-modern',
+    height: 7,
+    mat: 'brick', wall: '#b39573', trim: '#d9cdb5', base: '#8f8473', baseH: 0.6, frame: '#3a3d40',
+    bay: 4, floorH: 3.5, winW: 2.2, winH: 1.3, sill: 1.0, cornice: 0.4,
+    roof: { type: 'gable', mat: 'seam', color: '#4b4f55', pitch: 22, overhang: 0.8 },
+    features: [
+      { type: 'tower', at: [297, -385], w: 4.5, d: 4.5, h: 4, style: 'blank', mat: 'brick', wall: '#b39573', roof: { type: 'flat', color: '#4b4f55' } },
+    ],
+    note: 'sat + softball street views: tan brick grandstand building with dark metal gable roofs and a square tan tower by the gate.',
+  },
+  'Softball Ticketing Office': {
+    style: 'retail',
+    height: 4.2,
+    mat: 'stucco', wall: '#c4b08d', trim: '#4e5358', trimMat: 'plain', base: '#7e7a73', baseH: 0.4, frame: '#2f3337',
+    bay: 5, floorH: 4.2, groundH: 0, ground: 'same', winW: 1.6, winH: 1.4, sill: 1.1, cornice: 0.5, band: 0,
+    roof: { type: 'hip', mat: 'shingle', color: '#64676b', pitch: 14, overhang: 0.6 },
+    note: 'sat + 4 street views: one storey, tan panels with a dark band and GT logo, low grey hip roof.',
+  },
+  'Softball Dugout': {
+    style: 'blank', height: 2.8, mat: 'block', wall: '#8f8b84', parapet: 0.2,
+    roof: { type: 'flat', mat: 'membrane', color: '#5f6367' }, roofPlant: false,
+    note: 'sat: sunken dugout along the 3rd-base line; walls not visible in sv.',
+  },
+
+  // ---- Georgia Tech Landscaping/Facilities Building: orange brick blocks + white panel volume with ribbon windows
+  'Georgia Tech Landscaping/Facilities Building': {
+    style: 'metal',
+    height: 8,
+    mat: 'panel', wall: '#dfe0de', base: '#ad5a42', baseMat: 'brick', baseH: 3.6, groundH: 3.6, ground: 'blank',
+    floorH: 4.4, bay: 4, winW: 99, winH: 1.3, sill: 1.4, mullX: 3, frame: '#3f4448', glass: '#26313a', cornice: 0.3,
+    roof: { type: 'flat', mat: 'membrane', color: '#dad9d5' },
+    walls: [{ at: [304.5, -466], style: 'blank', mat: 'brick', wall: '#ad5a42', baseH: 0 }],
+    note: 'sat + 4 street views: orange brick base and end wall (GT logo), white metal-panel upper with a ribbon window.',
   },
 
   // ---- fraternity row north of Bobby Dodd Way
