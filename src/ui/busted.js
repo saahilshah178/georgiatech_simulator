@@ -55,6 +55,7 @@ export class BustedScreen {
   /** Step 1: the world goes slow-mo; lights wash the screen and the stamp lands. */
   start() {
     this.hideTicket();
+    clearTimeout(this._outT); // a card still sliding out must not hide this one
     this.el.className = 'bz show-lights';
   }
 
