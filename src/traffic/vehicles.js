@@ -979,7 +979,8 @@ export class VehicleSim {
             ext = ac * o.hz + sn * o.hx;
           } else {
             const rad = o.hx > o.hz ? o.hx : o.hz;
-            latT = v.hw + 0.55 + rad;
+            // the ridden bus keeps to its lane and does not wait for people on the walk beside it
+            latT = v.hw + (v.fast ? 0.15 : 0.55) + rad;
             ext = rad;
           }
           if (lat > latT) continue;
@@ -1168,13 +1169,20 @@ export class VehicleSim {
     // anything else in the way (player, pedestrians, cross traffic)
     if (near || v.inConn) acc = this._obstacles(v, acc);
     else v.blocker = null;
-    // the player's bus leans on the horn for pedestrians dawdling in front of it
+    // people on foot clear the lane ahead of the bus the player is riding
+    if (v.fast && (v.v > 0.5 || v._softBlock)) {
+      v.wayT = (v.wayT || 0) - dt;
+      if (v.wayT <= 0) {
+        v.wayT = 0.4;
+        bus.emit('npc:way', { x: v.x, z: v.z, fx: Math.sin(v.yaw), fz: Math.cos(v.yaw), len: v.hz + 10 + v.v * 2.2, half: v.hw + 0.9 });
+      }
+    }
+    // and it leans on the horn for anyone still in front of it (a startled walker would freeze
+    // there, so the horn is only heard)
     if (v.fast && v._softBlock && v.v < 4) {
       v.honkT -= dt;
       if (v.honkT <= 0) {
-        v.honkT = 2.2;
-        const a = v.hz + 6;
-        bus.emit('npc:scare', { x: v.x + Math.sin(v.yaw) * a, z: v.z + Math.cos(v.yaw) * a, r: 9 });
+        v.honkT = 3;
         bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 0.7, rate: 0.55 });
       }
     }

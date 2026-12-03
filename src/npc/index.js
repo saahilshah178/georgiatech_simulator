@@ -23,6 +23,7 @@ export function createNpcs(world) {
   const chatter = new Chatter(crowd, bubbles, lines);
 
   bus.on('npc:scare', (e) => crowd.scare(e.x, e.z, e.r || 10));
+  bus.on('npc:way', (e) => crowd.makeWay(e.x, e.z, e.fx, e.fz, e.len, e.half));
   // horn / bell from the player (the reaction is deduped if npc:scare also fires)
   bus.on('player:horn', (e) => crowd.scare(e.x, e.z, e.kind === 'bell' ? 8 : 14));
 

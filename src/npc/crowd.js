@@ -110,6 +110,8 @@ class Npc {
     this.saidWreck = false;
     this.saidSwing = false;
     this.flinchCd = 0;
+    this.wayT = 0; // stepping aside for a bus: seconds left, and how far
+    this.wayLat = 0;
     this.bellCd = 0;
     this.push = 0;
     this.lean = 0;
@@ -703,6 +705,7 @@ export class Crowd {
     npc.t += dt;
     npc.speakCd -= dt;
     npc.flinchCd -= dt;
+    if (npc.wayT > 0) npc.wayT -= dt;
     npc.bellCd -= dt;
     if (npc.hurryT > 0) {
       npc.hurryT -= dt;
@@ -933,7 +936,7 @@ export class Crowd {
         const rate = npc.type === TYPE.WALK ? 7 : 4;
         npc.py += angleDiff(npc.py, tyaw) * (1 - Math.exp(-rate * dt));
       } else npc.py = tyaw;
-      const latT = npc.latBase + npc.avoid;
+      const latT = npc.latBase + npc.avoid + (npc.wayT > 0 ? npc.wayLat : 0);
       npc.lat += (latT - npc.lat) * (1 - Math.exp(-2.5 * dt));
     }
     const rx = -Math.cos(npc.py), rz = Math.sin(npc.py);
@@ -977,6 +980,36 @@ export class Crowd {
   }
 
   // ── reactions ──────────────────────────────────────────────────────────────────────────────
+  /**
+   * A bus on its route needs its lane: anyone walking or riding in the strip ahead of it moves over
+   * to the side they are already on and picks up their pace until it has gone by. Nobody leaps.
+   */
+  makeWay(x, z, fx, fz, len, half) {
+    for (const npc of this.active) {
+      if (npc.state !== S.WALK || !npc.edge) continue;
+      const dx = npc.x - x, dz = npc.z - z;
+      const along = dx * fx + dz * fz;
+      if (along < 0 || along > len) continue;
+      const side = -dx * fz + dz * fx;
+      if (side > half || side < -half) continue;
+      npc.hurry = Math.max(npc.hurry, 1.7);
+      npc.hurryT = Math.max(npc.hurryT, 2.5);
+      // q: how much of their own right-hand direction runs across the bus's line
+      const rx = -Math.cos(npc.py), rz = Math.sin(npc.py);
+      const q = -fz * rx + fx * rz;
+      // crossing the road: a sidestep would not clear it, hurrying across does
+      if (q > -0.3 && q < 0.3) continue;
+      // measured from where they would be without the sidestep, or it settles half way out
+      const side0 = side - (npc.lat - npc.latBase) * q;
+      const need = half + 0.8 - Math.abs(side0);
+      if (need > 0) {
+        const w = ((side0 >= 0 ? 1 : -1) * need) / q;
+        npc.wayLat = w > 3 ? 3 : w < -3 ? -3 : w;
+      }
+      npc.wayT = 2.5;
+    }
+  }
+
   /**
    * Startle NPCs within r of (x,z) (a horn, a bell): they flinch and shout where they stand but do not
    * leap or swerve out of a vehicle's way. Returns how many reacted.
