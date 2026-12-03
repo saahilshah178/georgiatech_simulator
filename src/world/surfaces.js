@@ -18,7 +18,9 @@ export async function loadSurfaceData(data) {
   let json = null;
   try {
     const base = import.meta.env.BASE_URL || '/';
-    const r = await fetch(`${base}data/surfaces.json`);
+    // cached hard like the rest of the map data, so the URL carries the same content hash
+    const v = typeof __DATA_VERSION__ === 'string' ? `?v=${__DATA_VERSION__}` : '';
+    const r = await fetch(`${base}data/surfaces.json${v}`);
     if (r.ok) json = await r.json();
   } catch (e) { /* optional data */ }
   if (!json || !json.ways) return;
