@@ -32,7 +32,9 @@ Live: https://georgiatech-simulator.vercel.app
 - The blue-light emergency phones work. Press one with `E`: the lamp strobes, a cruiser drives to
   the nearest kerb, an officer walks over, has a word and leaves. The third call in five minutes is
   a charge and one star. Pressing one while wanted tells dispatch where you are. The fifteen phones
-  on the map stand where they really are; the rest are spaced along the walks as before.
+  on the map stand where they really are; the rest are spaced along the walks as before. A cruiser
+  held up on the way where you cannot see it (a Stinger at its stop on a one-lane road, a queue) is
+  moved on past the hold-up.
 - A one-star ticket for a player on foot now completes (the officer used to stop short).
 
 **People playing**
@@ -152,7 +154,11 @@ Headless play-tests against a production build served with the production header
   Buzz hit at 14 m/s in the Wreck gives five stars and the charge; at five stars the drone and
   fast travel refuse, at two they work. The cycle switch was clicked with the mouse at 10:35 PM
   (clock to 3:30 PM, held), then `T`, an arrest and a reload. A blue-light call was followed from
-  the button to the cruiser leaving at four phones between 11 and 122 m from a road. Each sport
+  the button to the cruiser leaving at four phones between 11 and 122 m from a road; the call at
+  the Skiles phone with a Stinger standing at the Tech Green stop in the cruiser's way took 94 s
+  before the cruiser could be moved past a hold-up it kept backing away from, and takes 39 s now.
+  Driving the Wreck into the football players on Grant Field knocks them down and raises the
+  wanted level. Each sport
   was seen in play in a screenshot at its own venue; a view with a game in it costs 8 to 12 more
   draw calls and 17,000 to 82,000 more triangles, the update takes under 0.2 ms a frame, and the
   games are gone 400 m away and at 3 in the morning.
@@ -163,7 +169,8 @@ Headless play-tests against a production build served with the production header
   which is not always the side the real entrance is on; an authored `entrance` or `door` in the
   building's spec overrides it. The steps at a door are drawn, not collided with.
 - A blue-light phone far from any road (the middle of Tech Green) means a long walk for the
-  officer: up to a minute before anyone reaches you.
+  officer: up to a minute before anyone reaches you. A cruiser stuck behind a bus where you can
+  see it waits for the bus.
 - The games are a show: no score is kept and you cannot join in. Tennis and volleyball nets are
   solid dark bands, not mesh. Runners on the tracks are hard to pick out from far off. The games
   were checked on the low-resolution path with full quality switched on by the test, not in a

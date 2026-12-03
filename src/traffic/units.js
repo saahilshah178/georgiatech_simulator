@@ -1038,10 +1038,11 @@ export class Units {
       }
       const dist = this._drive(v, dt);
       if (!v.leaving) {
-        // stalled behind queued traffic or a parked car where nobody is looking: hop past it along the
-        // plan, as _snapToRoad puts a wedged pursuit unit back on a lane
+        // stalled behind queued traffic, a bus at its stop or a parked car where nobody is looking: hop
+        // past it along the plan, as _snapToRoad puts a wedged pursuit unit back on a lane. Backing out
+        // to try again (v.stuck) is still being stalled, or the hop would never come due
         const gd = Math.hypot(v.errand.x - v.x, v.errand.z - v.z);
-        v.errSlowT = Math.abs(v.v) < 2 && gd > 15 && v.holdT <= 0 ? (v.errSlowT || 0) + dt : 0;
+        v.errSlowT = (Math.abs(v.v) < 2 || v.stuck > 0) && gd > 15 && v.holdT <= 0 ? (v.errSlowT || 0) + dt : 0;
         if (v.errSlowT > 3 && (dist > 150 || !this.sim.inView(v.x, v.z))) {
           v.errSlowT = 0;
           this._errandSkip(v);
@@ -1054,13 +1055,18 @@ export class Units {
     }
   }
 
-  /** Move v to the first point of its plan 25+ m on that has no car on it, facing along the plan. */
+  /**
+   * Move v to the first point of its plan 25+ m on that has no car on it, facing along the plan. The
+   * plan's last point is the kerb itself: a short plan may have nothing else that far on, so that one
+   * counts from 10 m.
+   */
   _errandSkip(v) {
     const a = v.path;
     const vs = this.sim.vehicles;
-    for (let i = v.pathI; i < v.pathN - 2; i += 2) {
+    const end = v.pathN - 2;
+    for (let i = v.pathI; i <= end; i += 2) {
       const x = a[i], z = a[i + 1];
-      if (Math.hypot(x - v.x, z - v.z) < 25) continue;
+      if (Math.hypot(x - v.x, z - v.z) < (i === end ? 10 : 25)) continue;
       let clear = true;
       for (const u of vs) if (u !== v && Math.abs(u.x - x) < 7 && Math.abs(u.z - z) < 7) clear = false;
       if (!clear) continue;
@@ -1070,9 +1076,11 @@ export class Units {
       v.x = x;
       v.z = z;
       v.y = q.y + 0.05;
-      v.yaw = Math.atan2(a[i + 2] - x, a[i + 3] - z);
+      v.yaw = i < end ? Math.atan2(a[i + 2] - x, a[i + 3] - z) : i >= 2 ? Math.atan2(x - a[i - 2], z - a[i - 1]) : v.yaw;
       v.v = 6;
       v.revT = 0;
+      v.stuck = 0;
+      v.slowT = 0;
       v.pathI = i;
       v.progX = x;
       v.progZ = z;
