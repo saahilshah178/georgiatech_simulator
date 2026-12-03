@@ -368,6 +368,7 @@ export default {
     parapet: 0.5, cornice: 0.25,
     roof: { type: 'flat', mat: 'membrane', color: '#e7e5df' },
     features: [
+      { type: 'sign', side: 'S', t: 0.62, text: 'GEORGIA TECH POLICE', y: 7.3, size: 0.8, color: '#f3f0e8' },
       // W end: three-storey glass box under an up-swept white roof blade; glass wraps onto the S front
       { type: 'patch', side: 'W', t: 0.5, w: 17, style: 'curtain', winW: 3, winH: 4.4, sill: 0, mullX: 2, mullY: 2, frame: '#b4bbc0', glass: '#3e4f58' },
       { type: 'patch', at: [-655, -600], w: 14, style: 'curtain', winW: 3, winH: 4.4, sill: 0, mullX: 2, mullY: 2, frame: '#b4bbc0', glass: '#3e4f58' },
@@ -556,6 +557,7 @@ export default {
     base: '#9c4936', baseMat: 'brick', baseH: 0.6, cornice: 0.3, parapet: 0.6,
     roof: { type: 'flat', mat: 'membrane', color: '#dcdcd7' },
     features: [
+      { type: 'sign', side: 'S', t: 0.5, text: 'EXHIBITION HALL', y: 6.6, size: 1.0, color: '#2a2e32' },
       // the upper storey is wrapped in a screen of vertical aluminium fins
       ...['N', 'S', 'E', 'W'].map((side) => ({ type: 'louvres', side, y: 4.8, h: 5.4, d: 0.7, every: 0.55, vertical: true, color: '#d0d3d6', frame: '#c2c6c9' })),
       // three steel grain silos beside the S service yard

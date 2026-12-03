@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KIND, offsetRing, orientedBox, signedArea, wallRuns } from './mesh.js';
 import { materialIndex } from './materials.js';
 import { FACADE_DEFAULTS, STYLES, sideOf } from './spec.js';
+import { FONT } from '../landmarks/kit.js';
 
 // Authored extras that give a building its silhouette and its front door: porticos, canopies,
 // entrances, colonnades, towers, fins, chimneys, roof screens... Each is a few boxes and cylinders in
@@ -103,7 +104,7 @@ export function buildFeatures(cb, b, f, ctx) {
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
 }
 
-const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice, ribs };
+const TYPES = { portico, canopy, entrance, colonnade, tower, box, cylinder, dome, fins, chimney, steps, awning, gablet, spire, bands, ledge, bay, louvres, portal, panel, patch, trellis, lattice, ribs, sign };
 
 // ---- classical portico: steps, a row of columns, entablature, optional pediment
 function portico(cb, b, f, ft, { yFloor }) {
@@ -613,6 +614,67 @@ function trellis(cb, b, f, ft, { yFloor, yEave }) {
       const [px, pz] = L(posts > 1 ? (i / (posts - 1) - 0.5) * (w - 0.6) : 0, sg * (d / 2 - inset));
       const y0 = ft.on === 'ground' ? Math.min(base, b.groundMin) - 0.3 : base;
       cb.box(px, y0, pz, ft.postW ?? 0.22, y - th * 1.4 - y0, ft.postW ?? 0.22, bc, layer, yaw);
+    }
+  }
+}
+
+// the landmark kit's stroke capitals, plus digits and a little punctuation on the same 4 x 6 grid
+const GLYPHS = {
+  ...FONT,
+  0: FONT.O,
+  1: [[2, 0, 2, 6], [1, 5, 2, 6], [1, 0, 3, 0]],
+  2: [[0, 6, 4, 6], [4, 6, 4, 3], [4, 3, 0, 3], [0, 3, 0, 0], [0, 0, 4, 0]],
+  3: [[0, 6, 4, 6], [4, 6, 4, 0], [4, 0, 0, 0], [1, 3, 4, 3]],
+  4: [[0, 6, 0, 3], [0, 3, 4, 3], [4, 6, 4, 0]],
+  5: FONT.S,
+  6: [[4, 6, 0, 6], [0, 6, 0, 0], [0, 0, 4, 0], [4, 0, 4, 3], [4, 3, 0, 3]],
+  7: [[0, 6, 4, 6], [4, 6, 1.5, 0]],
+  8: [...FONT.O, [0, 3, 4, 3]],
+  9: [[4, 3, 0, 3], [0, 3, 0, 6], [0, 6, 4, 6], [4, 6, 4, 0], [4, 0, 0, 0]],
+  '-': [[1, 3, 3, 3]],
+  '.': [[1.6, 0.2, 2.4, 0.2]],
+  "'": [[2, 6, 2, 4.8]],
+  '/': [[0, 0, 4, 6]],
+  '+': [[0.5, 3, 3.5, 3], [2, 1.5, 2, 4.5]],
+  '&': [[4, 0, 1, 4.5], [1, 4.5, 2, 6], [2, 6, 3, 4.5], [3, 4.5, 0, 1.5], [0, 1.5, 1, 0], [1, 0, 2.5, 0], [2.5, 0, 4, 2]],
+};
+
+// ---- raised lettering on a wall, or standing on the roof: the building's own sign
+function sign(cb, b, f, ft, { yFloor, yEave }) {
+  const text = String(ft.text || '').toUpperCase();
+  if (!text) return;
+  const a = anchor(b, ft);
+  const size = ft.size ?? 1.2;
+  const k = size / 6;
+  const th = ft.th ?? Math.max(0.07, size * 0.13);
+  const depth = ft.depth ?? Math.max(0.06, size * 0.08);
+  const gap = ft.d ?? (ft.board ? 0.12 : 0.04);
+  const off = gap + depth / 2;
+  const y0 = (ft.on === 'roof' ? yEave : yFloor) + (ft.y ?? 3);
+  const c = col(ft.color || '#e9e6dc');
+  const kind = ft.glow ? KIND.GLOW : KIND.SOLID;
+  const sa = ft.glow ? (ft.glow === true ? 0.9 : ft.glow) : 0;
+  const layer = materialIndex(ft.mat || 'plain');
+  // reading direction: left to right for someone facing the wall
+  const rx = -a.tx, rz = -a.tz;
+  const n = text.length;
+  const adv = 5.6 * k, line = 7.6 * k;
+  const W = ft.vertical ? 4 * k : (n * 5.6 - 1.6) * k;
+  const Hh = ft.vertical ? (n * 7.6 - 1.6) * k : size;
+  if (ft.board) {
+    const pad = ft.pad ?? size * 0.35;
+    cb.box(a.x + a.nx * gap * 0.5, y0 - pad, a.z + a.nz * gap * 0.5, W + 2 * pad, Hh + 2 * pad, gap, col(ft.board), materialIndex('plain'), a.yaw);
+  }
+  const ox = a.x + a.nx * off, oz = a.z + a.nz * off;
+  for (let i = 0; i < n; i++) {
+    const segs = GLYPHS[text[i]];
+    if (!segs) continue;
+    const u0 = ft.vertical ? -2 * k : -W / 2 + i * adv;
+    const v0 = ft.vertical ? Hh - size - i * line : 0;
+    for (const [p, q, r, t] of segs) {
+      const du = (r - p) * k, dv = (t - q) * k;
+      const cu = u0 + (p + r) * 0.5 * k, cv = v0 + (q + t) * 0.5 * k;
+      cb.prim('box', ox + rx * cu, y0 + cv, oz + rz * cu, Math.hypot(du, dv) + th, th, depth, c, layer, a.yaw, kind, sa, 0, Math.atan2(dv, du));
     }
   }
 }

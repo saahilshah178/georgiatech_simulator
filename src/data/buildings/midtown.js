@@ -240,8 +240,11 @@ export default {
   },
   '#5367792740': {
     ...FOX, winW: 0.01, winH: 0.01, bay: 99,
-    features: [{ type: 'panel', side: 'E', t: 0.5, w: 2.4, y: 9, h: 14, d: 0.6, color: '#b62b2b', frame: '#e9e1c8' }],
-    note: 'tall vertical FOX sign approximated by a red framed panel.',
+    features: [
+      { type: 'panel', side: 'E', t: 0.5, w: 2.6, y: 9, h: 13, d: 0.6, color: '#b62b2b', frame: '#e9e1c8' },
+      { type: 'sign', side: 'E', t: 0.5, text: 'FOX', vertical: true, y: 10.1, size: 3.0, d: 0.62, color: '#ffe9a8', glow: 0.9 },
+    ],
+    note: 'the tall vertical FOX sign on Peachtree: a red blade with lit letters.',
   },
 
   // ============================================================ Midtown Center (1970s office)

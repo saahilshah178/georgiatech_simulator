@@ -209,6 +209,7 @@ export default {
     spandrel: 0.5, lit: 0.2, blinds: 0, mullX: 1, mullY: 1,
     roof: { type: 'flat', mat: 'membrane', color: '#d7d6d1' },
     features: [
+      { type: 'sign', side: 'E', t: 0.5, on: 'roof', y: -7, text: 'CODA', size: 3.4, color: '#f6f6f2', glow: 0.5 },
       { type: 'ledge', side: 'S', y: 9, top: 18, every: 4.2, d: 0.35, th: 0.9, color: '#eef0f0' },
       { type: 'ledge', side: 'E', y: 9, top: 18, every: 4.2, d: 0.35, th: 0.9, color: '#eef0f0' },
       { type: 'box', at: [770, 40], w: 30, d: 14, h: 0.3, color: '#5f8f45' },
@@ -296,6 +297,7 @@ export default {
   // Two blue-glass towers (North, 17 storeys; South) with raked faceted corners, joined by a low
   // block clad in silver and charcoal vertical fin panels round a garden court.
   'NCR Global Headquarters': {
+    features: [{ type: 'sign', side: 'W', t: 0.5, on: 'roof', y: -6.5, text: 'NCR', size: 3.6, color: '#ffffff', glow: 0.6 }],
     style: 'metal', mat: 'panel', wall: '#7c8389', trim: '#9ca2a7', trimMat: 'panel', accent: '#41474d', frame: '#9aa1a6', glass: '#2d3d4c', reflect: 0.7,
     bay: 1.4, floorH: 4.2, groundH: 6, ground: 'storefront', winW: 0.8, winH: 9, sill: 0, mullX: 1, mullY: 1, cornice: 0.3, parapet: 1.2,
     roof: { type: 'flat', mat: 'membrane', color: '#c6c5c0' },
@@ -353,6 +355,7 @@ export default {
     wall: '#984d36', floorH: 4.0, groundH: 5, winW: 2.6, winH: 2.0, group: 1, mullX: 3, mullY: 2, frame: '#3c4a50', glass: '#2b4049',
     sides: { W: { mat: 'concrete', wall: '#dcdad4', winW: 99, winH: 1.9, sill: 0.9, frame: '#7f8a90', ground: 'same' } },
     features: [
+      { type: 'sign', side: 'S', t: 0.5, text: 'TECHNOLOGY SQUARE RESEARCH BUILDING', y: 5.3, size: 0.6, color: '#f0ede4' },
       { type: 'canopy', side: 'E', t: 0.5, w: 60, d: 5, y: 5.5, th: 0.3, glass: true, posts: 10, color: '#d8dcdc' },
       { type: 'awning', side: 'S', t: 0.3, w: 8, d: 1.4, y: 3.3, drop: 0.5, color: '#2a2c2e' },
       { type: 'awning', side: 'S', t: 0.7, w: 8, d: 1.4, y: 3.3, drop: 0.5, color: '#2a2c2e' },
@@ -505,6 +508,7 @@ export default {
       S: { winW: 99, winH: 99, sill: 0, mullX: 4, mullY: 1, pierEvery: 2, pierW: 2.0, accent: '#a65b3d', frame: '#d9dcdc', glass: '#2b3b43', spandrel: 0, ground: 'same' },
     },
     features: [
+      { type: 'sign', side: 'N', t: 0.5, text: 'SCHELLER COLLEGE OF BUSINESS', y: 5.3, size: 0.8, color: '#f0ede4' },
       { type: 'ledge', y: 15.0, d: 1.4, th: 0.25, color: '#f1f1ec' },
       { type: 'louvres', side: 'N', y: 15.2, h: 3.2, d: 0.6, every: 0.45, color: '#f1f1ec', frame: '#f1f1ec' },
       { type: 'ledge', y: 19.4, d: 1.8, th: 0.3, color: '#f4f4f0' },
@@ -520,6 +524,7 @@ export default {
     ...TS_BRICK,
     wall: '#a65b3d', winW: 1.6, winH: 2.0, bay: 3.0, mullX: 2, mullY: 2,
     features: [
+      { type: 'sign', side: 'N', t: 0.72, text: 'BARNES & NOBLE', y: 4.9, size: 0.75, color: '#1f5a3e', board: '#efece2' },
       { type: 'ledge', y: 15.0, d: 1.4, th: 0.25, color: '#f1f1ec' },
       { type: 'ledge', y: 19.4, d: 1.8, th: 0.3, color: '#f4f4f0' },
       { type: 'tower', from: 'ground', at: [731.5, -104.5], w: 10, d: 10, h: 23, style: 'curtain', mat: 'panel', wall: '#c9d1d3', frame: '#e8ebeb',
@@ -539,6 +544,7 @@ export default {
     wall: '#a3573a', floorH: 3.4, groundH: 5.2, bay: 3.6, winW: 1.25, winH: 1.7, group: 2, gap: 0.5, sill: 0.8, mullX: 1, mullY: 2, band: 0,
     frame: '#e9e9e6', glass: '#2a3e52', reflect: 0.6,
     features: [
+      { type: 'sign', side: 'N', t: 0.35, text: 'GEORGIA TECH HOTEL AND CONFERENCE CENTER', y: 5.3, size: 0.6, d: 0.18, color: '#2f3338' },
       { type: 'bands', side: 'N', y: 5.2, d: 0.4, th: 0.5, every: 99, color: '#dcd5c4' },
       { type: 'bands', side: 'E', y: 5.2, d: 0.4, th: 0.5, every: 99, color: '#dcd5c4' },
       { type: 'awning', side: 'E', t: 0.3, w: 8, d: 1.4, y: 3.4, drop: 0.5, color: '#2b3557' },
