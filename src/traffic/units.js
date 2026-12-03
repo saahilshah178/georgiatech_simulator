@@ -23,6 +23,8 @@ export const UNITS = [0, 1, 2, 3, 5, 6]; // units in the pursuit by stars
 const SPAWN_EVERY = [9, 2, 1.6, 1.2, 0.9, 0.7]; // s between reinforcements
 const VMAX = [16, 26, 31, 35, 39, 43]; // top speed by stars (m/s); a stolen sedan on boost does ~50
 const DIRECT_R = 110;
+const ERRAND_V = 20; // m/s: a call-out with the lights on (traffic pulls over)
+const START_COST = 260; // m of road (service roads count triple): a call-out starts at least this far out
 const ROAD_RIDES = new Set(['car', 'wreck', 'scooter', 'bike']);
 const _pt = { x: 0, z: 0 };
 const _a = { x: 0, y: 0, z: 0 };
@@ -42,6 +44,8 @@ export class Units {
     this._planHeading = 0;
     this._offroad = false;
     this._offroadT = 0;
+    /** Cruisers on a call-out (a blue-light phone): not in the pursuit, see errand(). */
+    this.errands = [];
   }
 
   get count() {
@@ -350,6 +354,11 @@ export class Units {
     const p = pl.pos;
     const stars = police.wanted.stars;
     const dist = Math.hypot(p.x - v.x, p.z - v.z);
+    if (v.errand) {
+      out.x = v.errand.x;
+      out.z = v.errand.z;
+      return;
+    }
     if (!police.known || v.role === 'search') {
       if (Math.hypot(v.sx - v.x, v.sz - v.z) < 16 || v.lostT > 14) {
         police.searchPoint(v.slot, _pt);
@@ -608,6 +617,7 @@ export class Units {
     else v.yaw += Math.max(-maxRate * dt, Math.min(maxRate * dt, err));
     let vt = v.leaving ? 14 : VMAX[stars] * (police.known ? 1 : 0.75);
     if (!v.leaving && dist > 160 && !this.sim.inView(v.x, v.z)) vt += 10; // catch up while off screen
+    if (v.errand && !v.leaving) vt = ERRAND_V;
     vt *= 1 - Math.min(0.75, Math.abs(err) / 1.6);
     if (!v.leaving && police.known && dist < 30 && v.role !== 'block') {
       const toward = (dx * fx + dz * fz) / (dist || 1);
@@ -782,6 +792,314 @@ export class Units {
     if (d3 < K.min || d3 > K.max) return;
     if (police.shotsAtPlayer() >= police.maxShots()) return;
     if (police.weapons.aim(v, kind, 1.7)) v.fireCool = K.cool * (stars >= 4 ? 0.9 : 1.15) + Math.random();
+  }
+
+  // ---------------------------------------------------------------- call-outs (not the pursuit)
+  /**
+   * Send a cruiser, lights on, to a kerb near (x, z): spawned out of sight on the road toward it and
+   * driven by the same _drive as a pursuit unit (following its own plan, see updateErrands), but kept out
+   * of this.list so it never joins the pursuit's roles, perception or reinforcement count. Returns the
+   * unit with v.errand = { x, z, walk } (the kerb), or null.
+   */
+  errand(x, z) {
+    const kerbs = this._errandKerbs(x, z);
+    const spot = this._errandSpot(kerbs);
+    let v = null, k = kerbs[0];
+    if (spot) {
+      v = this.sim.spawn(T_POLICE, spot.e, spot.dir, spot.s, spot.lane, { colour: '#ffffff', aggressive: false, speedF: 1 });
+      k = spot.k;
+      if (v) v.errTree = spot.tree;
+    }
+    if (!v) v = this._spawn(false);
+    if (!v) return null;
+    this.sim.detach(v);
+    v.pursuit = true;
+    v.siren = true;
+    v.v = Math.max(v.v, 8);
+    if (!v.path) v.path = new Float32Array(PATH_CAP);
+    v.pathN = 0;
+    v.pathI = 0;
+    v.routeT = 0;
+    v.losT = 0;
+    v.los = false;
+    v.leaveT = 0;
+    v.leaving = false;
+    v.holdT = 0;
+    v.blockT = 0;
+    v.slowT = 0;
+    v.stunT = 0;
+    v.stuck = 0;
+    v.revT = 0;
+    v.progX = v.x;
+    v.progZ = v.z;
+    v.role = 'errand';
+    v.set = false;
+    v.staged = false;
+    v.offGoal = 0;
+    v.lostT = 0;
+    v.errand = k;
+    v.errStuck = 0;
+    if (!v.errTree) v.errTree = this._errandTree(k, 700, null).tree;
+    this.errands.push(v);
+    return v;
+  }
+
+  /**
+   * Kerbs to stop at for a call at (x, z): the best few staging kerbs (_kerb) at least 40 m apart (the
+   * nearest can be a dead-end service road that is a long way round), each moved to the road's edge on
+   * the near side, with `walk` = the officer's share of the cost.
+   */
+  _errandKerbs(x, z) {
+    const g = this.world.graph.road;
+    this._kerb({ x, z }, x, z);
+    const all = (this._kerbs.get(`${Math.round(x / 12)},${Math.round(z / 12)}`) || []).slice().sort((a, b) => a.cost - b.cost);
+    const cands = [];
+    for (const c of all) {
+      if (cands.length < 4 && cands.every((q) => Math.hypot(q.x - c.x, q.z - c.z) > 40)) cands.push(c);
+    }
+    if (!cands.length) {
+      const e = g.nearestEdge(x, z, 400);
+      cands.push({ x: e ? e.x : x, z: e ? e.z : z, cost: 0 });
+    }
+    return cands.map((k) => {
+      const e = g.nearestEdge(k.x, k.z, 12);
+      const dx = x - k.x, dz = z - k.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const shift = Math.min(d, e ? Math.max(0, e.edge.width / 2 - 1.6) : 0);
+      // a service road (parking lots, loading docks) is often lined with parked cars
+      const walk = k.cost + (e && e.edge.kind === 'service' ? 25 : 0);
+      return { x: k.x + (dx / d) * shift, z: k.z + (dz / d) * shift, walk };
+    });
+  }
+
+  /**
+   * Where to start a call-out so it arrives quickly without popping into view: of the nodes at least
+   * START_COST of road from a kerb, 100 m from the player and hidden from the camera, the one with the
+   * cheapest drive plus the officer's walk (weighted as slow driving). The car starts on the edge that
+   * leads from that node toward the kerb, and keeps the search tree to find its way (_errandPath).
+   */
+  _errandSpot(kerbs) {
+    let best = null;
+    for (const k of kerbs) {
+      const r = this._errandTree(k, 700, best ? best.cost - k.walk * 5 : Infinity);
+      if (r.spot && (!best || r.spot.cost + k.walk * 5 < best.cost)) {
+        best = r.spot;
+        best.cost += k.walk * 5;
+        best.k = k;
+        best.tree = r.tree;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Road cost to kerb k from every node within `max` (Dijkstra backwards over the one-way rules;
+   * service roads count triple, parking aisles and driveways not at all). With `limit`, also the first
+   * node that can be a start spot (see _errandSpot), cheaper than `limit`.
+   */
+  _errandTree(k, max, limit) {
+    const g = this.world.graph.road;
+    const p = this.world.player.pos;
+    const dist = new Map();
+    const via = new Map();
+    const tree = { dist, via, k };
+    const near = g.nearestEdge(k.x, k.z, 30);
+    if (!near) return { tree, spot: null };
+    dist.set(near.edge.a, near.d);
+    dist.set(near.edge.b, near.edge.len - near.d);
+    const open = [near.edge.a, near.edge.b];
+    const done = new Set();
+    let spot = null;
+    for (let guard = 0; guard < 8000 && open.length; guard++) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[bi])) bi = i;
+      const cur = open[bi];
+      const cd = dist.get(cur);
+      open[bi] = open[open.length - 1];
+      open.pop();
+      if (done.has(cur)) continue;
+      if (cd > max) break;
+      done.add(cur);
+      const node = g.nodes[cur];
+      if (limit !== null && !spot) {
+        if (cd >= limit) break;
+        if (cd >= START_COST && via.has(cur) && Math.hypot(node.x - p.x, node.z - p.z) > 100) {
+          spot = this._errandStart(via.get(cur), cur);
+          if (spot) {
+            spot.cost = cd;
+            if (max > cd + 300) max = cd + 300; // enough tree to find the way back from a detour
+          }
+        }
+      }
+      for (const ei of node.edges) {
+        const e = g.edges[ei];
+        // a car would come along e from its other end into cur
+        const from = e.a === cur ? e.b : e.a;
+        if (e.oneway && e.a !== from) continue;
+        if (e.kind.startsWith('motorway') || (e.kind === 'service' && e.sub)) continue;
+        const nd = cd + (e.kind === 'service' ? e.len * 3 : e.len);
+        if (nd < (dist.get(from) ?? Infinity)) {
+          dist.set(from, nd);
+          via.set(from, e);
+          open.push(from);
+        }
+      }
+    }
+    return { tree, spot };
+  }
+
+  /**
+   * Plan v's way to its kerb down the search tree from the nearer end of the road it is on (kept to the
+   * right like a pursuit route). False if it is off the tree.
+   */
+  _errandPath(v) {
+    const g = this.world.graph.road;
+    const { dist, via, k } = v.errTree;
+    const near = g.nearestEdge(v.x, v.z, 60);
+    if (!near) return false;
+    const da = (dist.get(near.edge.a) ?? Infinity) + near.d;
+    const db = (dist.get(near.edge.b) ?? Infinity) + near.edge.len - near.d;
+    if (da === Infinity && db === Infinity) return false;
+    let n = da <= db ? near.edge.a : near.edge.b;
+    const out = v.path;
+    const cap = out.length - 6;
+    let N = 0;
+    out[N++] = g.nodes[n].x;
+    out[N++] = g.nodes[n].z;
+    while (via.has(n) && N < cap) {
+      const e = via.get(n);
+      const fwd = e.a === n;
+      const pts = e.pts;
+      const m = pts.length / 2;
+      const off = Math.min(2.2, e.width / 4);
+      for (let j = 1; j < m && N < cap; j++) {
+        const i = fwd ? j : m - 1 - j;
+        const h = fwd ? j - 1 : m - j;
+        let dx = pts[i * 2] - pts[h * 2], dz = pts[i * 2 + 1] - pts[h * 2 + 1];
+        const l = Math.hypot(dx, dz) || 1;
+        dx /= l;
+        dz /= l;
+        out[N++] = pts[i * 2] - dz * off;
+        out[N++] = pts[i * 2 + 1] + dx * off;
+      }
+      n = fwd ? e.b : e.a;
+    }
+    out[N++] = k.x;
+    out[N++] = k.z;
+    v.pathN = N;
+    v.pathI = 0;
+    v.offGoal = 0;
+    return true;
+  }
+
+  /** A free lane spot on edge e just after node n, heading away from n, out of the camera's sight. */
+  _errandStart(e, n) {
+    const net = this.sim.net;
+    if (e.a === e.b || e.len < 25 || (e.kind === 'service' && e.sub)) return null;
+    const dir = e.a === n ? 1 : -1;
+    if (!net.allowed(e, dir) || !net.lanes(e, dir)) return null;
+    const s = net.sStart(e, dir) + 5;
+    if (net.sEnd(e, dir) - 12 < s) return null;
+    if (!this.sim._laneFree(e.index * 2 + (dir > 0 ? 1 : 0), 0, s, 16)) return null;
+    const pt = net.lanePoint(e, dir, s, 0, { x: 0, y: 0, z: 0, tx: 0, tz: 0 });
+    const cam = this.world.camera?.position;
+    if (cam && this.sim.inView(pt.x, pt.z)) {
+      _a.x = cam.x;
+      _a.y = cam.y;
+      _a.z = cam.z;
+      _b.x = pt.x;
+      _b.y = pt.y + 1.5;
+      _b.z = pt.z;
+      if (Math.hypot(pt.x - cam.x, pt.z - cam.z) < 340 && this.world.collision.lineOfSight(_a, _b)) return null;
+    }
+    return { e, dir, s, lane: 0 };
+  }
+
+  /** Drive the call-out cruisers. Parked ones wait while v.holdT is topped up by the caller. */
+  updateErrands(dt) {
+    for (let i = this.errands.length - 1; i >= 0; i--) {
+      const v = this.errands[i];
+      if (!v.active || !v.pursuit) {
+        this.errands.splice(i, 1);
+        v.errand = null;
+        continue;
+      }
+      if (!v.leaving) {
+        // the call-out follows its own plan (_errandPath, re-made when it gets stuck), so _drive never
+        // re-routes it: a fresh A* plan every second can start from the node behind and go round in circles
+        if (!v.pathN || v.stuck !== v.errStuck) {
+          v.errStuck = v.stuck;
+          if (!this._errandPath(v)) v.pathN = 0;
+        }
+        v.routeT = v.pathN ? 1 : v.routeT;
+        const gd = Math.hypot(v.errand.x - v.x, v.errand.z - v.z);
+        // brake to a stop on the kerb point
+        if (gd < 3 + (v.v * v.v) / 24) v.holdT = Math.max(v.holdT, 0.2);
+      }
+      const dist = this._drive(v, dt);
+      if (!v.leaving) {
+        // stalled behind queued traffic or a parked car where nobody is looking: hop past it along the
+        // plan, as _snapToRoad puts a wedged pursuit unit back on a lane
+        const gd = Math.hypot(v.errand.x - v.x, v.errand.z - v.z);
+        v.errSlowT = Math.abs(v.v) < 2 && gd > 15 && v.holdT <= 0 ? (v.errSlowT || 0) + dt : 0;
+        if (v.errSlowT > 3 && (dist > 150 || !this.sim.inView(v.x, v.z))) {
+          v.errSlowT = 0;
+          this._errandSkip(v);
+        }
+      }
+      if (v.leaving) {
+        v.leaveT += dt;
+        if ((!this.sim.inView(v.x, v.z) && (dist > 60 || v.leaveT > 8)) || v.leaveT > 40) this.despawn(v);
+      }
+    }
+  }
+
+  /** Move v to the first point of its plan 25+ m on that has no car on it, facing along the plan. */
+  _errandSkip(v) {
+    const a = v.path;
+    const vs = this.sim.vehicles;
+    for (let i = v.pathI; i < v.pathN - 2; i += 2) {
+      const x = a[i], z = a[i + 1];
+      if (Math.hypot(x - v.x, z - v.z) < 25) continue;
+      let clear = true;
+      for (const u of vs) if (u !== v && Math.abs(u.x - x) < 7 && Math.abs(u.z - z) < 7) clear = false;
+      if (!clear) continue;
+      const e = this.world.graph.road.nearestEdge(x, z, 12);
+      if (!e) continue;
+      const q = this.world.graph.road.pointAt(e.edge, e.d, { x: 0, y: 0, z: 0, dx: 0, dz: 0 });
+      v.x = x;
+      v.z = z;
+      v.y = q.y + 0.05;
+      v.yaw = Math.atan2(a[i + 2] - x, a[i + 3] - z);
+      v.v = 6;
+      v.revT = 0;
+      v.pathI = i;
+      v.progX = x;
+      v.progZ = z;
+      return true;
+    }
+    return false;
+  }
+
+  /** The call is over: lights off, drive away and vanish out of sight. */
+  endErrand(v) {
+    v.siren = false;
+    v.leaving = true;
+    v.leaveT = 0;
+    v.holdT = 0;
+  }
+
+  /** The caller turned out to be wanted: the call-out cruiser joins the pursuit. */
+  enlist(v) {
+    const i = this.errands.indexOf(v);
+    if (i >= 0) this.errands.splice(i, 1);
+    v.errand = null;
+    if (v.active) this.add(v);
+  }
+
+  clearErrands() {
+    for (let i = this.errands.length - 1; i >= 0; i--) this.despawn(this.errands[i]);
+    this.errands.length = 0;
   }
 }
 

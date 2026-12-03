@@ -5,7 +5,8 @@
 //
 // Modes: 'ticket' walk to the window · 'chase' run at the player · 'aim' stand and shoot ·
 //        'search' head where the player was going · 'cuff' the arrest beat · 'return' back to the unit ·
-//        'leave' walk off and disappear (the unit has gone).
+//        'leave' walk off and disappear (the unit has gone) · 'errand' a call-out, no arrest: walk to
+//        o.ex, o.ez and stand there facing o.lx, o.lz (set by src/traffic/bluelight.js).
 // Arrest: an officer within arm's reach of the player for GRAB_T seconds while the player is down,
 // on foot, or sitting in / on a ride that has (nearly) stopped → police.catchBy(officer).
 import * as THREE from 'three';
@@ -175,6 +176,10 @@ export class Officers {
         o.los = dp < SIGHT && this._sees(o, p);
       }
       o.seenT = o.los ? o.seenT + dt : 0;
+      if (o.mode === 'errand') {
+        this._errand(o, dp, dt);
+        continue;
+      }
       if (o.mode !== 'cuff' && o.mode !== 'return' && o.mode !== 'leave' && o.mode !== 'ticket') {
         if (stars < 2 && !police.seq) {
           o.mode = o.unit ? 'return' : 'leave';
@@ -190,10 +195,11 @@ export class Officers {
       const run = RUN[stars] || RUN[2];
       switch (o.mode) {
         case 'ticket': {
-          // the driver's window (left side)
+          // the driver's window (left side); someone on foot is handed the ticket in person
           const h = pl.heading;
-          gx = p.x + Math.cos(h) * 1.6;
-          gz = p.z - Math.sin(h) * 1.6;
+          const win = ROAD_VEHICLES.has(pl.modeName) ? 1.6 : 0;
+          gx = p.x + Math.cos(h) * win;
+          gz = p.z - Math.sin(h) * win;
           speed = 2.3;
           break;
         }
@@ -273,6 +279,36 @@ export class Officers {
     }
     if (any || this._shown) this._render();
     this._shown = any;
+  }
+
+  /** A call-out: out of the unit's door to walk to (x, z). Returns the officer or null. */
+  errand(v, x, z) {
+    const o = this.spawn(v, 'errand');
+    if (!o) return null;
+    o.mode = 'errand';
+    o.ex = x;
+    o.ez = z;
+    o.er = 1.5;
+    o.lx = x;
+    o.lz = z;
+    o.arrived = false;
+    return o;
+  }
+
+  /** Walk (jog when far) to the errand spot, then stand facing the look point; the unit waits. */
+  _errand(o, dp, dt) {
+    const v = o.unit;
+    if (!v || !v.active) {
+      o.mode = 'leave';
+      o.leaveT = 0;
+      return;
+    }
+    v.holdT = Math.max(v.holdT, 0.3);
+    const gd = Math.hypot(o.ex - o.x, o.ez - o.z);
+    o.arrived = gd < o.er + 0.4;
+    const speed = gd < o.er ? 0 : gd > 18 ? 5 : 2.3;
+    this._move(o, o.ex, o.ez, speed, dp, dt);
+    if (o.arrived && o.mode === 'errand') this._face(o, o.lx - o.x, o.lz - o.z, dt);
   }
 
   /** Where a chasing officer runs: the player's near future, spread to their own side of the player. */

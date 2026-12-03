@@ -29,13 +29,16 @@
 // Every moving vehicle is registered in world.dynamics (kind 'car' | 'bus' | 'police').
 // Events emitted: traffic:redlight, traffic:crash, police:chase, police:busted, police:escaped,
 //   police:hit, police:miss, toast, hint, sfx,
-//   sfx:loop / sfx:stop ('siren'), map:marker / map:clear (group 'gtpd').
+//   sfx:loop / sfx:stop ('siren'), map:marker / map:clear (groups 'gtpd', 'bluelight').
+//  bluelights                          the blue-light phones (traffic/bluelight.js): press E at one
+//                                      and GTPD sends a cruiser
 // Events consumed: player:bump, npc:hit.
 import { RoadNet } from './roadnet.js';
 import { Signals } from './signals.js';
 import { VehicleSim } from './vehicles.js';
 import { placeParkedCars, parkCar } from './parked.js';
 import { Enforcement } from './police.js';
+import { BlueLights } from './bluelight.js';
 import { TYPES, T_BUS, T_POLICE, buildVehicleMesh } from './models.js';
 
 export function createTraffic(world) {
@@ -45,13 +48,15 @@ export function createTraffic(world) {
   const sim = new VehicleSim(world, net, signals);
   const parked = placeParkedCars(world, sim);
   const police = new Enforcement(world, sim, signals);
-  world.scene.add(signals.group, sim.group, police.group);
+  const bluelights = new BlueLights(world, police);
+  world.scene.add(signals.group, sim.group, police.group, bluelights.group);
 
   const perf = { avgMs: 0, lastMs: 0, parked };
   return {
     signals,
     sim,
     police,
+    bluelights,
     perf,
     vehicles: sim.vehicles,
     wanted: police.wanted,
@@ -120,6 +125,7 @@ export function createTraffic(world) {
       if (dt > 0) {
         signals.update();
         police.update(dt);
+        bluelights.update(dt);
         sim.update(dt);
       }
       const ms = performance.now() - t0;

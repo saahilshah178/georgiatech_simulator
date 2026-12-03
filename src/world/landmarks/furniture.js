@@ -77,6 +77,26 @@ export function buildFurniture(ctx) {
 
   // ── campus pedestrian lamps + blue-light phones along footpaths in the core ──
   let pedLamps = 0, phones = 0;
+  // where each phone stands, for the blue-light calls (src/traffic/bluelight.js)
+  const phoneSpots = [];
+  const phone = (px, pz, yaw) => {
+    const y = terrain.heightAt(px, pz);
+    const c = chunk(px, pz);
+    const P = placer(c.solid, px, y, pz, yaw);
+    P.box(0, 1.35, 0, 0.26, 2.7, 0.26, '#1d2a3a');
+    P.box(0, 1.9, 0, 0.28, 0.25, 0.28, '#f2f2ee');
+    P.box(0, 1.35, 0.15, 0.2, 0.3, 0.08, '#EAAA00');
+    c.glow.box(px, y + 2.86, pz, 0.24, 0.32, 0.24, '#3b7bff');
+    collision.addCircle(px, pz, 0.15, y + 3, 'pole');
+    phoneSpots.push({ x: px, y, z: pz, yaw });
+    phones++;
+  };
+  // the phones the map knows about stand where they really are, facing the nearest walk
+  for (const pr of data.entryProps || []) {
+    if (pr.kind !== 'phone' || !free(pr.x, pr.z) || !claim(pr.x, pr.z, 60)) continue;
+    const s = segs.nearest(pr.x, pr.z, 20);
+    phone(pr.x, pr.z, s && s.d > 0.3 ? Math.atan2(s.px - pr.x, s.pz - pr.z) : 0);
+  }
   for (const p of data.paths) {
     if (p.kind !== 'footway' && p.kind !== 'cycleway' && p.kind !== 'path') continue;
     if (p.sub === 'sidewalk' || p.sub === 'crossing' || p.bridge) continue;
@@ -91,13 +111,7 @@ export function buildFurniture(ctx) {
       const c = chunk(px, pz);
       if (dist % 150 < 34 && phones < 90 && claim(px, pz, 60)) {
         // blue-light emergency phone instead of a lamp here
-        const P = placer(c.solid, px, y, pz, Math.atan2(-dx, -dz));
-        P.box(0, 1.35, 0, 0.26, 2.7, 0.26, '#1d2a3a');
-        P.box(0, 1.9, 0, 0.28, 0.25, 0.28, '#f2f2ee');
-        P.box(0, 1.35, 0.15, 0.2, 0.3, 0.08, '#EAAA00');
-        c.glow.box(px, y + 2.86, pz, 0.24, 0.32, 0.24, '#3b7bff');
-        collision.addCircle(px, pz, 0.15, y + 3, 'pole');
-        phones++;
+        phone(px, pz, Math.atan2(-dx, -dz));
         return;
       }
       c.solid.box(px, y + 1.9, pz, 0.12, 3.8, 0.12, '#25282b');
@@ -294,7 +308,7 @@ export function buildFurniture(ctx) {
       for (const m of c.meshes) m.visible = vis;
     }
   });
-  return { furniture: { roadLamps, pedLamps, phones, benches, bikes, hydrants }, lampPools: new Float32Array(lampPools) };
+  return { furniture: { roadLamps, pedLamps, phones, benches, bikes, hydrants }, lampPools: new Float32Array(lampPools), phones: phoneSpots };
 }
 
 /** Walk a polyline, calling fn(x, z, dirX, dirZ, distance) every `spacing` metres after `start`. */

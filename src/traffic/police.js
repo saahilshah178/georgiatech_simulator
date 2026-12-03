@@ -11,6 +11,7 @@
 //   Ramming traffic (hard hit)        2nd within a minute → 1★, then +1 per ram (max 3★); seen: ≥1★.
 //   Hitting a GTPD cruiser            +1★, at least 2★.
 //   Running Buzz over with a car      5★ at once (buzz:hit from npc/specials.js).
+//   Misusing a blue-light phone       the 3rd call within 5 min: 1★ (src/traffic/bluelight.js).
 //   Taking a car                      from traffic: ≥1★ (+1 if already wanted) · parked: only if seen (1★)
 //                                     · a cruiser: ≥3★ (+1 if already wanted) · a bus: ≥2★ (+1 if wanted).
 //   Fleeing a stop                    ignoring the 1★ pull-over (or driving off on the officer): 2★.
@@ -68,7 +69,7 @@ const STUN = { taser: KIT.taser.stun, beanbag: KIT.beanbag.stun, net: KIT.net.st
 const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
 
-const FINE = { red: 125, jaywalk: 40, ped: 450, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000 };
+const FINE = { red: 125, jaywalk: 40, ped: 450, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150 };
 const RED_TEXT = [
   (n) => `Ran a red on ${n}!`,
   (n) => `That light on ${n} was very, very red`,
@@ -263,6 +264,9 @@ export class Enforcement {
       case 'jaywalk':
         floor = seen ? 1 : 0;
         break;
+      case 'phone':
+        floor = 1;
+        break;
       case 'ped': {
         const n = this._recent('ped', now, 40);
         floor = n >= 6 ? 5 : Math.min(4, n);
@@ -356,6 +360,7 @@ export class Enforcement {
         case 'jaywalk': text = n === 1 ? `Jaywalking across ${street} with real conviction` : `Sprinting ${n} don't-walk signals`; break;
         case 'ped': text = `Bowling for pedestrians (${n} knocked over)`; break;
         case 'ram': text = `Bumper cars with ${n} unsuspecting ${plural(n, 'motorist')}`; break;
+        case 'phone': text = `Misusing a blue-light emergency phone${n > 1 ? ` (${n} times)` : ''}`; break;
         case 'cruiser': text = `Introducing a GTPD cruiser to your ${ride}${n > 1 ? ` (${n} times)` : ''}`; break;
         case 'carjack': text = `"Borrowing" ${n} ${plural(n, 'car')} without asking`; break;
         case 'grandtheft': text = 'Grand theft cruiser (it still smells like coffee)'; break;

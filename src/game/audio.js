@@ -492,6 +492,14 @@ const SOUNDS = {
     this._tone(o, { type: 'square', f0: 1760 * r, t: t + 0.11, dur: 0.07, gain: 0.08 });
     return 0.2;
   },
+  // A blue-light phone: the button's chirp, then the line ringing out.
+  callbox(o, t, r) {
+    for (let i = 0; i < 3; i++) this._tone(o, { type: 'square', f0: (i % 2 ? 1400 : 950) * r, t: t + i * 0.16, dur: 0.12, gain: 0.07 });
+    for (const k of [0, 1.1]) {
+      for (const f of [440, 480]) this._tone(o, { f0: f * r, t: t + 0.6 + k, dur: 0.8, gain: 0.07, attack: 0.02 });
+    }
+    return 2.6;
+  },
   thwip(o, t, r) {
     this._hiss(o, { f0: 3400 * r, f1: 700, q: 2, t, dur: 0.14, gain: 0.45, attack: 0.002 });
     this._tone(o, { f0: 1400 * r, f1: 350, t, dur: 0.1, gain: 0.1 });

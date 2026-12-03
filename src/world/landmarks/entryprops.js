@@ -14,7 +14,7 @@ export function buildEntryProps(ctx) {
   const B = site.solid;
   let n = 0;
   for (const p of props) {
-    if (p.kind === 'phone' || collision.buildingAt(p.x, p.z)) continue;
+    if (collision.buildingAt(p.x, p.z)) continue;
     const y = terrain.heightAt(p.x, p.z);
     if (p.kind === 'bollard') {
       B.cyl(p.x, y - 0.2, p.z, 0.09, 1.1, STEEL, 'cyl6');
