@@ -71,6 +71,22 @@
 .bz-charges li { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px dashed rgba(0, 48, 87, 0.25); font-size: 14.5px; }
 .bz-charges li span { flex: 1; }
 .bz-charges li b { font-variant-numeric: tabular-nums; color: #003057; }
+.bz-sub { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-weight: 700; font-size: 13px; color: #43566a; }
+.bz-sub b { font-variant-numeric: tabular-nums; color: #003057; }
+.bz-mult { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(0, 48, 87, 0.06); display: grid; gap: 3px; }
+.bz-mult div { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.bz-mult b { font-variant-numeric: tabular-nums; color: #003057; }
+.bz-mult .bz-peak { color: #eaaa00; letter-spacing: 1px; text-shadow: 0 1px 0 #7a5d00; }
+.bz-mult .bz-peak i { font-style: normal; color: rgba(0, 48, 87, 0.18); text-shadow: none; }
+.bz-x { font-weight: 800; }
+.bz-x b { font: 900 20px var(--display, Georgia, serif); color: #b3141b; }
+.bz-best { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; font-size: 12.5px; color: #5b6d80; font-weight: 700; }
+.bz-best span { flex: 1; }
+.bz-best b { font-variant-numeric: tabular-nums; color: #003057; font-size: 14px; }
+.bz-best em { display: none; font: 900 12px var(--display, Georgia, serif); letter-spacing: 0.14em; text-transform: uppercase; font-style: normal; color: #fff; background: #b3141b; padding: 3px 8px 2px; border-radius: 4px; transform: rotate(-3deg); }
+.bz-best.record em { display: inline-block; animation: bzRecord 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.4s both; }
+.bz-best.record b { color: #b3141b; }
+@keyframes bzRecord { from { transform: rotate(-3deg) scale(2.2); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
 .bz-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding-top: 8px; border-top: 2px solid #003057; font-weight: 800; }
 .bz-total span { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #5b6d80; }
 .bz-total b { font: 900 26px var(--display, Georgia, serif); color: #003057; font-variant-numeric: tabular-nums; }

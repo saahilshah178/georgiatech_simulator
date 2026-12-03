@@ -1,10 +1,13 @@
 // Persistent progress (localStorage `gtsim.progress`): achievements, best mission times, collected
-// T tokens, lifetime stats and play time. Also owns the achievement triggers.
+// T tokens, lifetime stats and play time. Also owns the achievement triggers and the GTPD records
+// (life.bestFine: the biggest fine ever charged, life.longestEvade: the longest pursuit in seconds,
+// life.escapes / life.arrests).
 import { bus } from '../core/events.js';
 import { MPH } from '../core/math.js';
 import { readStore, writeStore } from './settings.js';
 
 const KEY = 'gtsim.progress';
+const LIFE = { distance: 0, topSpeed: 0, crashes: 0, redLights: 0, playtime: 0, missions: 0, escapes: 0, arrests: 0, bestFine: 0, longestEvade: 0 };
 const MILE = 1609.34;
 
 /** Built-in achievements (others can arrive from other systems through the `achievement` event). */
@@ -47,7 +50,7 @@ export class Progress {
       best: d.best || {}, // mission id -> seconds
       medals: d.medals || {}, // mission id -> 'gold' | 'silver' | 'bronze'
       tokens: d.tokens || [],
-      life: { distance: 0, topSpeed: 0, crashes: 0, redLights: 0, playtime: 0, missions: 0, ...(d.life || {}) },
+      life: { ...LIFE, ...(d.life || {}) },
       seenModes: d.seenModes || {},
       onboard: d.onboard || 0,
     };
@@ -80,6 +83,12 @@ export class Progress {
         if (e.busted || e.result === 'caught' || e.caught) this.unlock('busted');
         else this.unlock('fugitive');
       }
+    });
+    bus.on('police:escaped', (e) => {
+      const L = this.data.life;
+      L.escapes++;
+      if ((e.evaded || 0) > L.longestEvade) L.longestEvade = e.evaded;
+      this.save();
     });
     bus.on('poi:discovered', (e) => {
       const n = e.count ?? 0;
@@ -120,6 +129,22 @@ export class Progress {
     return out;
   }
 
+  /**
+   * An arrest: record the fine against the personal best (bigger is better: it means you evaded
+   * longer) and the evasion time. Returns { best, prev, record, longest, longestRecord }.
+   */
+  recordArrest(total, evaded = 0) {
+    const L = this.data.life;
+    const prev = L.bestFine || 0;
+    const record = total > prev;
+    if (record) L.bestFine = total;
+    const longestRecord = evaded > (L.longestEvade || 0);
+    if (longestRecord) L.longestEvade = evaded;
+    L.arrests++;
+    this.save();
+    return { best: L.bestFine, prev, record, longest: L.longestEvade, longestRecord };
+  }
+
   save() {
     this._dirty = false;
     writeStore(KEY, this.data);
@@ -130,7 +155,7 @@ export class Progress {
     this.data.best = {};
     this.data.medals = {};
     this.data.tokens = [];
-    this.data.life = { distance: 0, topSpeed: 0, crashes: 0, redLights: 0, playtime: 0, missions: 0 };
+    this.data.life = { ...LIFE };
     this.data.seenModes = {};
     this.data.onboard = 0;
     this.save();

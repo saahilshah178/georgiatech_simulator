@@ -1,10 +1,12 @@
-// GTPD overlays: the BUSTED sequence (flashing lights + stamp, fade to black, the charge sheet) and the
-// small 1-star ticket slip. Pure presentation: src/traffic/police.js decides when each step happens.
+// GTPD overlays: the BUSTED sequence (flashing lights + stamp, fade to black, the charge sheet with the
+// evasion multiplier and the personal best) and the small 1-star ticket slip. Pure presentation:
+// src/traffic/police.js decides when each step happens.
 import './busted.css';
 
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const stars = (n) => '★'.repeat(n) + '<i>' + '★'.repeat(Math.max(0, 5 - n)) + '</i>';
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function rows(charges) {
   return charges.map((c) => `<li><span>${esc(c.text)}</span><b>${money(c.fine)}</b></li>`).join('');
@@ -22,7 +24,14 @@ export class BustedScreen {
         <header><span class="bz-seal">GT</span><div><small>Georgia Tech Police Department</small><strong>Arrest report</strong></div><span class="bz-stars"></span></header>
         <h1>BUSTED</h1>
         <ul class="bz-charges"></ul>
+        <div class="bz-sub"><span>Charges</span><b></b></div>
+        <div class="bz-mult">
+          <div><span>Time evading GTPD</span><b class="bz-ev"></b></div>
+          <div><span>Peak wanted level</span><b class="bz-peak"></b></div>
+          <div class="bz-x"><span>Evasion multiplier</span><b></b></div>
+        </div>
         <div class="bz-total"><span>Total owed to the Bursar</span><b></b></div>
+        <div class="bz-best"><span>Personal best</span><b></b><em>New record!</em></div>
         <p class="bz-note"></p>
         <button class="bz-go">Walk it off <kbd>E</kbd></button>
       </div>`;
@@ -54,11 +63,25 @@ export class BustedScreen {
     this.el.classList.add('show-fade');
   }
 
-  /** Step 3: the charge sheet over black. `onDone` runs once when the player dismisses it. */
-  showCard({ charges, total, stars: n, note }, onDone) {
-    this.card.querySelector('.bz-stars').innerHTML = stars(n);
-    this.card.querySelector('.bz-charges').innerHTML = rows(charges);
-    this.card.querySelector('.bz-total b').textContent = money(total);
+  /**
+   * Step 3: the charge sheet over black. `onDone` runs once when the player dismisses it.
+   * base = the charges added up; multiplier = the evasion multiplier (time evaded, peak stars);
+   * total = base × multiplier; best = the personal best total (record = this one beat it).
+   */
+  showCard({ charges, base, evaded = 0, peak, multiplier = 1, total, best = 0, prevBest = 0, record = false, stars: n, note }, onDone) {
+    const c = this.card;
+    c.querySelector('.bz-stars').innerHTML = stars(n);
+    c.querySelector('.bz-charges').innerHTML = rows(charges);
+    const sub = base ?? charges.reduce((t, x) => t + x.fine, 0);
+    c.querySelector('.bz-sub b').textContent = money(sub);
+    c.querySelector('.bz-ev').textContent = clock(evaded);
+    c.querySelector('.bz-peak').innerHTML = stars(peak ?? n);
+    c.querySelector('.bz-x b').textContent = `×${multiplier.toFixed(1)}`;
+    c.querySelector('.bz-total b').textContent = money(total);
+    const bestEl = c.querySelector('.bz-best');
+    bestEl.classList.toggle('record', !!record);
+    bestEl.querySelector('span').textContent = record ? (prevBest > 0 ? `Personal best (was ${money(prevBest)})` : 'Personal best') : 'Personal best';
+    bestEl.querySelector('b').textContent = money(Math.max(best, total));
     this.card.querySelector('.bz-note').textContent = note || '';
     this.el.classList.add('show-card');
     this._done = onDone;
