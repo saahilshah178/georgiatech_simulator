@@ -86,7 +86,65 @@ const GOTHIC = {
   roof: { type: 'hip', mat: 'slate', color: '#5c5f63', pitch: 22, rise: 3.0, overhang: 0.2 },
 };
 
+// ---- the little eateries by the Student Center: single-storey brick-and-glass pavilions under pale
+// standing-seam mono-pitch roofs (sat). Walls not visible in any ref: assumed brick with shopfront glazing.
+const EATERY = {
+  style: 'retail',
+  mat: 'brick', wall: '#a55c45', trim: '#d9d6cf', base: '#8f8a82', baseH: 0.4,
+  bay: 4.2, floorH: 5, groundH: 0, ground: 'storefront', winW: 3.4, winH: 3.0, sill: 0.4, mullX: 3, mullY: 1, frame: '#3b3f43', cornice: 0.2, band: 0,
+  roof: { type: 'shed', high: 'N', pitch: 7, mat: 'seam', color: '#d8dad9', overhang: 0.9 },
+};
+
 export default {
+  'The Pavilion': { ...EATERY, height: 6.5, note: 'ref: sat only (two pale standing-seam mono-pitch roofs). Walls assumed.' },
+  "Dunkin'": { ...EATERY, height: 5.5, note: 'ref: sat only (shares a standing-seam roof with Jimmy John\'s, patio with umbrellas on the W). Walls assumed.' },
+  "Jimmy John's": { ...EATERY, height: 5.5, note: 'ref: sat only. Walls assumed.' },
+  'Lamar Allen Sustainable Education Building': {
+    style: 'midcentury', height: 13,
+    mat: 'brick', wall: '#93533f', bay: 3.6, floorH: 4.0, winW: 2.4, winH: 1.8, pierEvery: 0, mullX: 2,
+    roof: { type: 'flat', mat: 'gravel', color: '#a39a86' },
+    note: 'ref: sat only (plain flat gravel roof, three small plant boxes). Brick midcentury walls assumed from the campus context.',
+  },
+  'Student Center Parking Deck': {
+    style: 'deck',
+    height: 12.5,
+    wall: '#c9c4b8', accent: '#bdb8ac', floorH: 3.1, bay: 8.5, winH: 1.7, sill: 1.15,
+    features: [{ type: 'ledge', y: 12.5, d: 0.3, th: 0.9, color: '#d0cbc0', mat: 'concrete' }],
+    note: 'ref: street views S/W/SE (open concrete deck, pale spandrel bands and slim railings, about four levels), sat (flat deck roof with stalls).',
+  },
+  'Hampton Inn Atlanta-Georgia Tech Downtown': {
+    style: 'apartments',
+    height: 21,
+    mat: 'stucco', wall: '#cdbd9f', trim: '#e2d8c4', base: '#7d5d43', baseMat: 'stucco', baseH: 4.0,
+    bay: 3.6, floorH: 2.95, groundH: 4.2, ground: 'storefront', winW: 1.2, winH: 1.5, sill: 0.8, mullX: 1, mullY: 2,
+    pierEvery: 3, pierW: 0.9, accent: '#d9cbb0', band: 0, cornice: 0.8, frame: '#ece6da', balcony: 0,
+    roof: { type: 'hip', mat: 'membrane', color: '#cdb996', pitch: 18, rise: 3 },
+    features: [{ type: 'canopy', side: 'S', t: 0.5, w: 10, d: 6, y: 4, color: '#cdbd9f', posts: 2 }],
+    note: 'ref: street views N/E/S/W (tan EIFS hotel, seven storeys of small punched windows between shallow pilasters, dark brown ground storey, porte-cochère), sat (pale hipped roof). Map height 12 m was too low.',
+  },
+  'Wells Fargo': {
+    style: 'retail',
+    height: 6,
+    mat: 'stucco', wall: '#f0eeea', trim: '#c8102e', trimMat: 'plain', base: '#d8d5cf', baseH: 0.4,
+    bay: 4.5, floorH: 6, groundH: 0, winW: 2.4, winH: 2.6, sill: 0.6, mullX: 2, mullY: 1, cornice: 1.0, band: 0, frame: '#4a4d50',
+    features: [{ type: 'canopy', side: 'S', t: 0.6, w: 12, d: 8, y: 4.2, color: '#f0eeea', posts: 2 }],
+    note: 'ref: street views N/W (single-storey white bank, red sign band along the top, drive-through canopy), sat.',
+  },
+  'Reck Garage': {
+    style: 'metal',
+    height: 4.2,
+    mat: 'panel', wall: '#c9cdd0', bay: 2.5, floorH: 4.2, winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 1,
+    glass: '#3c4a53', reflect: 0.6, frame: '#9aa0a4', cornice: 0, parapet: 0,
+    roof: { type: 'flat', mat: 'seam', color: '#2f3946' },
+    features: [{ type: 'ledge', y: 4.4, d: 3.2, th: 0.45, color: '#e9eaea' }],
+    note: 'ref: GT photo + street views (glass-and-panel pavilion for the Ramblin\' Wreck under a thin white cantilevered roof, solar panels on top per sat).',
+  },
+  'John and Joyce Caddell Building': {
+    style: 'brick-modern',
+    mat: 'brick', wall: '#9c5440', bay: 4, floorH: 4.4, winW: 2.6, winH: 2.2, mullX: 3,
+    roof: { type: 'shed', high: 'W', pitch: 6, mat: 'seam', color: '#d9dcdd' },
+    note: 'ref: sat (pale standing-seam metal roof), street view E (red brick wall). Windows not visible in refs: assumed.',
+  },
   'Engineering Science and Mechanics Building': {
     ...GOTHIC, height: 12.5,
     features: [
@@ -97,7 +155,7 @@ export default {
   },
   'Daniel Guggenheim School of Aerospace Engineering': {
     ...GOTHIC, wall: '#a0604c', height: 11, pierEvery: 0, mullY: 4,
-    roof: { type: 'gable', mat: 'slate', color: '#5c5f63', pitch: 40, overhang: 0.2 },
+    roof: { type: 'gable', mat: 'slate', color: '#5c5f63', pitch: 32, rise: 5, overhang: 0.2 },
     features: [
       { type: 'portal', side: 'S', t: 0.5, w: 5, h: 6, d: 1.0, open: 2.4, arch: 0.8, color: '#e1dac8' },
       { type: 'gablet', side: 'E', t: 0.3, w: 8, h: 4.5, coping: '#e1dac8' },

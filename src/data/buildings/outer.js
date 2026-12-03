@@ -15,7 +15,7 @@ const rect = (x0, z0, x1, z1) => [x0, z0, x1, z0, x1, z1, x0, z1];
 // (paired sash, 2x2 lights), stacked glazed oriel bays, gabled brick dormer-pavilions with louvred
 // vents, grey asphalt-shingle hipped roofs on the lower blocks.
 const NAA = {
-  style: 'brick-modern', mat: 'brick', wall: '#a24f37', jointTone: 0.62,
+  style: 'brick-modern', mat: 'brick', wall: '#b35f44', jointTone: 0.62,
   trim: '#d8c9a8', trimMat: 'stone', base: '#d6c7a6', baseMat: 'stone', baseH: 3.6,
   frame: '#f1efe9', glass: '#26313a', reflect: 0.45, accent: '#d8c9a8',
   bay: 3.1, floorH: 3.1, groundH: 3.6, winW: 1.25, winH: 1.7, sill: 0.8, mullX: 2, mullY: 2,
@@ -23,7 +23,7 @@ const NAA = {
   roof: { type: 'hip', mat: 'shingle', color: '#5f6164', pitch: 30, overhang: 0.3 },
   parapet: 0,
 };
-const NAA_FLAT = { ...NAA, roof: { type: 'flat', mat: 'membrane', color: '#9d9b96' }, parapet: 1.0 };
+const NAA_FLAT = { ...NAA, roof: { type: 'hip', mat: 'shingle', color: '#6a6b6d', pitch: 30, overhang: 0.3 } };
 // stacked glass oriel: a narrow tower rising from the base course, white frames, glazed on 3 sides
 const oriel = (x, z, yaw, h, extra = {}) => ({
   type: 'bay', at: [x, z], w: 3.6, d: 1.3, y: 3.6, h: h - 3.6, cant: 0.6, windows: 2,
@@ -130,6 +130,13 @@ const GT_BRICK_OFFICE = {
   features: [{ type: 'gablet', side: 'E', t: 0.3, w: 8, h: 4, d: 4, coping: '#d6ccb4' }, { type: 'gablet', side: 'E', t: 0.75, w: 8, h: 4, d: 4, coping: '#d6ccb4' }],
   note: 'ref: sv_02_e: 4-storey red-brick office row along the street with gable ends and buff string courses; sv_01_n shows the houses behind.',
 };
+// Inspire Atlanta (student housing off Marietta St): white roofs, red-brick lower floors and corners,
+// grey and white panel upper floors with big windows
+const INSPIRE = {
+  ...APT_MOD, wall: '#cfd0cf', accent: '#9a4c36', base: '#9a4c36', baseMat: 'brick', baseH: 7, winW: 2.2, winH: 2.0,
+  roof: { type: 'flat', mat: 'membrane', color: '#e3e2de' },
+  note: 'ref: sat.jpg (white roofs, courtyards with pool deck, red-brick strips at the edges), sv_02_ne background (red brick and grey panel with large windows). Facades only partly seen: approximate.',
+};
 
 export default {
   // ============================================================ North Avenue Apartments
@@ -149,7 +156,9 @@ export default {
       { ring: rect(504, 528.6, 522, 611.3), height: 35.5, ...NAA_FLAT,
         features: [
           oriel(502.9, 548, 0, 32.4), oriel(502.9, 594, 0, 32.4),
-          { type: 'tower', at: [513, 569], w: 12, d: 9, h: 4.5, yaw: 0, ...NAA_FLAT, winW: 1.4, winH: 2.0, ground: 'same', groundH: 0, baseH: 0 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.2, w: 9, h: 4.5, d: 5 }, { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.5, w: 9, h: 4.5, d: 5 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.8, w: 9, h: 4.5, d: 5 }, { type: 'gablet', coping: '#d8c9a8', side: 'W', t: 0.25, w: 9, h: 4.5, d: 5 },
+          { type: 'gablet', coping: '#d8c9a8', side: 'W', t: 0.75, w: 9, h: 4.5, d: 5 },
         ] },
       // courtyard block with the arched entrance loggia (the "N" entrance)
       { ring: rect(482.5, 566, 504, 583.6), height: 22.2, ...NAA,
@@ -162,7 +171,7 @@ export default {
   },
   'North Avenue Apartments South': {
     ...NAA,
-    wall: '#ad5a3e', height: 26.5,
+    wall: '#bb6648', height: 26.5,
     features: [
       oriel(422.8, 668, 0, 23.4), oriel(422.8, 696, 0, 23.4), oriel(443.0, 680, 0, 23.4),
       { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.3, w: 9, h: 4.5, d: 5 },
@@ -175,17 +184,18 @@ export default {
   },
   'North Avenue Apartments East': {
     ...NAA_FLAT,
-    wall: '#9a4934', height: 48,
+    wall: '#a9573f', height: 46,
     features: [
       oriel(503.6, 660, 0, 45), oriel(503.6, 700, 0, 45),
-      { type: 'tower', at: [514, 646], w: 15, d: 10, h: 3.5, yaw: 0, ...NAA_FLAT, winW: 1.2, winH: 1.6, ground: 'same', groundH: 0, baseH: 0 },
-      { type: 'tower', at: [514, 728], w: 15, d: 10, h: 3.5, yaw: 0, ...NAA_FLAT, winW: 1.2, winH: 1.6, ground: 'same', groundH: 0, baseH: 0 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.2, w: 9, h: 4.5, d: 5 }, { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.5, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.8, w: 9, h: 4.5, d: 5 }, { type: 'gablet', coping: '#d8c9a8', side: 'W', t: 0.3, w: 9, h: 4.5, d: 5 },
+      { type: 'gablet', coping: '#d8c9a8', side: 'W', t: 0.7, w: 9, h: 4.5, d: 5 },
     ],
     note: 'ref: housing.gatech.edu photo from the plaza steps (W front). About 15 storeys over a buff base; stepped pavilion tops. E side faces the Connector, assumed the same.',
   },
   'North Avenue Apartments West': {
     ...NAA,
-    wall: '#ad5a3e', height: 19.5,
+    wall: '#bb6648', height: 19.5,
     features: [
       oriel(442.2, 551, 0, 16.4), oriel(442.2, 580, 0, 16.4),
       { type: 'gablet', coping: '#d8c9a8', side: 'E', t: 0.42, w: 9, h: 4.8, d: 5 },
@@ -200,10 +210,10 @@ export default {
     accent: '#93452f', pierEvery: 1, pierW: 1.2, frame: '#3b4046', glass: '#26313a',
     bay: 4.6, floorH: 5.5, winW: 2.6, winH: 2.2, sill: 1.6, mullX: 1, mullY: 1, band: 0.3, cornice: 0.5,
     height: 12,
-    roof: { type: 'gable', mat: 'seam', color: '#4f8f86', pitch: 22, overhang: 1.2 },
+    roof: { type: 'hip', mat: 'seam', color: '#6faea3', pitch: 24, overhang: 1.2 },
     features: [
       { type: 'colonnade', side: 'N', w: 30, d: 3.5, h: 4.5, spacing: 4.5, square: true },
-      { type: 'ledge', side: 'S', y: 8.5, d: 1.5, th: 0.25, color: '#4f8f86' },
+      { type: 'ledge', side: 'S', y: 8.5, d: 1.5, th: 0.25, color: '#6faea3' },
     ],
     note: 'ref: housing.gatech.edu NAA East photo shows the Recreation Center: buff split-face block with brick piers, louvred clerestory, green standing-seam gable roof with deep eaves, square-pier arcade at the plaza.',
   },
@@ -328,9 +338,11 @@ export default {
     note: 'sv_03_s: Turner office slab, brick with precast base, glassy top floor and thin projecting roof slab.',
   },
   'TBS': {
-    style: 'blank', mat: 'brick', wall: '#9a5038', trim: '#d9d4c8', trimMat: 'concrete', baseH: 0, cornice: 0.4, parapet: 0.8,
+    style: 'brick-modern', mat: 'brick', wall: '#9a5038', trim: '#d9d4c8', trimMat: 'concrete', base: '#bdb8ad', baseH: 0.4,
+    frame: '#e4e2dc', glass: '#2d4a48', reflect: 0.5, bay: 3.4, floorH: 4.2, winW: 1.5, winH: 2.3, sill: 0.9, mullX: 1, mullY: 2, band: 0, cornice: 0.4,
     roof: { type: 'flat', mat: 'membrane', color: '#e4e3df' },
-    note: 'sv_04_w (Turner Broadcasting): studio block in plain red brick, almost windowless, louvres and ducts; white roof (sat).',
+    features: [{ type: 'patch', side: 'W', t: 0.85, w: 8, style: 'curtain', glass: '#3b5a5c', frame: '#c9ccce' }],
+    note: 'ref: sv_03_w: 3-4 storey red-brick block with punched white-framed windows, a glazed stair corner, concrete columns of a bridge; sv_02_s: blank brick studio walls. White roofs (sat).',
   },
   'Turner Studios': {
     style: 'blank', mat: 'brick', wall: '#9a5038', trim: '#d9d4c8', trimMat: 'concrete', baseH: 0, cornice: 0.4, parapet: 0.8,
@@ -539,6 +551,21 @@ export default {
     style: 'retail', mat: 'brick', wall: '#2a2b2d', trim: '#2a2b2d', frame: '#141516', ground: 'storefront', groundH: 4.5, height: 5, cornice: 0.4,
     note: 'assumed to match Prime Cigar Bar next door (same owner, black-painted single storey) with a glazed front to Peachtree.',
   },
+  'Inspire Atlanta 1': { ...INSPIRE },
+  'Inspire Atlanta 2': { ...INSPIRE },
+  'Inspire Atlanta 3': { ...INSPIRE },
+  'Grace Midtown Church Old Auditorium': {
+    style: 'retail', mat: 'brick', wall: '#9a6a52', trim: '#cfc9bd', trimMat: 'concrete', ground: 'same', groundH: 0, floorH: 4, bay: 4, winW: 1.6, winH: 1.6, sill: 1.2,
+    height: 4.6, cornice: 0.4, roof: { type: 'flat', mat: 'membrane', color: '#77736d' },
+    note: 'ref: sat.jpg (flat dark grey roof, low block among parking), sv_03_ne (low building seen through the fence). Brick assumed like the sanctuary.',
+  },
+  'Kidtown': {
+    style: 'house', mat: 'siding', wall: '#d6cfc0', trim: '#efece4', height: 3.8, floorH: 3.6, winW: 1.2, winH: 1.4, bay: 4,
+    roof: { type: 'gable', mat: 'seam', color: '#c9bc9c', pitch: 12, overhang: 0.6 },
+    features: [{ type: 'canopy', side: 'W', w: 30, d: 2.5, y: 2.8, color: '#c9bc9c', posts: true }],
+    note: 'ref: sat.jpg: long narrow building under a low-pitched tan metal roof with a covered walk on the W, shade sails over the play yard. Walls barely visible in sv: assumed light siding.',
+  },
+  'Grace Midtown Church Pavilion': { style: 'canopy', roof: { type: 'gable', mat: 'seam', color: '#d8d2c2', pitch: 15 }, note: 'ref: sat.jpg: open shelter by the play yard with fabric shade sails.' },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */

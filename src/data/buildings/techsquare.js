@@ -65,6 +65,202 @@ const SHOP = {
 
 export default {
 
+  // ============================================================ long tail (checked against sat; sv where noted)
+  'Renaissance Atlanta Midtown Hotel': {
+    ...MIDTOWN_RESI,
+    mat: 'concrete', wall: '#b9a58c', trim: '#d8ccb9', accent: '#8d7a64', frame: '#4b4f52', glass: '#2e3c45', bay: 3.6, winW: 2.6, winH: 2.2, sill: 0.6,
+    base: '#5b5650', baseMat: 'stone', baseH: 6, groundH: 6, balcony: 0,
+    note: 'ref: sv_01 (tan precast with large windows, glazed retail base on W Peachtree), sat. Only one street view; other faces assumed alike.',
+  },
+  'Biltmore at Midtown Apartments': {
+    ...MIDTOWN_RESI, mat: 'brick', wall: '#a2563d', trim: '#e2ddd2', frame: '#e8e6e0', bay: 3.4, winW: 1.6, winH: 2.0, sill: 0.8, groundH: 4.5, base: '#c9c1b2', baseMat: 'stone', baseH: 1,
+    note: 'ref: sat only (U-plan around a raised court with a pool). No street view found; brick assumed to match its Biltmore neighbours.',
+  },
+  'Centergy Parking Deck': { ...DECK, wall: '#cfc8b8', accent: '#c6bfae', note: 'ref: sat (open top deck, ramps). Facade colour assumed (no street view).' },
+  'Georgia Center - Hotel and Center Parking': { ...DECK, wall: '#c9c4b8', note: 'ref: sat (open top deck with cars). No street view.' },
+  'NCR Parking': {
+    ...DECK, wall: '#a5a8aa', accent: '#8d9194', trim: '#b0b2b4',
+    note: 'ref: sat (top deck; glazed link and pool block to the S). Grey precast assumed to match NCR.',
+  },
+  'The Varsity Parking Deck': { ...DECK, wall: '#c3bba9', note: 'ref: sat (concrete open deck next to the Varsity). No street view.' },
+  'One Georgia Center Parking': { ...DECK, wall: '#c8c3b7', bay: 9, note: 'ref: sat (low deck with landscaped forecourt). No street view.' },
+  'Emory University Hospital Midtown Heliport': {
+    style: 'precast', mat: 'concrete', wall: '#cfc9bc', trim: '#ddd8cc', frame: '#5b5e60', glass: '#2c3943', bay: 3.6, floorH: 4.0, winW: 2.0, winH: 1.8, sill: 1.0,
+    roof: { type: 'flat', mat: 'concrete', color: '#7d7f80' },
+    features: [{ type: 'box', at: [893, 775], w: 10, d: 10, h: 0.6, color: '#8b8d8e' }],
+    note: 'ref: sat (helipad square on the hospital roof). Pad markings not modelled.',
+  },
+  'The Mark Atlanta': {
+    ...MIDTOWN_RESI, wall: '#e5e4df', accent: '#4a5056', frame: '#3b4045', glass: '#2a3640', balcony: 1,
+    note: 'ref: sat (white slab with roof plant, pool court). Mapped height 14 m looks too low for this student high-rise; left as mapped.',
+  },
+  '100 Midtown Student Apartments': {
+    ...MIDTOWN_RESI, mat: 'brick', wall: '#9a4e38', trim: '#e3dfd6', frame: '#e6e5e0', bay: 3.2, winW: 1.6, winH: 2.0, sill: 0.8,
+    note: 'ref: sat (long narrow slab, brick parapet edge). No street view.',
+  },
+  'Hub Atlanta': {
+    ...MIDTOWN_RESI, mat: 'brick', wall: '#5a4a44', trim: '#ecebe6', frame: '#2f3337', glass: '#27323a', winW: 2.2,
+    note: 'ref: sat (dark brick and white panel blocks, roof pool). Only the low liner is in this footprint.',
+  },
+  'Home2 Suites by Hilton Atlanta Midtown': {
+    ...MIDTOWN_RESI, mat: 'brick', wall: '#8b5a46', trim: '#d9d2c4', frame: '#3a3e42', bay: 3.6, winW: 1.8, winH: 1.7, sill: 0.9,
+    note: 'ref: sat (brick parapet, flat roof with plant). No street view.',
+  },
+  'the Rive Spring St': {
+    ...MIDTOWN_RESI, wall: '#e4e3de', accent: '#5f666c', balcony: 1, note: 'ref: sat (white panel apartments with roof pool). No street view.',
+  },
+  'Parking Deck': {
+    ...DECK, wall: '#d6d3cb', roof: { type: 'flat', mat: 'concrete', color: '#9b8676' },
+    features: [{ type: 'box', at: [649, -470], w: 9, d: 18, h: 0.3, color: '#2fa4b0' }],
+    note: 'ref: sat (podium deck under the University House pool court; the pool sits on top).',
+  },
+  "Pritchett Children's Center": {
+    ...SHOP, mat: 'brick', wall: '#a35a43', trim: '#e2dcd0', floorH: 3.6, groundH: 3.8, bay: 3.2,
+    roof: { type: 'mansard', mat: 'shingle', color: '#6b6a68', pitch: 60 },
+    note: 'ref: sat (grey mansard round a flat white roof; red-roofed gazebo in the yard). Brick colour assumed.',
+  },
+  'Center for the Visually Impaired': {
+    style: 'precast', mat: 'concrete', wall: '#cbbfa8', trim: '#ddd4c3', trimMat: 'concrete', frame: '#4e4f4f', glass: '#2b3740', bay: 3.4, floorH: 4.0,
+    groundH: 4.5, ground: 'storefront', winW: 2.6, winH: 1.8, sill: 0.9, mullX: 2, cornice: 0.4, parapet: 1.0, roof: { type: 'flat', mat: 'membrane', color: '#bdbbb3' },
+    note: 'ref: sat (square block, central roof plant). Material assumed buff precast.',
+  },
+  'The Varsity': {
+    style: 'retail', mat: 'stucco', wall: '#f1ede4', trim: '#c8102e', trimMat: 'panel', accent: '#c8102e', frame: '#c8102e', glass: '#28323a', reflect: 0.5,
+    floorH: 4.5, groundH: 4.5, ground: 'storefront', bay: 4, cornice: 0.8, parapet: 0.9, roof: { type: 'flat', mat: 'membrane', color: '#e9e7e1' },
+    legacy: true,
+    note: 'ref: sat (long white roof, red edge). legacy: true keeps the red V pylon, roof trim and THE VARSITY lettering.',
+  },
+  'Concentra Urgent Care': { ...SHOP, mat: 'stucco', wall: '#d9d3c6', trim: '#ece8df', note: 'ref: sat (single-storey box in a parking lot).' },
+  'Law & Moran, Attorneys At Law': { ...SHOP, wall: '#8a5844', note: 'ref: sat (two-storey brick office, flat roof).' },
+  'Recovery Resources of Atlanta, Inc.': { ...SHOP, wall: '#91604c', note: 'ref: sat (narrow flat-roofed storefront).' },
+  'Midtown Assistance Center': { ...SHOP, mat: 'stucco', wall: '#e2ddd2', note: 'ref: sat (white flat-roofed storefront with fire escape).' },
+  'Covenant Community, Inc.': { ...SHOP, wall: '#7e5444', note: 'ref: sat (narrow two-storey brick storefront).' },
+  'Aroma Midtown': {
+    ...SHOP, mat: 'stucco', wall: '#d7d0c3', roof: { type: 'gable', mat: 'seam', color: '#9aa1a6', pitch: 18 },
+    note: 'ref: sat (standing-seam metal gable roof).',
+  },
+  'BP': {
+    ...SHOP, mat: 'stucco', wall: '#e8e6e0', trim: '#2f8a3a', groundH: 4.5, floorH: 4.5,
+    note: 'ref: sat (white flat-roofed shop with fuel canopy to the S; canopy is a separate map feature).',
+  },
+  'Chevron': {
+    ...SHOP, mat: 'stucco', wall: '#e9e7e1', trim: '#1f5fa8', groundH: 4.5, floorH: 4.5,
+    note: 'ref: sat (station shop with canopy).',
+  },
+  'Bank of America Plaza ATM': {
+    ...SHOP, mat: 'stone', wall: '#d8cfc0', groundH: 3, floorH: 3, roof: { type: 'pyramid', mat: 'seam', color: '#e9e8e3', pitch: 30 },
+    note: 'ref: sat (small kiosk with a white pyramid roof in the plaza garden).',
+  },
+  // North Avenue MARTA station (1982): concrete with brown roofs, a skylit pyramid on the headhouse
+  // and a long sawtooth glass roof over the platforms' entrance.
+  'North Avenue Bus Platform': {
+    style: 'precast', mat: 'concrete', wall: '#b9b3a7', trim: '#a39d91', frame: '#3c3f42', glass: '#20282e', bay: 6, floorH: 4.5, groundH: 4.5,
+    ground: 'storefront', winW: 4, winH: 2.5, cornice: 0.8, corniceProj: 1.0, roof: { type: 'flat', mat: 'membrane', color: '#7a5a46' },
+    features: [{ type: 'box', at: [906, 432], w: 5, d: 5, h: 2, mat: 'glass', color: '#8ea4b0' }],
+    note: 'ref: sat (brown roof, pyramidal skylight). Skylight is a glass box.',
+  },
+  'North Avenue Train Station': {
+    style: 'precast', mat: 'concrete', wall: '#b9b3a7', trim: '#a39d91', frame: '#3c3f42', glass: '#20282e', bay: 6, floorH: 4.5, groundH: 4.5,
+    ground: 'storefront', winW: 4, winH: 2.5, cornice: 0.8, roof: { type: 'sawtooth', mat: 'membrane', color: '#9fb4c0', span: 4 },
+    note: 'ref: sat (diagonal sawtooth glass roof on concrete).',
+  },
+  'The Historic Academy of Medicine': {
+    style: 'civic', mat: 'stucco', wall: '#efebe2', trim: '#f6f4ee', frame: '#3b4146', glass: '#26303a', bay: 4, floorH: 5, groundH: 5,
+    winW: 1.4, winH: 3.0, sill: 0.9, cornice: 0.9, corniceProj: 0.6, parapet: 0.5,
+    roof: { type: 'hip', mat: 'seam', color: '#7da59a', pitch: 22 },
+    features: [{ type: 'portico', side: 'N', columns: 4, w: 10, d: 4, h: 6.5, color: '#f4f2ec' }],
+    note: 'ref: sat (verdigris copper hip roofs, rotunda to the E, entrance court N). Philip Shutze 1941 Georgian revival; rotunda not modelled.',
+  },
+  // All Saints' Episcopal (1906): dark red brick Gothic revival with steep grey slate roofs.
+  'All Saints Episcopal Church': {
+    style: 'church', mat: 'brick', wall: '#7d4434', trim: '#c4b9a5', trimMat: 'stone', frame: '#3a3330', glass: '#4a3d55', bay: 4.5, floorH: 8, groundH: 8,
+    winW: 1.6, winH: 5, sill: 2, roof: { type: 'gable', mat: 'slate', color: '#5d6266', pitch: 50 },
+    note: 'ref: sat (steep slate gables, cross plan). Wall material from memory, low confidence.',
+  },
+  'Chapel': { style: 'church', mat: 'brick', wall: '#7d4434', trim: '#c4b9a5', trimMat: 'stone', glass: '#4a3d55', bay: 4, floorH: 6, winW: 1.3, winH: 3.5, sill: 1.5, roof: { type: 'gable', mat: 'slate', color: '#5d6266', pitch: 50 }, note: 'ref: all-saints sat (slate gable). Same fabric as the church.' },
+  'Egleston Hall': { ...SHOP, style: 'collegiate', wall: '#7d4434', trim: '#c4b9a5', bay: 3.5, floorH: 3.8, groundH: 3.8, roof: { type: 'hip', mat: 'slate', color: '#5d6266', pitch: 40 }, note: 'ref: all-saints sat (slate roof). Church brick assumed.' },
+  'Parish House / Ellis Hall': { ...SHOP, style: 'collegiate', wall: '#7d4434', trim: '#c4b9a5', bay: 3.5, floorH: 3.8, groundH: 3.8, roof: { type: 'hip', mat: 'slate', color: '#5d6266', pitch: 40 }, note: 'ref: all-saints sat. Church brick assumed.' },
+  "All Saints' Church Parking Lot and Deck": { ...DECK, wall: '#c7c1b3', note: 'ref: sat (low deck by the parish buildings).' },
+  'Baltimore Block': {
+    ...SHOP, style: 'loft', wall: '#8c4a35', trim: '#d6ccb9', bay: 3.6, floorH: 4.2, groundH: 4.2,
+    roof: { type: 'sawtooth', mat: 'shingle', color: '#4d4b49' },
+    note: 'ref: sat (1880s brick row with a run of dark gabled roofs on the N, flat white roof S). One sawtooth roof over the whole footprint.',
+  },
+  // A 1996 Olympic torch replica on a white lattice tower over a round base.
+  "Anderson's Olympic Torch Tower": {
+    style: 'metal', mat: 'panel', wall: '#eeeeea', trim: '#f4f4f0', frame: '#eeeeea', glass: '#aeb6ba', glassType: 2, bay: 1.2, floorH: 3, groundH: 3,
+    winW: 0.8, winH: 2.4, sill: 0.3, parapet: 0, cornice: 0, roof: { type: 'flat', mat: 'seam', color: '#e2e0da' }, roofPlant: false,
+    features: [
+      { type: 'cylinder', at: [626, 223], r: 3.2, h: 4, color: '#d7c48a' },
+      { type: 'spire', at: [626, 223], r: 2.0, h: 3.5, y: 4, color: '#e86a1a' },
+    ],
+    note: 'ref: sat (round white lattice tower on a circular base, torch bowl on top). Lattice approximated by a white slatted cylinder.',
+  },
+
+  // ============================================================ CODA (2019, John Portman & Associates)
+  // 21-storey L-shaped office tower in pale, reflective blue-grey glass with thin horizontal
+  // spandrel lines; the lowest floors are wrapped in white bands, with a two-storey glazed lobby
+  // and a big white soffit where the E wing cantilevers over the street entrance. Roof terrace
+  // with turf on the S wing.
+  'CODA': {
+    ...MIDTOWN_GLASS,
+    height: 92,
+    wall: '#8fa3b3', accent: '#9fb2c0', frame: '#c9d2d8', glass: '#7f97aa', reflect: 0.9, bay: 1.5, floorH: 4.2, groundH: 9, ground: 'storefront',
+    spandrel: 0.5, lit: 0.2, blinds: 0, mullX: 1, mullY: 1,
+    roof: { type: 'flat', mat: 'membrane', color: '#d7d6d1' },
+    features: [
+      { type: 'ledge', side: 'S', y: 9, top: 18, every: 4.2, d: 0.35, th: 0.9, color: '#eef0f0' },
+      { type: 'ledge', side: 'E', y: 9, top: 18, every: 4.2, d: 0.35, th: 0.9, color: '#eef0f0' },
+      { type: 'box', at: [770, 40], w: 30, d: 14, h: 0.3, color: '#5f8f45' },
+    ],
+    note: 'ref: sv_02 (E face, glazed lobby, white cantilever soffit), sv_03 (S face, white bands over glazed base), sv_04 (from 5th St), sat (L plan, turf terrace). Map height 119 m reduced to ~92 m (21 storeys); not checked against photogrammetry (3D capture still queued). Cantilever not modelled.',
+  },
+
+  // ============================================================ Emory Midtown medical campus (cream precast)
+  'Emory University Medical Office Tower Parking': {
+    ...DECK,
+    wall: '#dcd5c6', accent: '#d3ccbc', trim: '#e2dccf', bay: 9, winH: 1.6, sill: 1.2, pierW: 0.5, floorH: 3.0,
+    note: 'ref: sv_01..sv_04 (cream precast deck, continuous open tiers, stair at the S corner), sat.',
+  },
+  'Agnes Raoul Glenn Building': {
+    style: 'precast', mat: 'concrete', wall: '#ddd5c5', trim: '#e6e0d4', trimMat: 'concrete', accent: '#d3cab9', frame: '#6d6a63', glass: '#2c3a44', reflect: 0.5,
+    bay: 3.2, floorH: 3.9, groundH: 4.5, ground: 'blank', winW: 0.9, winH: 2.6, sill: 0.9, mullX: 1, mullY: 1, cornice: 0.3, parapet: 1.2,
+    lit: 0.4, blinds: 0.5, roof: { type: 'flat', mat: 'membrane', color: '#bdbbb5' },
+    note: 'ref: sv_02 (cream precast with tall slot windows), sv_01/sv_03 (adjoining deck), sat (cooling tower on the N). Detail low confidence.',
+  },
+
+  // ============================================================ Square on 5th (2008, student apartments)
+  // Red-brick tower with a white stack of balconies at its E corner, over a grey-stone and charcoal
+  // panel base holding retail on Spring St and a parking deck behind (W).
+  'Square on 5th': {
+    ...MIDTOWN_RESI,
+    mat: 'brick', wall: '#9b4a35', trim: '#e9e8e3', trimMat: 'concrete', frame: '#d9dadb', glass: '#2a3842', bay: 3.0, winW: 1.8, winH: 2.0, sill: 0.8,
+    base: '#7d7c78', baseMat: 'stone', baseH: 6,
+    features: [
+      { type: 'patch', side: 'E', t: 0.85, w: 12, y: 6, mat: 'concrete', wall: '#eeeeea', balcony: 1, winW: 2.8, winH: 2.4, sill: 0.2, frame: '#c9cbcc' },
+      { type: 'patch', side: 'N', t: 0.9, w: 10, y: 6, mat: 'concrete', wall: '#eeeeea', balcony: 1, winW: 2.8, winH: 2.4, sill: 0.2, frame: '#c9cbcc' },
+    ],
+    note: 'ref: sv_02 (brick tower, white balcony corner, storefront), sv_01 (charcoal panel base), sv_04 (deck with brick piers, bridge), sat.',
+  },
+  // ============================================================ AT&T Midtown Center II
+  // Buff precast office block with stout two-storey piers and recessed bronze-framed ground floor,
+  // ribbon windows between precast spandrels above.
+  'AT&T Midtown Center II': {
+    style: 'precast', mat: 'concrete', wall: '#c2b6a4', trim: '#cfc5b5', trimMat: 'concrete', accent: '#b3a794', frame: '#5d5a52', glass: '#33454f', reflect: 0.6,
+    bay: 4.5, floorH: 4.0, groundH: 8, ground: 'arcade', winW: 3.9, winH: 1.9, sill: 1.0, mullX: 3, mullY: 1, pierEvery: 2, pierW: 1.0,
+    band: 0.3, cornice: 0.5, parapet: 1.2, lit: 0.5, blinds: 0.4, roof: { type: 'flat', mat: 'membrane', color: '#b9b7b1' },
+    note: 'ref: sv_04 (piers, recessed glass base), sv_01/sv_03 (ribbon windows), sat.',
+  },
+  // ============================================================ Midcity Lofts
+  // Brown-red brick apartments with white punched windows on a grey stone-clad parking base; a
+  // glazed white top storey and a glazed lobby at the W end.
+  'Midcity Lofts': {
+    ...MIDTOWN_RESI,
+    mat: 'brick', wall: '#7f3e2e', trim: '#e6e5e0', trimMat: 'concrete', frame: '#eeeeea', glass: '#26313a', bay: 3.4, winW: 1.7, winH: 1.9, sill: 0.8, mullX: 2,
+    base: '#9e9c97', baseMat: 'stone', baseH: 7, groundH: 7, ground: 'blank', cornice: 0.4,
+    note: 'ref: sv_01/sv_03 (stone garage base with porthole vents, brick), sv_04 (glazed W lobby, white top), sat.',
+  },
+
   // ============================================================ Elevance Health Technology Center (2021)
   // 21-storey tower in charcoal glass with deep vertical fins and a faceted, raked base over a
   // glazed lobby; an exposed-concrete parking podium on the W/S.
@@ -107,12 +303,12 @@ export default {
   },
   'North Tower': {
     ...MIDTOWN_GLASS,
-    wall: '#3b5f86', accent: '#2c4c70', frame: '#8899a8', glass: '#2b507a', reflect: 0.88, bay: 1.6, floorH: 4.1,
+    wall: '#3b5f86', accent: '#2c4c70', frame: '#8899a8', glass: '#2b507a', reflect: 0.88, bay: 1.6, floorH: 4.1, lit: 0.15, blinds: 0,
     note: 'NCR North Tower. ref: sv_01..sv_04 (blue glass with raked facets), sat. Facets not modelled.',
   },
   'South Tower': {
     ...MIDTOWN_GLASS,
-    wall: '#3b5f86', accent: '#2c4c70', frame: '#8899a8', glass: '#2b507a', reflect: 0.88, bay: 1.6, floorH: 4.1,
+    wall: '#3b5f86', accent: '#2c4c70', frame: '#8899a8', glass: '#2b507a', reflect: 0.88, bay: 1.6, floorH: 4.1, lit: 0.15, blinds: 0,
     note: 'NCR South Tower: same skin as North Tower (ncr-global-headquarters sv_04).',
   },
   // ============================================================ Aqua Midtown (condominiums)

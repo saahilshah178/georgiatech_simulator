@@ -357,7 +357,7 @@ export default {
     note: 'ref: sv_01 from 5th St: storybook cottage, fieldstone front, white siding, steep grey gable, red door, chimney. Back (sv_03) is a raised screened porch over parking.',
   },
   'Sigma Phi Epsilon': {
-    ...GREEK_BRICK, wall: '#9a4a3a', shutters: 0, floorH: 3.4,
+    ...GREEK_BRICK, height: 7.2, wall: '#9a4a3a', shutters: 0, floorH: 3.4,
     roof: { type: 'hip', mat: 'shingle', color: '#4c4d52', pitch: 30, overhang: 0.5 },
     features: [
       { type: 'colonnade', side: 'N', t: 0.6, w: 14, d: 3, h: 3.4, spacing: 2.8, square: true, colR: 0.25, color: '#f1efe8', roofColor: '#4c4d52' },
@@ -368,7 +368,7 @@ export default {
     note: 'ref: grace-house/sv_04 (looks at SigEp from 5th St): red brick, white-columned front porch, white gabled dormers on a hipped roof, red doors.',
   },
   'Delta Chi': {
-    ...GREEK_BRICK, wall: '#9a4b3b', shutters: 0, floorH: 3.4,
+    ...GREEK_BRICK, height: 7.6, wall: '#9a4b3b', shutters: 0, floorH: 3.4,
     features: [
       { type: 'portico', side: 'N', t: 0.45, w: 8, d: 3.2, h: 6.6, columns: 4, color: '#f4f2ec' },
       { type: 'colonnade', side: 'N', t: 0.8, w: 9, d: 3, h: 3.2, spacing: 2.2, square: true, colR: 0.18, color: '#f4f2ec', roofColor: '#f4f2ec' },
@@ -400,12 +400,12 @@ export default {
     note: 'ref: sv_03 (Tudor-revival front: red brick, several steep stone-coped gables, grey slate roof, arched door), sv_02 (rear with steel fire stairs), sat.',
   },
   'Phi Kappa Theta': {
-    ...GREEK_BRICK, wall: '#9a4c3c', shutters: 0, floorH: 3.4,
+    ...GREEK_BRICK, height: 7.2, wall: '#9a4c3c', shutters: 0, floorH: 3.4,
     features: [{ type: 'portico', side: 'E', t: 0.5, w: 9, d: 3.4, h: 6.6, columns: 4, pediment: 1.8, color: '#f4f2ec' }],
     note: 'ref: sv_02 (E front: red brick, two-storey white portico of four columns under a pediment with the letters), sv_01 (plain brick N side).',
   },
   'Delta Upsilon': {
-    ...GREEK_BRICK, wall: '#98493a', shutters: 0, floorH: 3.2,
+    ...GREEK_BRICK, height: 7.0, wall: '#98493a', shutters: 0, floorH: 3.2,
     roof: { type: 'hip', mat: 'shingle', color: '#6a6865', pitch: 24, overhang: 0.6 },
     features: [
       { type: 'colonnade', side: 'N', t: 0.2, w: 8, d: 3, h: 3.0, spacing: 2.6, square: true, colR: 0.2, color: '#f1efe8', roofColor: '#6a6865' },
@@ -414,13 +414,13 @@ export default {
     note: 'ref: sv_01 / sv_02: two-storey red-brick house, low hipped shingle roof, white-posted porch at the W end, brick chimney.',
   },
   'Phi Kappa Sigma': {
-    ...GREEK_BRICK, wall: '#8a6440', accent: '#5a4130', trim: '#d8c9a8', frame: '#e8e0cc', shutters: 0, floorH: 3.2, winW: 2.2, winH: 1.5, mullX: 3, mullY: 1,
+    ...GREEK_BRICK, height: 6.8, wall: '#8a6440', accent: '#5a4130', trim: '#d8c9a8', frame: '#e8e0cc', shutters: 0, floorH: 3.2, winW: 2.2, winH: 1.5, mullX: 3, mullY: 1,
     roof: { type: 'hip', mat: 'shingle', color: '#5b5650', pitch: 18, overhang: 0.8 },
     features: [{ type: 'colonnade', side: 'W', t: 0.5, w: 10, d: 2.4, h: 3.0, spacing: 3.3, square: true, colR: 0.2, color: '#6d5038', roofColor: '#6d5038' }],
     note: 'ref: sv_04 from the W: 1960s two-storey house painted brown/tan with wide windows, a central balcony and low hipped roof. Low confidence: other sv frames show neighbours.',
   },
   'Chi Psi': {
-    ...GREEK_BRICK, wall: '#94493a', shutters: 0, floorH: 3.3,
+    ...GREEK_BRICK, height: 7.0, wall: '#94493a', shutters: 0, floorH: 3.3,
     roof: { type: 'hip', mat: 'shingle', color: '#5c5753', pitch: 26, overhang: 0.5 },
     features: [{ type: 'box', on: 'ground', at: [364, 50], w: 7, d: 4, h: 6.2, yaw: -45, mat: 'glass', color: '#dfe2e0' }],
     note: 'ref: sv_02 (long two-storey red-brick house, white glazed sun-porch bay at the front), alpha-delta-chi/sv_02 (letters, white balcony). Sun-porch position estimated.',
@@ -491,11 +491,11 @@ export default {
     note: 'ref: sv_01..04 from Techwood Dr: three-storey red brick with hipped roofs, a curved white-columned entrance portico at the rounded SE corner (straight portico here), granite street wall.',
   },
   'Catholic Center': {
-    style: 'brick-modern', wall: '#9a4e3b', trim: '#c8c2b5', frame: '#3b3f44', bay: 4.2, floorH: 3.8, winW: 1.0, winH: 2.6, sill: 0.6, mullX: 1, mullY: 3,
+    style: 'brick-modern', height: 8.0, wall: '#9a4e3b', trim: '#c8c2b5', frame: '#3b3f44', bay: 4.2, floorH: 3.8, winW: 1.0, winH: 2.6, sill: 0.6, mullX: 1, mullY: 3,
     roof: { type: 'flat', mat: 'membrane', color: '#a9a8a3' },
     features: [
       { type: 'panel', side: 'N', t: 0.6, w: 1.4, h: 8, y: 0.6, mat: 'glass', frame: true, mullY: 6 },
-      { type: 'colonnade', side: 'N', t: 0.85, w: 6, d: 3, h: 3.0, spacing: 2.8, square: true, colR: 0.15, color: '#5a4735', roofColor: '#5a4735' },
+      { type: 'trellis', on: 'ground', at: [318, -7], w: 6, d: 4, y: 3, yaw: 30, posts: true, color: '#5a4735' },
     ],
     note: 'ref: alpha-delta-chi/sv_01 (looks at it from the N): modern red-brick block with a tall slot window, a timber pergola over the patio. sat: flat roof; sv_01: brick upper storey with a band of square windows oversailing glazing.',
   },
@@ -504,7 +504,7 @@ export default {
     roof: { type: 'hip', mat: 'shingle', color: '#5d5a57', pitch: 28, overhang: 0.4 },
     features: [
       { type: 'chimney', at: [329, -50], w: 1.8, d: 1.2, h: 3 },
-      { type: 'colonnade', side: 'E', t: 0.5, w: 7, d: 4, h: 3, spacing: 2.3, square: true, colR: 0.15, color: '#6d5843', roofColor: '#6d5843' },
+      { type: 'trellis', on: 'ground', at: [339, -38], w: 6, d: 4, y: 3, yaw: 22, posts: true, color: '#6d5843' },
     ],
     note: 'ref: sv_02 (three-storey red brick, white-framed arched windows, timber pergola on the lawn), sv_04 (tall chimney, glazed stair bay).',
   },
@@ -515,7 +515,7 @@ export default {
     note: 'ref: sv_04 (W front): white-painted brick two-storey colonial, black shutters, white-columned front porch, steps up the bank; sv_01 white gable end.',
   },
   'Christian Campus Fellowship': {
-    ...GREEK_BRICK, wall: '#9c5440', shutters: 0, floorH: 3.3,
+    ...GREEK_BRICK, height: 7.6, wall: '#9c5440', shutters: 0, floorH: 3.3,
     roof: { type: 'hip', mat: 'shingle', color: '#5e5d5c', pitch: 30, overhang: 0.4 },
     features: [
       { type: 'gablet', side: 'W', t: 0.5, w: 8, h: 4, d: 6, color: '#9c5440' },

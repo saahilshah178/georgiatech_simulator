@@ -47,7 +47,10 @@ export default {
     features: [
       { type: 'ledge', at: KLAUS_ARC, y: 5.6, d: 0.5, th: 1.0, color: '#e4ded2', mat: 'stone' },
       { type: 'ledge', at: KLAUS_ARC, y: 10.4, every: 1.4, top: 20.5, d: 1.0, th: 0.08, color: '#dde1e2' },
-      { type: 'ledge', at: KLAUS_ARC, d: 4.5, th: 0.45, color: '#f1f1ee' },
+      // white roof trellis oversailing the curved front, in straight runs following the arc
+      ...[[56.2, -94.6, 68, 23], [62.6, -117.4, 79, 27], [64.5, -145.2, 92, 31], [61.0, -172.4, 103, 27], [52.6, -195.7, 117, 26],
+        [39.7, -216.4, 127, 26], [23.8, -234.3, 137, 24]].map(([x, z, yaw, w]) => (
+        { type: 'trellis', at: [x, z], yaw, w, d: 9, y: 1.2, slat: 0.22, every: 0.7, th: 0.25, color: '#f1f1ee', posts: 2 })),
     ],
     note: 'refs: sat, street views of the curved E front, photogrammetry (4 obliques + top). E front: brick ground storey, pale band, glass + louvres, white oversailing canopy; inner lab wedge a storey higher; glass bridge to CoC. Inner-wedge outline approximate.',
   },
@@ -75,14 +78,10 @@ export default {
     floorH: 4.6, bay: 4.4, winW: 3.7, winH: 3.3, sill: 0.4, mullX: 3, mullY: 2, band: 0, cornice: 0.3,
     ground: 'storefront',
     roof: { type: 'flat', mat: 'sedum', color: '#6f7d58' },
-    parts: [
-      // the solar canopy: a big flat array on slender white posts, oversailing the whole building
-      { ring: [-303, -301, -258, -301, -258, -380, -303, -380], minHeight: 13.2, height: 13.8, style: 'canopy',
-        wall: '#eeeeea', roof: { type: 'flat', mat: 'seam', color: '#7f8d99' }, parapet: 0, roofPlant: false },
-    ],
     features: [
-      { type: 'colonnade', side: 'E', w: 60, d: 5, h: 13.2, spacing: 9, colR: 0.14, color: '#f2f2ee', roof: false, beam: 0.25 },
-      { type: 'colonnade', side: 'W', w: 50, d: 5, h: 13.2, spacing: 9, colR: 0.14, color: '#f2f2ee', roof: false, beam: 0.25 },
+      // the solar canopy: rows of dark PV panels on white beams and slender posts, oversailing the whole building
+      { type: 'trellis', on: 'ground', at: [-280.5, -340.5], yaw: 0, w: 45, d: 80, y: 13.4, slat: 1.0, every: 1.25, th: 0.1,
+        color: '#3e4853', beam: '#eeeeea', posts: 6, postW: 0.18 },
     ],
     note: 'refs: GT news photos (2019-21). Two storeys, golden timber cladding and big glazed bays, dark brick auditorium wing, solar canopy on thin white posts. Canopy extent approximate.',
   },
@@ -140,7 +139,7 @@ export default {
     ],
     features: [
       ...[[-228, -340], [-217, -376], [-200, -394], [-195, -307], [-173, -370], [-216, -390]].map((at) => (
-        { type: 'fins', at, spacing: 1.3, d: 0.9, th: 0.55, y: 4.4, color: '#8d8477', mat: 'panel' })),
+        { type: 'louvres', at, vertical: true, y: 4.4, every: 1.1, blade: 0.75, th: 0.35, d: 1.0, color: '#8d8477', frame: '#7a7268', mat: 'panel' })),
       // cleanroom exhaust stacks along the north edge
       ...[-212, -206, -200, -194, -188].map((x) => ({ type: 'cylinder', at: [x, -389], r: 1.1, h: 4.5, color: '#d6d6d2' })),
       { type: 'box', at: [-200, -330], w: 18, d: 10, h: 2.5, color: '#9c9e9d' },
@@ -157,11 +156,11 @@ export default {
     roof: { type: 'flat', mat: 'membrane', color: '#e2e2df' },
     features: [
       // the big glass curtain-wall bay in the middle of the north front
-      { type: 'tower', at: [-174.5, -573], yaw: 0, from: 'ground', w: 32, d: 3, h: 22.5, style: 'curtain', glass: '#3f5866', frame: '#9aa3a8', spandrel: 0, bay: 1.6 },
+      { type: 'patch', at: [-174.5, -572], w: 32, d: 0.6, style: 'curtain', glass: '#3f5866', frame: '#9aa3a8', spandrel: 0, bay: 1.6, ground: 'same' },
       // grey metal-panel bays with louvre sunshades at the west end and east end
-      { type: 'tower', at: [-226, -562], yaw: 0, from: 'ground', w: 2, d: 12, h: 21, style: 'metal', wall: '#6d7376', winW: 9, winH: 2.2, glass: '#2e4652' },
+      { type: 'patch', at: [-226, -562], w: 12, d: 0.5, style: 'metal', wall: '#6d7376', winW: 9, winH: 2.2, glass: '#2e4652', ground: 'same' },
       ...[0, 1, 2, 3].map((k) => ({ type: 'louvres', at: [-227, -562], w: 11, y: 5.0 + k * 4.6 + 2.0, h: 1.2, d: 0.6, every: 0.3, color: '#c4c9cb' })),
-      { type: 'tower', at: [-124, -550], yaw: 0, from: 'ground', w: 2, d: 10, h: 21, style: 'metal', wall: '#6d7376', winW: 9, winH: 2.2, glass: '#2e4652' },
+      { type: 'patch', at: [-124, -550], w: 10, d: 0.5, style: 'metal', wall: '#6d7376', winW: 9, winH: 2.2, glass: '#2e4652', ground: 'same' },
       { type: 'ledge', at: [-174, -573], y: 22, d: 2.2, th: 0.25, color: '#b9bec0' },
       { type: 'box', at: [-175, -556], yaw: 0, w: 30, d: 8, h: 3.5, color: '#b7b9b8' },
     ],

@@ -227,7 +227,7 @@ const NEO = {
 // frames, a dark glazed clerestory band crowning the walls
 function sixtiesPunched(H, note) {
   return {
-    style: 'brick-modern', mat: 'brick', wall: '#a6593b', trim: '#c9c3b6', trimMat: 'concrete', base: '#a6593b', baseMat: 'brick', baseH: 0.3,
+    style: 'midcentury', mat: 'brick', wall: '#a6593b', trim: '#c9c3b6', trimMat: 'concrete', base: '#a6593b', baseMat: 'brick', baseH: 0.3,
     bay: 3.4, floorH: 3.3, winW: 0.85, winH: 1.5, group: 2, gap: 0.25, sill: 0.95, mullX: 1, mullY: 2, frame: '#2c3034', glass: '#1c242b',
     band: 0, cornice: 0, lintel: 0, sillH: 0.08, parapet: 0, lit: 0.5, blinds: 0.5,
     roof: { type: 'flat', mat: 'membrane', color: '#a7a6a1' },
@@ -240,7 +240,7 @@ function sixtiesPunched(H, note) {
 
 // Woodruff North/South (1980s): brick towers with stacked horizontal window bands, concrete canopies on round columns
 const WOODRUFF = {
-  style: 'brick-modern', mat: 'brick', wall: '#a2513a', trim: '#c7c1b3', trimMat: 'concrete', base: '#bdb6a8', baseMat: 'concrete', baseH: 0.8,
+  style: 'midcentury', mat: 'brick', wall: '#a2513a', trim: '#c7c1b3', trimMat: 'concrete', base: '#bdb6a8', baseMat: 'concrete', baseH: 0.8,
   bay: 3.6, floorH: 3.0, winW: 2.5, winH: 1.15, sill: 1.0, mullX: 3, mullY: 1, frame: '#3a3d40', glass: '#1d252c',
   band: 0, cornice: 0.25, lintel: 0, sillH: 0.06, parapet: 0.5, lit: 0.5,
   roof: { type: 'flat', mat: 'gravel', color: '#9b978e' },
@@ -262,10 +262,21 @@ function PALOMA(height, ground, note) {
 // low brick service/office buildings (1970s-90s): brown or red brick, small windows, flat light roof
 function serviceBrick(height, wall, note, extra = {}) {
   return {
-    style: 'brick-modern', height, mat: 'brick', wall, trim: '#c2baa8', trimMat: 'concrete', base: wall, baseMat: 'brick', baseH: 0.3,
+    style: 'midcentury', height, mat: 'brick', wall, trim: '#c2baa8', trimMat: 'concrete', base: wall, baseMat: 'brick', baseH: 0.3,
     bay: 4.0, floorH: 4.0, winW: 1.0, winH: 2.0, sill: 0.9, mullX: 1, mullY: 2, frame: '#2e3236', glass: '#20272d',
     band: 0, cornice: 0.35, lintel: 0, sillH: 0.06, parapet: 0.6,
     roof: { type: 'flat', mat: 'membrane', color: '#d6d5cf' },
+    note, ...extra,
+  };
+}
+
+// 1980s ISyE brick group: orange-red brick with long dark ribbon windows
+function iseBrick(height, note, extra = {}) {
+  return {
+    style: 'midcentury', height, mat: 'brick', wall: '#a8502f', trim: '#a8502f', frame: '#2a2d30', glass: '#252e35',
+    reflect: 0.35, bay: 3.2, floorH: 3.9, groundH: 4.2, winW: 3.2, winH: 1.3, sill: 1.0, mullX: 3, parapet: 0.8,
+    cornice: 0, band: 0, base: '#a8502f', baseH: 0,
+    roof: { type: 'flat', mat: 'gravel', color: '#8e8d88' },
     note, ...extra,
   };
 }
@@ -351,6 +362,31 @@ export default {
     note: 'housing photo: central gable with oculus over a white cast-stone bay window stack',
   },
   'Campus Recreation Center': CRC,
+  'Colonel Frank F. Groseclose Building': iseBrick(12, 'street views W/SW/NW 2025 + satellite: three-storey orange-red '
+    + 'brick ISyE block with long dark ribbon windows, glazed recessed corner entrance with a white column, grey gravel roof',
+    { features: [{ type: 'patch', at: [-509, -12], w: 7, y: 0, h: 8, winW: 3, winH: 3.4, sill: 0.3, mullX: 2, mullY: 2, wall: '#e9e8e4', mat: 'panel' },
+      { type: 'steps', at: [-509, -12], w: 4, n: 8 }] }),
+  'ISyE Annex': iseBrick(10, 'satellite only (no street view returned): grey gravel roof with a plant box, same complex and '
+    + 'brick/ribbon look as Groseclose assumed; map height 16.4 cut to 10',
+    { features: [{ type: 'box', at: [-470, 40], w: 7, d: 7, h: 2.5, color: '#8a8a86' }] }),
+  'Environmental Science, Health, and Safety': {
+    style: 'midcentury', height: 7.5, mat: 'block', wall: '#cfc6b4', trim: '#bdb4a2', frame: '#3a3c3e', glass: '#2c353b',
+    bay: 4, floorH: 3.7, winW: 2.4, winH: 1.4, sill: 0.9, mullX: 2, parapet: 0.6,
+    roof: { type: 'flat', mat: 'membrane', color: '#e6e5df' },
+    note: 'satellite only (no street view returned): two-storey block with a white membrane roof and plant, parking E/S; '
+      + 'wall material and colour are a guess (tan block); map height 14.1 cut to 7.5',
+  },
+  'Office of Information Technology Planning and Programming': {
+    style: 'midcentury', height: 5.5, mat: 'stucco', wall: '#d9dad6', trim: '#cfd0cc', accent: '#6a4636', frame: '#2c2f33',
+    glass: '#2a3238', bay: 4, floorH: 5.5, winW: 3.2, winH: 1.6, sill: 1.0, mullX: 2, pierEvery: 2, pierW: 1.4,
+    base: '#6a4636', baseMat: 'brick', baseH: 1.0, parapet: 0.8, cornice: 0.3,
+    roof: { type: 'flat', mat: 'membrane', color: '#e3e2dc' },
+    note: 'street views N/E/S 2025 (partly blacked out) + satellite: one-storey pale stucco office (two offset blocks) '
+      + 'with brown-brick piers and plinth, strip windows, white roof with plant; map height 14.3 cut to 5.5',
+  },
+  'Capital Assets Accounting Staging': serviceBrick(6, '#a8613f', 'street views N/E/S/W 2025 + satellite: single-storey '
+    + 'orange-brown brick office/warehouse, a short row of windows on the E, long blank W wall, white roof; map height 15.9 cut to 6',
+    { bay: 4.5, winW: 1.6, winH: 1.6, sill: 1.0, mullX: 2 }),
   'Ivan Allen College of Liberal Arts': {
     style: 'collegiate', height: 7.8, mat: 'brick', wall: '#a54a35', trim: '#f2f0ea', frame: '#f2f0ea', glass: '#2f3a40',
     bay: 3.2, floorH: 3.8, winW: 1.3, winH: 2.0, sill: 0.9, mullX: 2, mullY: 3, lintel: 0.3, sillH: 0.15,
@@ -394,11 +430,12 @@ export default {
     features: [
       { type: 'portal', side: 'E', t: 0.6, w: 9, h: 6, d: 1.2, open: 2.4, arch: 1, color: '#8d4434' },
       { type: 'steps', side: 'E', t: 0.6, w: 5, n: 10 },
-      { type: 'box', at: [-737, -300], w: 22, d: 16, h: 2.5, color: '#8d4434', mat: 'brick' },
+      // N recital hall: tall round-arched windows over a row of small ones
+      { type: 'patch', side: 'N', t: 0.5, w: 12, y: 4.5, h: 6.5, d: 0.05, bay: 2.4, floorH: 6.5, winW: 1.3, winH: 4.4, sill: 0.9, arch: 1, mullX: 2, mullY: 4 },
     ],
     note: 'street views N/E/S/W 2025: 1930s red-brick school (former Couch School) with stone trim, big multi-pane '
       + 'windows, raised basement and a long stair up to an arched entrance on the E; the N recital hall has tall '
-      + 'round-arched windows (approximated by the taller box at its end, the arches are not modelled)',
+      + 'round-arched windows (patch on the N wall)',
   },
   'West Village Dining Commons': {
     style: 'curtain', height: 13.5, mat: 'panel', wall: '#c9cbc8', trim: '#f1f1ee', trimMat: 'panel', accent: '#8f5a3c',
