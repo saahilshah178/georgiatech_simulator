@@ -235,6 +235,13 @@ Headless play-tests against a production build served with the production header
   framed photo was read back from the page and a real download started
   (`gt-sim-president-<date>.png`). A bot joined each game with `E` and won tennis 7–0 and soccer
   3–0, and scored a touchdown, played defence and was tackled in football.
+- The other games, against a production build: a bot won basketball 11–0 (shots, steals, swipes
+  that missed), led volleyball 6–2 after two minutes (points both ways, serves, spikes), batted
+  through three outs (balls, catches, a base hit, home runs), and won a one-lap race (3-2-1-Go,
+  76.5 s). A football handoff, a look at a receiver and `Space` threw to that receiver, who caught
+  it. Screenshots show the bat at the batter's shoulder, the racket in hand and the see-through
+  volleyball net. At phone width (390 × 844, touch controls) the big button reads Play in a game
+  and the pursuit readout, which used to run off the screen over the speedometer, sits beside it.
 
 ## Known gaps
 
@@ -262,9 +269,8 @@ Headless play-tests against a production build served with the production header
 - Tree crowns are low-poly; trees more than about 260 m away are simple blobs.
 - The ground shader does more per pixel than before. It was measured only in software rendering;
   it has not been profiled on a phone. `?lowres` and the mobile path use the cheaper variant.
-- Not play-tested: spike strips biting the player's tyres, bikes and scooters in a chase, the
-  one-star pull-over after the pursuit rewrite, the pursuit HUD at phone width, the touch layout of
-  the Swing buttons.
+- Not play-tested: bikes and scooters in a chase, the one-star pull-over after the pursuit
+  rewrite, the touch layout of the Swing buttons.
 - Away from the bus being ridden, traffic still waits behind anyone walking in its lane.
 - Fonts come from Google Fonts, the one third-party request the page makes.
 - No automated test suite: checks are play-test scripts run by hand (`tools/playtest.cjs`).

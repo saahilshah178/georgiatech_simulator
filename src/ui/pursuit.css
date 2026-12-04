@@ -50,4 +50,10 @@
   .pz-time, .pz-mult { font-size: 16px; }
   .pz-best { display: none; }
   .pz-warn { top: 50%; min-width: 180px; }
+  .pz-k { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pz-mult { min-width: 0; }
+}
+/* on a phone the speedometer sits up here: the readout goes beside it, under the place card */
+@media (max-width: 760px) {
+  #ui.touchmode .pz { right: calc(var(--pad, 10px) + 128px); top: 224px; width: 136px; }
 }
