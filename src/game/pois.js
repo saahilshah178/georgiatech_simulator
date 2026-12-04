@@ -11,12 +11,15 @@ import { storefrontCategory } from '../world/storefronts.js';
 // name, plus every other named building (a small "generic" card, tier 4), plus storefronts
 // (shops / restaurants, tier 5: short range, lowest weight, kept out of `places` and the landmark count).
 // A ~5 Hz check scores nearby places by distance to their footprint edge, importance and whether
-// they lie ahead; the winner gets a `poi:show` card. Discovery persists in localStorage.
+// they lie ahead; the winner gets a `poi:show` card. A landmark not found yet outranks any place
+// already seen and takes the card over from one, so each can be found by walking up to it however
+// big its neighbours are. Discovery persists in localStorage.
 
 const STORAGE_KEY = 'gtsim.discovered';
 const CHECK_INTERVAL = 0.2;
 const COOLDOWN = 90; // s before the same place can pop up again
 const MIN_CARD_GAP = 2.5; // s between two different cards
+const NEW_HOLD = 5; // s a card gets before a landmark not found yet may replace it, and a first-time card before anything may
 const RANGE = [0, 45, 32, 20, 16, 9]; // trigger range by tier (4 = named building without facts, 5 = storefront)
 const WEIGHT = [0, 2.2, 1.45, 1.0, 0.5, 0.4];
 const LEAVE = 1.45; // hysteresis: a place stays current until you are this many ranges away
@@ -542,6 +545,7 @@ export function createPois(world) {
     pending: null,
     pendingTicks: 0,
     lastCard: -Infinity,
+    currentNew: false,
   };
 
   const api = {
@@ -597,7 +601,7 @@ export function createPois(world) {
     const cur = state.current;
     let curScore = 0;
     let curInRange = false;
-    let best = null, bestScore = 0, bestNear = false, bestD = Infinity;
+    let best = null, bestScore = 0, bestNear = false, bestD = Infinity, bestFresh = false;
     if (cands) {
       for (let i = 0; i < cands.length; i++) {
         const c = cands[i];
@@ -623,21 +627,29 @@ export function createPois(world) {
           continue;
         }
         if (state.now - c.lastShown < COOLDOWN) continue;
-        if (score > bestScore) {
+        // a landmark not found yet goes ahead of anything already seen, whatever the scores
+        const fresh = !c.discovered && c.tier <= 3;
+        if (fresh === bestFresh ? score > bestScore : fresh) {
           bestScore = score;
           best = c;
           bestNear = d < R * 0.75;
           bestD = d;
+          bestFresh = fresh;
         }
       }
     }
     if (cur && !curInRange) {
       state.current = null;
+      state.currentNew = false;
       bus.emit('poi:hide', {});
     }
+    const held = state.now - state.lastCard;
     // a storefront you walk right up to may replace a landmark card that has been up a while
-    const shopAtDoor = best && best.shop && bestD < 4 && state.now - state.lastCard > 5;
-    const wants = best && (!state.current || (bestNear && bestScore > curScore * 1.6) || shopAtDoor);
+    const shopAtDoor = best && best.shop && bestD < 4 && held > 5;
+    // the place whose card came first stays current while you are near it: without this it would keep
+    // every smaller landmark beside or inside it from ever being found
+    const freshTurn = bestFresh && held >= NEW_HOLD;
+    const wants = best && (!state.current || (bestNear && bestScore > curScore * 1.6) || shopAtDoor || freshTurn);
     if (!wants) {
       state.pending = null;
       state.pendingTicks = 0;
@@ -648,7 +660,7 @@ export function createPois(world) {
       state.pending = best;
       state.pendingTicks = 1;
     }
-    if (state.pendingTicks >= 2 && state.now - state.lastCard >= MIN_CARD_GAP) show(best, speed);
+    if (state.pendingTicks >= 2 && held >= (state.currentNew ? NEW_HOLD : MIN_CARD_GAP)) show(best, speed);
   }
 
   function show(place, speed) {
@@ -658,6 +670,7 @@ export function createPois(world) {
     state.lastCard = state.now;
     place.lastShown = state.now;
     const isNew = !place.discovered && !place.generic;
+    state.currentNew = isNew && !place.shop;
     if (!place.discovered) {
       place.discovered = true;
       if (place.shop) {
