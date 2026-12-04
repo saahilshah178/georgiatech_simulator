@@ -10,6 +10,8 @@
 //     vehicle, npc:hit)               while already wanted and seen: +1★.
 //   Ramming traffic (hard hit)        2nd within a minute → 1★, then +1 per ram (max 3★); seen: ≥1★.
 //   Hitting a GTPD cruiser            +1★, at least 2★.
+//   Running an officer over (on / in  +1★, at least 3★, and the dearest hit on the sheet: a civilian is
+//     a vehicle, officers.js)         $450, an officer $1,500. The officer is back up after a few seconds.
 //   Running Buzz over with a car      5★ at once (buzz:hit from npc/specials.js).
 //   Misusing a blue-light phone       the 3rd call within 5 min: 1★ (src/traffic/bluelight.js).
 //   Taking a car                      from traffic: ≥1★ (+1 if already wanted) · parked: only if seen (1★)
@@ -69,7 +71,7 @@ const STUN = { taser: KIT.taser.stun, beanbag: KIT.beanbag.stun, net: KIT.net.st
 const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
 
-const FINE = { red: 125, jaywalk: 40, ped: 450, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150 };
+const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150 };
 const RED_TEXT = [
   (n) => `Ran a red on ${n}!`,
   (n) => `That light on ${n} was very, very red`,
@@ -284,6 +286,10 @@ export class Enforcement {
         floor = 2;
         add = 1;
         break;
+      case 'officer':
+        floor = 3;
+        add = 1;
+        break;
       case 'carjack':
         floor = info.parked && !seen ? 0 : 1;
         add = s > 0 && floor > 0 ? 1 : 0;
@@ -359,6 +365,7 @@ export class Enforcement {
         case 'red': text = `Running ${n} red ${plural(n, 'light')} on ${street}`; break;
         case 'jaywalk': text = n === 1 ? `Jaywalking across ${street} with real conviction` : `Sprinting ${n} don't-walk signals`; break;
         case 'ped': text = `Bowling for pedestrians (${n} knocked over)`; break;
+        case 'officer': text = n === 1 ? `Running over a GTPD officer with your ${ride}` : `Running over ${n} GTPD officers with your ${ride}`; break;
         case 'ram': text = `Bumper cars with ${n} unsuspecting ${plural(n, 'motorist')}`; break;
         case 'phone': text = `Misusing a blue-light emergency phone${n > 1 ? ` (${n} times)` : ''}`; break;
         case 'cruiser': text = `Introducing a GTPD cruiser to your ${ride}${n > 1 ? ` (${n} times)` : ''}`; break;
@@ -623,7 +630,7 @@ export class Enforcement {
       if (v.los || d < NEAR_R) seen = true;
     }
     for (const o of this.officers.list) {
-      if (!o.active || o.mode === 'return' || o.mode === 'leave') continue;
+      if (!o.active || o.mode === 'return' || o.mode === 'leave' || o.mode === 'down') continue;
       if (o.los || Math.hypot(p.x - o.x, p.z - o.z) < NEAR_R * 0.7) seen = true;
     }
     // the lane-following patrol car spots a wanted player and joins in
@@ -812,7 +819,7 @@ export class Enforcement {
     this._impound = true;
     o.mode = 'cuff';
     this.weapons.clear();
-    for (const q of this.officers.list) if (q.active && q !== o && q.mode !== 'leave') {
+    for (const q of this.officers.list) if (q.active && q !== o && q.mode !== 'leave' && q.mode !== 'down') {
       q.mode = 'chase';
     }
     for (const v of this.cruisers) v.holdT = 99;

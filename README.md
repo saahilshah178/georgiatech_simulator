@@ -64,7 +64,9 @@ Square, or fly a drone over all of it.
   rounds and nets, each with a visible aim line that you dodge by changing direction when it
   locks. Lose them by breaking line of sight and staying hidden. The fine grows with how long you
   held out (a multiplier on the charges), and the arrest report keeps your personal best. Run
-  Buzz over with a car and it is five stars on the spot. From three stars GTPD jams drone
+  Buzz over with a car and it is five stars on the spot. Run an officer over and they go flying
+  like anyone else, but it is a star more (three at least) and a fine over three times a
+  civilian's. From three stars GTPD jams drone
   take-off and fast travel is off until you lose some. The blue-light emergency phones work:
   press one and a cruiser comes to check on you (press them for fun and that is a charge; press
   one while wanted and you have told them where you are).

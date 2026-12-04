@@ -6,13 +6,14 @@
 // Modes: 'ticket' walk to the window · 'chase' run at the player · 'aim' stand and shoot ·
 //        'search' head where the player was going · 'cuff' the arrest beat · 'return' back to the unit ·
 //        'leave' walk off and disappear (the unit has gone) · 'errand' a call-out, no arrest: walk to
-//        o.ex, o.ez and stand there facing o.lx, o.lz (set by src/traffic/bluelight.js).
+//        o.ex, o.ez and stand there facing o.lx, o.lz (set by src/traffic/bluelight.js) ·
+//        'down' run over by the player's ride: knocked flying, lying there, getting up, then 'chase'.
 // Arrest: an officer within arm's reach of the player for GRAB_T seconds while the player is down,
 // on foot, or sitting in / on a ride that has (nearly) stopped → police.catchBy(officer).
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { personGeometries, createCrowdMaterial, RIG } from '../npc/models.js';
-import { newFrame, rootFrame, child, put, P, POSE_SIZE, poseWalk, poseIdle } from '../npc/rig.js';
+import { newFrame, rootFrame, child, put, P, POSE_SIZE, poseWalk, poseIdle, poseTumble, poseDown, poseGetUp } from '../npc/rig.js';
 import { routeInto, advancePath } from './pathing.js';
 import { KIT } from './weapons.js';
 
@@ -23,6 +24,12 @@ const REACH = 1.05; // m, centre to centre on foot
 const SIGHT = 110; // m
 const RUN = [6.6, 7.4, 8.0, 8.4, 8.8, 9.2]; // sprint speed by stars (the player sprints 15 m/s for ~14 s, walks 6.6)
 const ROAD_VEHICLES = new Set(['car', 'wreck', 'scooter', 'bike']);
+const KNOCK = 3; // m/s closing speed at which a ride knocks an officer over
+const BODY_R = 0.3;
+const DOWN_T = 4; // s on the ground before getting up
+const GETUP_T = 1.1;
+const SOFT = { soft: true }; // asked of the ride: would you plough through a person right now?
+const DOWN_TEXT = ['Officer down. GTPD takes that personally.', 'You ran over a GTPD officer. Every unit heard that.', 'That was a GTPD officer. Now it’s personal.'];
 
 // uniform colours (A = cloth, B = skin / boots), as flat RGB triples
 const NAVY = [0.05, 0.11, 0.22];
@@ -39,7 +46,7 @@ export class Officers {
     this.list = [];
     for (let i = 0; i < MAX_OFFICERS; i++) {
       this.list.push({
-        active: false, idx: i, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, unit: null, mode: 'chase', purpose: 'arrest',
+        active: false, idx: i, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, air: false, unit: null, mode: 'chase', purpose: 'arrest',
         t: 0, phase: 0, slot: 0, path: new Float32Array(PATH_CAP), pathN: 0, pathI: 0, routeT: 0, graph: false, blockT: 0,
         progT: 0, progX: 0, progZ: 0, stuck: 0, los: false, losT: 0, seenT: 0, cool: 0, grab: 0, leaveT: 0,
         skin: SKINS[i % SKINS.length], pose: new Float32Array(POSE_SIZE), tp: new Float32Array(POSE_SIZE), gun: null, shown: false,
@@ -50,6 +57,7 @@ export class Officers {
     this._eye = { x: 0, y: 0, z: 0 };
     this._tgt = { x: 0, y: 0, z: 0 };
     this._goal = { x: 0, z: 0 };
+    this._hit = { obj: null, nx: 0, nz: 0, depth: 0 };
     this._F = Array.from({ length: 11 }, newFrame);
     this._build();
   }
@@ -86,7 +94,9 @@ export class Officers {
     o.y = this.world.collision.groundAt(o.x, o.z, v.y + 1, 1.2);
     o.yaw = v.yaw;
     o.vx = 0;
+    o.vy = 0;
     o.vz = 0;
+    o.air = false;
     o.t = 0;
     o.phase = Math.random() * 6;
     o.pathN = 0;
@@ -123,7 +133,8 @@ export class Officers {
   /** Everyone heads back to their car (the chase is over). */
   standDown() {
     for (const o of this.list) {
-      if (!o.active || o.mode === 'cuff') continue;
+      // one lying in the road gets up first; update() sends them back to the car then
+      if (!o.active || o.mode === 'cuff' || o.mode === 'down') continue;
       this.police.weapons.cancel(o);
       o.mode = o.unit && o.unit.active ? 'return' : 'leave';
       o.leaveT = 0;
@@ -167,8 +178,13 @@ export class Officers {
       any = true;
       o.t += dt;
       o.cool -= dt;
+      if (o.mode === 'down') {
+        this._down(o, dt);
+        continue;
+      }
       const dxp = p.x - o.x, dzp = p.z - o.z;
       const dp = Math.hypot(dxp, dzp);
+      if (o.mode !== 'cuff' && dp < 12 && this._runOver(o)) continue;
       // eyes
       o.losT -= dt;
       if (o.losT <= 0) {
@@ -279,6 +295,89 @@ export class Officers {
     }
     if (any || this._shown) this._render();
     this._shown = any;
+  }
+
+  /**
+   * The player's ride driving into an officer fast enough to plough through a person: the officer is
+   * knocked flying and it goes on the charge sheet as its own, dearer, offence. True if it happened.
+   */
+  _runOver(o) {
+    const pl = this.world.player;
+    const m = pl.mode;
+    if (this.police.seq || !ROAD_VEHICLES.has(pl.modeName) || !m.ploughs(SOFT)) return false;
+    if (Math.abs(pl.pos.y - o.y) > 1.6) return false;
+    const fx = Math.sin(pl.heading), fz = Math.cos(pl.heading);
+    const reach = m.radius + BODY_R;
+    const offs = m.dynOffsets;
+    for (let k = 0; k < offs.length; k++) {
+      const dx = o.x - (pl.pos.x + fx * offs[k]), dz = o.z - (pl.pos.z + fz * offs[k]);
+      const d = Math.hypot(dx, dz);
+      if (d > reach) continue;
+      const nx = d > 1e-3 ? dx / d : fx, nz = d > 1e-3 ? dz / d : fz;
+      const rvx = pl.vel.x - o.vx, rvz = pl.vel.z - o.vz;
+      const impact = rvx * nx + rvz * nz;
+      if (impact < KNOCK) continue;
+      // thrown along the ride's motion and off to the side they were hit on, like anyone else
+      const l = Math.hypot(rvx, rvz) || 1;
+      const carry = Math.min(28, impact * 0.75);
+      o.vx = (rvx / l) * carry + nx * 2;
+      o.vz = (rvz / l) * carry + nz * 2;
+      o.vy = Math.min(9, 2.5 + impact * 0.24);
+      o.air = true;
+      o.mode = 'down';
+      o.t = 0;
+      o.grab = 0;
+      o.los = false;
+      o.seenT = 0;
+      o.speedNow = 0;
+      this.police.weapons.cancel(o);
+      const hit = this._hit;
+      hit.obj = o;
+      hit.nx = -nx;
+      hit.nz = -nz;
+      hit.depth = reach - d;
+      m.onRunOver(hit, impact);
+      bus.emit('sfx', { name: 'thud', volume: Math.min(1, 0.4 + impact * 0.06), x: o.x, z: o.z });
+      this.police.offence('officer', { seen: true, text: DOWN_TEXT[(Math.random() * DOWN_TEXT.length) | 0] });
+      return true;
+    }
+    return false;
+  }
+
+  /** Knocked flying, lying there, getting up; then back after the player (or to the car if it is over). */
+  _down(o, dt) {
+    const col = this.world.collision;
+    o.los = false;
+    o.seenT = 0;
+    if (o.air) {
+      const nx = o.x + o.vx * dt, nz = o.z + o.vz * dt;
+      if (col.buildingAt(nx, nz)) o.vx = o.vz = 0;
+      else {
+        o.x = nx;
+        o.z = nz;
+      }
+      o.vy -= 24 * dt;
+      o.y += o.vy * dt;
+      const ground = col.groundAt(o.x, o.z, o.y + 0.6);
+      if (o.y <= ground && o.vy < 0) {
+        o.y = ground;
+        o.air = false;
+        o.vx = 0;
+        o.vz = 0;
+        o.t = 0;
+      }
+      return;
+    }
+    o.y = col.groundAt(o.x, o.z, o.y + 0.6);
+    if (o.t < DOWN_T + GETUP_T) return;
+    o.mode = 'chase';
+    o.purpose = 'arrest';
+    o.t = 0;
+    o.cool = 1;
+    o.stuck = 0;
+    o.progT = 0;
+    o.progX = o.x;
+    o.progZ = o.z;
   }
 
   /** A call-out: out of the unit's door to walk to (x, z). Returns the officer or null. */
@@ -593,6 +692,11 @@ export class Officers {
     const time = this.world.time.elapsed;
     const sp = o.speedNow || 0;
     switch (o.mode) {
+      case 'down':
+        if (o.air) poseTumble(t, time, Math.min(1, o.t / 0.45));
+        else if (o.t < DOWN_T) poseDown(t, time);
+        else poseGetUp(t, Math.min(1, (o.t - DOWN_T) / GETUP_T));
+        break;
       case 'aim': {
         poseIdle(t, time, false, false);
         // two-handed aim straight at the player

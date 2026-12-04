@@ -36,6 +36,17 @@ Live: https://georgiatech-simulator.vercel.app
   held up on the way where you cannot see it (a Stinger at its stop on a one-lane road, a queue) is
   moved on past the hold-up.
 - A one-star ticket for a player on foot now completes (the officer used to stop short).
+- Officers on foot can be run over with any ride doing more than a crawl: they are knocked flying,
+  lie there four seconds and get up to chase again. It is a star more, three at least, and $1,500 a
+  time on the charge sheet against $450 for a civilian, so it counts toward the biggest fine.
+
+**Landmarks**
+
+- All 220 landmarks can be found. The place whose card came up first used to stay current for as
+  long as you stood near it, which kept six smaller landmarks beside or inside bigger ones
+  (DramaTech, the Student Center food court, Kaldi's, Whistle Bistro, Bradley, Gold & Bold) from
+  ever being discovered and some thirty more from most directions. A landmark not found yet now
+  outranks any place already seen and takes the card after five seconds.
 
 **People playing**
 
@@ -162,6 +173,13 @@ Headless play-tests against a production build served with the production header
   was seen in play in a screenshot at its own venue; a view with a game in it costs 8 to 12 more
   draw calls and 17,000 to 82,000 more triangles, the update takes under 0.2 ms a frame, and the
   games are gone 400 m away and at 3 in the morning.
+- Landmarks and officers (against the dev server): a scripted walker coming in from 90 m on eight
+  bearings finds every one of the 220 landmarks, with all the others already found and with none;
+  before the change six were never found. A real walk up to DramaTech and to Kaldi's with 218
+  found ends at 220/220 and the achievement. The Wreck at 16 m/s knocks an officer flying, two
+  stars become three, and the arrest report lists it at $1,500 beside a civilian at $450; a
+  scooter and a bike at 11 m/s do the same from no stars; a sprinter on foot runs through without
+  knocking anyone over, and an officer reaching a stopped car still makes the arrest.
 
 ## Known gaps
 
