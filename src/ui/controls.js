@@ -13,6 +13,18 @@ import { modeIcon } from './icons.js';
 const VIEW = ['F', 'Switch view: first / third person'];
 const SMOKE = ['X', 'Smoke bomb'];
 
+// what Space does in each pickup game (src/game/pickup.js)
+const PICKUP = {
+  tennis: [['Space', 'Swing (aim where you look)'], ['Mouse', 'Look · aim']],
+  pingpong: [['Space', 'Swing (aim where you look)'], ['Mouse', 'Look · aim']],
+  volley: [['Space', 'Bump · set · spike as it drops'], ['Mouse', 'Look · aim the spike']],
+  hoops: [['Space', 'Shoot (facing the rim) · pass'], ['Space', 'On defence: steal']],
+  soccer: [['Space', 'Kick where you look'], ['Mouse', 'Look · aim']],
+  football: [['Space', 'Pass to who you look at'], ['', 'Or run it in · on defence, reach the carrier']],
+  diamond: [['Space', 'Swing as the pitch arrives'], ['Mouse', 'Look · aim the hit']],
+  track: [['Shift', 'Sprint (while stamina lasts)']],
+};
+
 const titled = (title, lines) => Object.assign(lines, { title });
 
 function swingControls(player) {
@@ -78,9 +90,7 @@ function swingControls(player) {
 export const CONTROLS = {
   walk: (player, world) => (world.pickup?.venue ? titled('Pickup game', [
     ['WASD', 'Run'],
-    ...(world.pickup.venue.game === 'football'
-      ? [['', 'Take the handoff, run for the end zone'], ['', 'On defence: reach the ball carrier']]
-      : [['Space', world.pickup.venue.game === 'soccer' ? 'Kick where you look' : 'Swing (aim where you look)'], ['Mouse', 'Look · aim']]),
+    ...(PICKUP[world.pickup.venue.game] || PICKUP.tennis),
     ['E', 'Leave the game'],
     VIEW,
   ]) : [

@@ -33,7 +33,7 @@ export const GENERAL_CONTROLS = [
 
 /** Typical controls per ride (the ride's own on-screen hint has the details). */
 export const MODE_HELP = {
-  walk: ['<kbd>WASD</kbd> walk', '<kbd>Shift</kbd> sprint', '<kbd>Space</kbd> jump', '<kbd>E</kbd> interact · get in a car'],
+  walk: ['<kbd>WASD</kbd> walk', '<kbd>Shift</kbd> sprint', '<kbd>Space</kbd> jump', '<kbd>E</kbd> interact · get in a car', 'On a court, pitch, diamond or track where people play: <kbd>E</kbd> joins the game, <kbd>Space</kbd> swings, kicks, shoots or bats'],
   scooter: ['<kbd>W</kbd>/<kbd>S</kbd> throttle / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer (lean too hard at speed and you low-side)', '<kbd>Shift</kbd> turbo — drains the battery, braking recharges it', '<kbd>Space</kbd> hop · <kbd>H</kbd> beep'],
   bike: ['<kbd>W</kbd> pedal · <kbd>S</kbd> brake', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> sprint (uses stamina)', '<kbd>Space</kbd> bunny hop · <kbd>H</kbd> bell'],
   wreck: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> overdrive · <kbd>Space</kbd> handbrake drift', '<kbd>H</kbd> ah-OO-gah (hold it for the fight song)'],

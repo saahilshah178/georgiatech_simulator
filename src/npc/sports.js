@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bus } from '../core/events.js';
 import { makeRng, hash2, angleDiff } from '../core/math.js';
 import { MeshBuilder } from '../world/landmarks/kit.js';
@@ -18,7 +19,7 @@ import { ACT, Ball, BALLS, GAMES, NEED } from './games.js';
 // their lines. A venue is only "loaded" (athletes created and simulated) while the player or the
 // camera is within LOAD_R and the venue is in session for the hour; everything else costs nothing
 // per frame. Athletes share the crowd's figure and rig, drawn with a few InstancedMeshes of their
-// own; the nets, hoops and goals the map lacks are one merged mesh.
+// own; the hoops, goals and posts the map lacks are one merged mesh, the see-through nets another.
 //
 //   world.npcs.sports = { update, venues, athletes, stats }
 //
@@ -240,6 +241,7 @@ function findVenues(world) {
 const _m4 = new THREE.Matrix4();
 function buildProps(venues, world) {
   const B = new MeshBuilder();
+  const nets = [];
   const col = world.collision;
   const rim = new THREE.TorusGeometry(0.23, 0.02, 4, 14).rotateX(Math.PI / 2).toNonIndexed();
   for (const v of venues) {
@@ -264,17 +266,27 @@ function buildProps(venues, world) {
       const [x, z] = W((u0 + u1) / 2, w);
       B.box(x, G((u0 + u1) / 2, w) + y0 + h / 2, z, Math.abs(u1 - u0), h, t, color, yawU);
     };
+    // a mesh panel across the court: one quad, its UVs counted in mesh cells so the texture repeats
+    const net = (w0, w1, y0, h) => {
+      const [x, z] = W(0, (w0 + w1) / 2);
+      const g = new THREE.PlaneGeometry(w1 - w0, h);
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (w1 - w0)) / NET_CELL, (uv.getY(i) * h) / NET_CELL);
+      g.rotateY(yawU + Math.PI / 2);
+      g.translate(x, G(0, (w0 + w1) / 2) + y0 + h / 2, z);
+      nets.push(g);
+    };
     if (v.game === 'tennis') {
       const e = v.hw + 0.9;
       post(0, -e, 0.04, 1.07, '#2e4a3a');
       post(0, e, 0.04, 1.07, '#2e4a3a');
-      across(0, -e, e, 0.03, 0.86, 0.02, '#46564e');
+      net(-e, e, 0.03, 0.86);
       across(0, -e, e, 0.89, 0.07, 0.035, '#f4f4f0');
     } else if (v.game === 'volley') {
       const e = v.hw + 1.0;
       post(0, -e, 0.05, 2.55, '#cfcfcf');
       post(0, e, 0.05, 2.55, '#cfcfcf');
-      across(0, -e + 0.1, e - 0.1, 1.55, 0.83, 0.015, '#2a2c2e');
+      net(-e + 0.1, e - 0.1, 1.55, 0.83);
       across(0, -e + 0.1, e - 0.1, 2.36, 0.07, 0.03, '#f4f4f0');
       across(0, -e + 0.1, e - 0.1, 1.52, 0.04, 0.02, '#f4f4f0');
     } else if (v.game === 'hoops') {
@@ -326,11 +338,32 @@ function buildProps(venues, world) {
       }
     }
   }
+  if (nets.length) {
+    const m = new THREE.Mesh(mergeGeometries(nets), new THREE.MeshLambertMaterial({ color: '#2c3230', map: netTexture(), alphaTest: 0.5, side: THREE.DoubleSide }));
+    m.name = 'sports-nets';
+    world.scene.add(m);
+    for (const g of nets) g.dispose();
+  }
   if (B.empty) return null;
   const mesh = B.build(new THREE.MeshLambertMaterial({ vertexColors: true }));
   mesh.name = 'sports-props';
   world.scene.add(mesh);
   return mesh;
+}
+
+const NET_CELL = 0.09; // m: one square of net (a little coarser than life, so it reads from a distance)
+/** One cell of net: a cord along two edges, the rest clear; repeated across the panel. */
+function netTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 16, 3);
+  g.fillRect(0, 0, 3, 16);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 // ── athletes ────────────────────────────────────────────────────────────────────────────────

@@ -54,11 +54,14 @@ Square, or fly a drone over all of it.
   George P. Burdell, if you can catch him. People hold their line when you drive at them; hit one
   and it is on you. From morning to evening the courts and fields are in use: tennis at Ken Byers,
   football on Grant Field, soccer on Roe Stamps, baseball at Russ Chandler, basketball, sand
-  volleyball, and runners lapping the tracks. Walk onto a tennis or table-tennis court, a soccer
-  pitch or a football field where a game is on and press `E` to join in: a tennis tiebreak to 7
-  (get to the ball, `Space` to swing, aim where you look), soccer to 3 goals (`Space` kicks where
-  you look, at goal it is a shot), or football as the running back (take the handoff and run for
-  the end zone; on defence, reach the carrier).
+  volleyball, and runners lapping the tracks. Walk onto any of them where a game is on and press
+  `E` to join in: a tennis or table-tennis tiebreak to 7 with a racket or paddle in your hand
+  (get to the ball, `Space` to swing, aim where you look), volleyball to 15 (get under the ball,
+  `Space` as it drops; you spike where you look), two-on-two basketball to 11 (`Space` shoots
+  facing the rim, passes otherwise, steals on defence), soccer to 3 goals (`Space` kicks where you
+  look, at goal it is a shot), football as the running back (run it, or `Space` passes to the
+  receiver you look at), a turn at bat at the diamond (`Space` swings as the pitch arrives, then
+  run to first), or a one-lap race against the runners on the track.
 - **Traffic and GTPD.** Signals at the real intersections, cars that queue, the Connector flowing
   under the bridges. Run reds, knock people down, take a car or hijack a Stinger and the wanted
   stars climb. One star is a pull-over and a ticket. From two stars it is a pursuit: cruisers
@@ -94,7 +97,7 @@ Square, or fly a drone over all of it.
 | Scroll | Zoom the camera |
 | `F` (or `V`) | First person / third person, in every mode |
 | `Shift` | Sprint · turbo · overdrive · boost · reel in the web · fast-forward a bus ride |
-| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) · swing or kick in a pickup game |
+| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) · swing, kick, shoot, pass or bat in a pickup game |
 | `1`–`6` | Walk · Scooter · Bike · Ramblin' Wreck · Swing · Drone |
 | `Tab` | Next ride |
 | `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) · press a blue-light phone |

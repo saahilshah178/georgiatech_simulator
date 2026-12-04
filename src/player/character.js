@@ -211,6 +211,12 @@ export class Character {
     a = arm(-1);
     J.armR = a[0]; J.foreR = a[1];
     this.meshes.upperArmR = a[2]; this.meshes.foreArmR = a[3]; this.meshes.handR = a[4];
+    // something held in the right fist (a racket, a paddle, a bat), built on first use
+    this.held = new THREE.Group();
+    this.held.position.y = -0.29;
+    J.foreR.add(this.held);
+    this.heldKind = null;
+    this._heldParts = {};
 
     const leg = (side) => {
       const hip = new THREE.Group();
@@ -357,6 +363,20 @@ export class Character {
     return el.localToWorld(out);
   }
 
+  /** Hold a racket, paddle or bat in the right hand (null: empty-handed). */
+  hold(kind) {
+    if (kind === this.heldKind) return;
+    this.heldKind = kind;
+    for (const g of Object.values(this._heldParts)) g.visible = false;
+    if (!kind) return;
+    let g = this._heldParts[kind];
+    if (!g) {
+      g = this._heldParts[kind] = heldGeometry(kind);
+      this.held.add(g);
+    }
+    g.visible = true;
+  }
+
   setAnim(name, params) {
     this.anim = name;
     if (params) this.params = params;
@@ -372,6 +392,8 @@ export class Character {
     this._hipTarget = 0.94;
     this._bodyPitch = 0;
     pose(this, T, dt);
+    // a swing, a kick or a shot laid over whatever the legs are doing (pickup games)
+    if (this.overlay) this.overlay(this, T, dt);
     const lk = this.look;
     if (lk.yaw || lk.pitch) {
       T.head.y += lk.yaw * 0.65;
@@ -393,6 +415,30 @@ export class Character {
 
 const sin = Math.sin;
 const cos = Math.cos;
+
+/** The held items, in the forearm's frame below the fist: the grip in the hand, the head beyond. */
+function heldGeometry(kind) {
+  const g = new THREE.Group();
+  const part = (geo, color, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, mat(color));
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    g.add(m);
+  };
+  if (kind === 'racket') {
+    part(new THREE.CylinderGeometry(0.017, 0.017, 0.3, 6), '#1c1c1c', 0, -0.06, 0);
+    part(new THREE.TorusGeometry(0.13, 0.014, 4, 14).scale(0.88, 1.2, 1), '#d8d8d8', 0, -0.38, 0);
+    part(new THREE.CylinderGeometry(0.12, 0.12, 0.006, 14).rotateX(Math.PI / 2).scale(0.86, 1.17, 1), '#f0f2ea', 0, -0.38, 0);
+  } else if (kind === 'paddle') {
+    part(new THREE.BoxGeometry(0.025, 0.1, 0.03), '#8a5a2b', 0, -0.03, 0);
+    part(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 14).rotateX(Math.PI / 2), '#b0242a', 0, -0.15, 0);
+  } else if (kind === 'bat') {
+    // gripped in the fist, the barrel out past the thumb
+    const b = new THREE.CylinderGeometry(0.036, 0.02, 0.84, 8).translate(0, 0.38, 0).rotateX(Math.PI / 2 - 0.25);
+    part(b, '#c99a5e', 0, 0, 0.02);
+  }
+  return g;
+}
 
 // Each pose writes target joint angles (radians). Forward swing of a limb is negative x.
 const POSES = {

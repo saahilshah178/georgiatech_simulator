@@ -298,10 +298,10 @@ export class Officers {
           gz = v.z;
           speed = 5;
           o.retT = (o.retT || 0) + dt;
-          // back at the car, or (so nobody lingers) out of the camera's sight / taking too long:
-          // either way they are back in and the unit can go
+          // back at the car, or (so nobody lingers) out of the camera's sight: either way they are
+          // back in and the unit can go; one in plain view keeps walking (a minute at most, for one stuck)
           const sim = this.police.sim;
-          if (Math.hypot(gx - o.x, gz - o.z) < v.hw + 1.4 || (o.retT > 1 && !sim.inView(o.x, o.z)) || o.retT > 20) {
+          if (Math.hypot(gx - o.x, gz - o.z) < v.hw + 1.4 || (o.retT > 1 && !sim.inView(o.x, o.z)) || (o.retT > 20 && dp > 90) || o.retT > 60) {
             o.retT = 0;
             o.active = false; // got back in
             v.holdT = Math.min(v.holdT, 0.2);
@@ -315,7 +315,7 @@ export class Officers {
           gx = o.x - dxp;
           gz = o.z - dzp;
           speed = 3;
-          if ((o.leaveT > 2 && !this.police.sim.inView(o.x, o.z)) || o.leaveT > 14 || dp > 160) {
+          if ((o.leaveT > 2 && !this.police.sim.inView(o.x, o.z)) || (o.leaveT > 14 && dp > 90) || o.leaveT > 60 || dp > 160) {
             o.active = false;
             continue;
           }

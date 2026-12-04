@@ -4,9 +4,10 @@
 // facings, actions and ball flights, so it never touches meshes or the wider world.
 //
 // Pickup games (src/game/pickup.js): when the player plays, `play.you` is their athlete and
-// `play.ctl` their input ({ swing, swungT, aim, kick, du, dv }); tennis, soccer and football check
-// them where a person would decide (the swing, the kick, the tackle) and report the score through
-// `play.onScore(team or side)`.
+// `play.ctl` their input ({ swing, swungT, aim, kick, du, dv }); every game checks them where a
+// person would decide (the swing, the kick, the shot, the tackle) and reports through
+// `play.onScore(team or side, points)`, `play.onNote(text)`, and for the batter and the race
+// `play.onAtBat(result)` and `play.onFinish(place, seconds)`.
 
 export const ACT = { NONE: 0, READY: 1, SWING: 2, THROW: 3, BAT: 4, CROUCH: 5, KICK: 6, BUMP: 7, REACH: 8, DIVE: 9, CHEER: 10, LOOK: 11 };
 
@@ -293,8 +294,18 @@ class Volley {
     this.touch = 0;
     this.next = null;
     const team = this.p.filter((a) => a.side === this.serveSide);
-    this.server = team[Math.floor(this.r() * team.length)];
+    const me = team.find((a) => a.you);
+    this.server = me && this.r() < 0.5 ? me : team[Math.floor(this.r() * team.length)];
+    this.serveAt = this.server.you ? Infinity : 1.8; // the player serves when they swing
     this.ball.hold(this.server, 'hand');
+  }
+
+  /** The point is over: whoever let it drop loses it. */
+  lost(a) {
+    this.serveSide = -a.side;
+    this.onScore?.(-a.side);
+    this.state = 'point';
+    this.t = 0;
   }
 
   update(dt) {
@@ -309,9 +320,11 @@ class Volley {
     if (this.state === 'serve') {
       const s = this.server;
       s.go(s.side * (this.hl + 1.2), s.slot * this.hw * 0.3, 3);
-      if (this.t > 1.8 && b.holder === s) b.place(b.u, b.v, b.h).to(b.u, b.v, 3.2, 0.5);
-      if (this.t > 1.8) s.set(ACT.THROW, (this.t - 1.8) / 0.55);
-      if (this.t > 2.35) {
+      if (s.you && this.serveAt === Infinity && this.t > 0.6 && this.ctl?.swing) this.serveAt = this.t;
+      const at = this.serveAt;
+      if (this.t > at && b.holder === s) b.place(s.u, s.v, 1.6).to(s.u, s.v, 3.2, 0.5);
+      if (this.t > at) s.set(ACT.THROW, (this.t - at) / 0.55);
+      if (this.t > at + 0.55) {
         this.over(s, 1.7, 3.5);
         this.state = 'rally';
         this.server = null;
@@ -334,26 +347,29 @@ class Volley {
       a.go(a.side * 1.2, this.hitV, 4);
     }
     if (b.flying) return;
-    if (this.r() < 0.13) {
+    // the player has to be under it and swing as it comes down
+    const ctl = this.ctl;
+    const miss = a.you ? !(ctl && ctl.swungT < 0.8 && dist(a, b.u, b.v) < (this.touch === 0 ? 1.8 : 2.2)) : this.r() < 0.13;
+    if (a.you && ctl && !miss) ctl.swungT = 99;
+    if (miss) {
       // shanked or never reached: the ball drops in and the rally is over
       b.to(b.u + this.r.range(-2, 2), b.v + this.r.range(-2, 2), b.r, 0.45, 0.3);
       a.set(ACT.BUMP);
-      this.serveSide = -a.side;
-      this.state = 'point';
-      this.t = 0;
+      this.lost(a);
       return;
     }
     const side = a.side;
     const mates = this.p.filter((o) => o.side === side && o !== a);
     if (this.touch === 0) {
-      // pass up to the setter's spot near the net
-      const setter = mates[0] || a;
+      // pass up to the setter's spot near the net (the player is left free to hit)
+      const setter = mates.find((o) => !o.you) || mates[0] || a;
       this.touch = 1;
       this.next = setter;
       b.to(side * 1.6, 0, 2.4, 1.25, 2.6);
       setter.go(side * 1.8, 0.4 * side, 5);
     } else if (this.touch === 1) {
-      const hitter = mates.length ? mates[Math.floor(this.r() * mates.length)] : a;
+      const you = mates.find((o) => o.you);
+      const hitter = you && this.r() < 0.7 ? you : mates.length ? mates[Math.floor(this.r() * mates.length)] : a;
       this.touch = 2;
       this.next = hitter;
       this.hitV = (hitter.slot || 1) * this.hw * 0.45;
@@ -367,7 +383,9 @@ class Volley {
   /** Send the ball over the net to a spot on the other side; whoever is nearest goes for it. */
   over(from, T, apex, h = 1.0) {
     const r = this.r, side = -from.side;
-    const tu = side * this.hl * r.range(0.3, 0.9), tv = this.hw * r.range(-0.85, 0.85);
+    const tu = side * this.hl * r.range(0.3, 0.9);
+    // the player puts it where they look
+    const tv = from.you && this.ctl ? clamp(this.ctl.aim * this.hw + r.range(-1, 1), -this.hw * 0.9, this.hw * 0.9) : this.hw * r.range(-0.85, 0.85);
     const b = this.ball;
     if (b.holder) b.place(b.u, b.v, 3.0);
     b.to(tu, tv, h, T, apex);
@@ -419,6 +437,8 @@ class Hoops {
     const r = this.r, b = g.ball;
     g.t += dt;
     const off = g.teams[g.off], def = g.teams[1 - g.off];
+    const me = this.you && (off.includes(this.you) || def.includes(this.you)) ? this.you : null;
+    const press = !!(me && this.ctl?.swing);
     const top = [g.hu - g.end * Math.min(7, this.v.hl * 0.65), 0];
     for (let i = 0; i < 2; i++) {
       const o = off[i], d = def[i];
@@ -438,6 +458,19 @@ class Hoops {
     }
     if (g.t > 3 && r() < dt * 0.5) g.spots[r() < 0.5 ? 0 : 1] = Math.floor(r() * 5);
     const h = g.holder;
+    // the player on defence: Space with the ball in reach is a swipe at it
+    if (me && press && def.includes(me) && h && (g.state === 'play' || g.state === 'check') && dist(me, h.u, h.v) < 1.4) {
+      if (r() < 0.45) {
+        g.off = 1 - g.off;
+        g.holder = me;
+        b.hold(me, 'dribble');
+        g.state = 'check';
+        g.t = 0;
+        g.passes = 0;
+        this.onNote?.('Steal! Take it back to the top.');
+      } else this.onNote?.('Swiped at air.');
+      return;
+    }
     if (g.state === 'check') {
       h.go(top[0], top[1], 3);
       h.look(g.hu, 0);
@@ -447,6 +480,25 @@ class Hoops {
         g.t = 0;
         g.holdT = r.range(1.2, 2.5);
         g.passes = 0;
+      }
+      return;
+    }
+    if (g.state === 'play' && h === me) {
+      // the player's ball: facing the rim (or under it) Space shoots, otherwise it's a pass
+      if (!press) return;
+      const mate = off[0] === h ? off[1] : off[0];
+      const tu = g.hu - h.u, tv = -h.v, l = Math.hypot(tu, tv) || 1;
+      const ctl = this.ctl;
+      if (l < 2.5 || (ctl.du * tu + ctl.dv * tv) / l > 0.75) {
+        g.state = 'shoot';
+        g.drive = false;
+        g.t = 1.45;
+      } else {
+        b.place(h.u, h.v, 1.2).to(mate.u, mate.v, 1.2, Math.hypot(mate.u - h.u, mate.v - h.v) / 9 + 0.15, 0.3);
+        g.holder = null;
+        g.target = mate;
+        g.passes++;
+        g.state = 'pass';
       }
       return;
     }
@@ -476,6 +528,16 @@ class Hoops {
       m.go(b.end.u, b.end.v, 3);
       m.look(b.u, b.v);
       if (!b.flying) {
+        if (m === me && dist(me, b.u, b.v) > 1.8) {
+          // a pass to the player that they weren't there for
+          b.to(b.u + r.range(-1.5, 1.5), b.v + r.range(-1.5, 1.5), b.r, 0.5, 0.4);
+          g.target = null;
+          g.make = false;
+          g.shooter = null;
+          g.state = 'loose';
+          g.t = 0;
+          return;
+        }
         g.holder = m;
         g.target = null;
         b.hold(m, 'dribble');
@@ -498,8 +560,13 @@ class Hoops {
       h.jump = Math.sin(clamp(k, 0, 1) * Math.PI) * 0.45;
       if (k >= 0.5) {
         const d = Math.hypot(g.hu - h.u, h.v);
-        b.place(b.u, b.v, 2.6).to(g.hu - g.end * 0.05, 0, 3.2, 0.5 + d * 0.06, 1 + d * 0.12);
-        g.make = r() < 0.5;
+        b.place(h.u, h.v, 2.6).to(g.hu - g.end * 0.05, 0, 3.2, 0.5 + d * 0.06, 1 + d * 0.12);
+        // closer is likelier; a hand in the face halves it
+        let p = h === me ? clamp(0.85 - d * 0.075, 0.22, 0.8) : 0.5;
+        const guard = nearest(def, h.u, h.v);
+        if (guard && dist(guard, h.u, h.v) < (guard === me ? 1.5 : 1.1)) p *= guard === me ? 0.45 : 0.75;
+        g.make = r() < p;
+        if (g.make && me) this.onScore?.(g.teams.indexOf(off), d > 6.75 ? 2 : 1);
         if (g.make) b.to(g.hu, 0, 0.3, 0.45, 0).to(g.hu - g.end * r.range(0.5, 1.5), r.range(-1, 1), b.r, 0.45, 0.5);
         else b.to(g.hu - g.end * r.range(1.5, 3.5), r.range(-3, 3), 1.2, 0.6, 1.0).to(g.hu - g.end * r.range(3, 5), r.range(-3, 3), b.r, 0.4, 0.3);
         g.holder = null;
@@ -511,14 +578,16 @@ class Hoops {
     }
     if (g.state === 'loose') {
       // the rebound (or the made ball) goes to whoever reaches it first
-      const all = off.concat(def);
+      const all = off.concat(def).filter((a) => a !== me && (g.make || a !== g.shooter));
       const e = b.end;
-      const chase = nearest(all, e.u, e.v, g.make ? null : g.shooter);
+      let chase = nearest(all, e.u, e.v);
       if (chase) {
         chase.go(e.u, e.v, 5.5);
         chase.look(b.u, b.v);
       }
-      if (g.t > 0.5 && !b.flying && chase && dist(chase, b.u, b.v) < 0.8) {
+      // the player gets it by getting there first
+      if (me && g.t > 0.3 && !b.flying && dist(me, b.u, b.v) < 1.1) chase = me;
+      if (g.t > 0.5 && !b.flying && chase && dist(chase, b.u, b.v) < (chase === me ? 1.1 : 0.8)) {
         const theirs = def.includes(chase);
         if (theirs || g.make) g.off = 1 - g.off;
         g.holder = g.make && !theirs ? g.teams[g.off][0] : chase;
@@ -676,9 +745,27 @@ class Football {
     const qb = this.qb, rb = this.rb;
     let c = this.carrier;
     if (!c && !b.flying && !this.thrown && t > 0.35) b.hold(qb, 'hand');
-    if (!this.pass && !c && t > 0.9) {
+    if (!this.pass && !c && !this.thrown && t > 0.9) {
       c = this.carrier = rb;
       b.hold(rb, 'carry');
+    }
+    // the player with the ball, still behind the line: Space throws to the receiver nearest where they look
+    const ctl = this.ctl;
+    if (c && c.you && ctl?.swing && !this.thrown && (c.u - this.los) * dir < 0.5) {
+      let wr = null, best = 0.3;
+      for (const o of O) {
+        if (!this.routes.has(o) || o.down) continue;
+        const du = o.u - c.u, dv = o.v - c.v, l = Math.hypot(du, dv) || 1;
+        const k = (du * ctl.du + dv * ctl.dv) / l;
+        if (k > best) {
+          best = k;
+          wr = o;
+        }
+      }
+      if (wr) {
+        this.throwTo(c, O, wr);
+        c = this.carrier = null;
+      }
     }
     O.forEach((a, i) => {
       const role = this.off[i][0];
@@ -734,7 +821,7 @@ class Football {
       c.set(ACT.NONE);
       if ((c.u - this.gl * dir) * dir > 0) {
         this.td = true;
-        this.onScore?.(this.poss);
+        this.onScore?.(this.poss, 7);
         this.whistle(c);
         return;
       }
@@ -772,17 +859,17 @@ class Football {
     if (t > 10) this.whistle(c);
   }
 
-  throwTo(qb, O) {
+  throwTo(qb, O, wr = null) {
     const r = this.r, b = this.ball;
     const wrs = O.filter((o) => this.routes.has(o));
-    const wr = wrs[Math.floor(r() * wrs.length)];
+    wr = wr || wrs[Math.floor(r() * wrs.length)];
     this.target = wr;
     this.thrown = true;
     const d0 = Math.hypot(wr.u - qb.u, wr.v - qb.v);
     const T = clamp(d0 / 17, 0.8, 2.0);
     const pu = clamp(wr.u + wr.vu * T, -this.hl + 1, this.hl - 1), pv = clamp(wr.v + wr.vv * T, -this.hw + 1, this.hw - 1);
     const d = Math.hypot(pu - qb.u, pv - qb.v);
-    b.place(b.u, b.v, 2.1).to(pu, pv, 1.3, T, 1 + d * 0.09);
+    b.place(qb.u, qb.v, 2.1).to(pu, pv, 1.3, T, 1 + d * 0.09);
   }
 
   whistle(c) {
@@ -1089,6 +1176,16 @@ class Diamond {
     this.fielder = null;
     this.ball.hold(this.pitcher, 'hand');
     this.batter.showItem = true;
+    this.swingAt = null;
+    this.outcome = null;
+    if (this.batter.you) this.onReset?.();
+  }
+
+  /** A pitch or a play is over for the player at bat. */
+  result(what) {
+    if (this.outcome) return;
+    this.outcome = what;
+    this.onAtBat?.(what);
   }
 
   update(dt) {
@@ -1102,7 +1199,8 @@ class Diamond {
     this.catcher.set(ACT.CROUCH, 1);
     this.catcher.look(P.u, P.v);
     P.set(ACT.NONE);
-    const ready = dist(Bt, Bt.hu, Bt.hv) < 0.6;
+    const you = Bt.you;
+    const ready = dist(Bt, Bt.hu, Bt.hv) < (you ? 1.8 : 0.6);
     if (this.state !== 'run') {
       Bt.go(Bt.hu, Bt.hv, ready ? 2 : 4);
       if (ready) {
@@ -1121,10 +1219,19 @@ class Diamond {
       case 'windup':
         P.set(ACT.THROW, this.t / 0.9);
         if (this.t > 0.9) {
-          this.swing = r() < 0.6;
-          this.contact = this.swing && r() < 0.45;
           const T = this.v.mound / 30;
-          b.place(b.u, b.v, 1.8).to(this.contact ? 0.3 : -1.0, 0, 0.9, T, 0.35);
+          if (you) {
+            // to the plate: in the zone or off the corner; the player decides whether to swing
+            this.strike = r() < 0.68;
+            this.swing = false;
+            this.contact = false;
+            this.swingAt = null;
+            b.place(b.u, b.v, 1.8).to(0.3, this.strike ? r.range(-0.2, 0.2) : r.pick([-0.75, 0.8]), this.strike ? 0.9 : r.range(0.4, 1.5), T, 0.35);
+          } else {
+            this.swing = r() < 0.6;
+            this.contact = this.swing && r() < 0.45;
+            b.place(b.u, b.v, 1.8).to(this.contact ? 0.3 : -1.0, 0, 0.9, T, 0.35);
+          }
           this.state = 'pitch';
           this.t = 0;
         }
@@ -1132,8 +1239,10 @@ class Diamond {
       case 'pitch': {
         P.set(ACT.THROW, 1);
         const left = b.left;
+        if (you && this.swingAt === null && this.ctl?.swing) this.swingAt = b.flying ? left : -this.t;
         if (this.swing) Bt.set(ACT.BAT, left < 0.25 ? 0.55 * (1 - left / 0.25) : 0);
         if (b.flying) break;
+        if (you && this.atPlate(r, b)) break;
         if (this.contact) this.hit();
         else {
           b.hold(this.catcher, 'hand');
@@ -1157,16 +1266,53 @@ class Diamond {
     }
   }
 
-  hit() {
+  /** The pitch has reached the plate with the player at bat: a hit, a swing and a miss, or a take. Returns true when it is dealt with. */
+  atPlate(r, b) {
+    const at = this.swingAt;
+    // the bat needs a tenth of a second to come round: swing just before the ball arrives
+    const err = at === null ? Infinity : Math.abs(at - 0.1);
+    if (err < 0.14 && (this.strike || r() < 0.4)) {
+      this.hit(1 - err / 0.14);
+      return true;
+    }
+    b.hold(this.catcher, 'hand');
+    if (at !== null) this.batter.swingT = 0.3;
+    this.result(at !== null ? 'swing' : this.strike ? 'strike' : 'ball');
+    this.state = 'back';
+    this.t = 0;
+    return true;
+  }
+
+  hit(q = -1) {
     const r = this.r, b = this.ball, B = this.v.base;
-    const ang = r.range(-0.7, 0.7);
-    const fly = r() < 0.5;
-    const k = fly ? r.range(1.6, 2.6) : r.range(1.0, 1.6);
-    const [lu, lv] = this.v.fit(Math.cos(ang) * B * k, Math.sin(ang) * B * k);
+    const you = q >= 0;
+    // the player's hit goes where they look, straighter and longer the better the timing
+    let ang = r.range(-0.7, 0.7);
+    if (you) ang = clamp(clamp(this.ctl?.aim ?? 0, -1, 1) * 0.7 + r.range(-0.5, 0.5) * (1 - q), -0.8, 0.8);
+    const foul = you && Math.abs(ang) > 0.785;
+    if (foul) ang = Math.sign(ang) * 0.95;
+    const hr = you && !foul && q > 0.72 && r() < 0.55;
+    const fly = hr || (you ? r() < 0.35 + q * 0.3 : r() < 0.5);
+    const k = hr ? r.range(3.6, 4.4) : fly ? r.range(1.6, 2.6) : r.range(1.0, 1.6);
+    const [lu, lv] = hr ? [Math.cos(ang) * B * k, Math.sin(ang) * B * k] : this.v.fit(Math.cos(ang) * B * k, Math.sin(ang) * B * k);
     const d = Math.hypot(lu, lv);
-    if (fly) b.place(0.3, 0, 0.9).to(lu, lv, 1.6, d / 22 + 1.2, d * 0.3);
+    if (hr) b.place(0.3, 0, 0.9).to(lu, lv, b.r, d / 30 + 1.6, d * 0.32);
+    else if (fly) b.place(0.3, 0, 0.9).to(lu, lv, 1.6, d / 22 + 1.2, d * 0.3);
     else b.place(0.3, 0, 0.9).to(lu * 0.3, lv * 0.3, b.r, 0.3, 0.2).to(lu, lv, b.r, d / 20, 0.1);
     this.fielder = nearest(this.f.slice(2), lu, lv);
+    this.reached = false;
+    this.flyOut = false;
+    if (you) {
+      if (hr || foul) {
+        this.fielder = null;
+        this.result(hr ? 'hr' : 'foul');
+      } else if (fly) {
+        // caught if a fielder can get under it in time; otherwise it drops for a hit
+        const T = d / 22 + 1.2;
+        this.flyOut = !!this.fielder && dist(this.fielder, lu, lv) / 7 < T + 0.2;
+        if (!this.flyOut) b.to(lu + Math.cos(ang) * 3, lv + Math.sin(ang) * 3, b.r, 0.4, 0.3);
+      }
+    }
     this.batter.showItem = false;
     this.batter.swingT = 0.3;
     this.state = 'run';
@@ -1176,6 +1322,14 @@ class Diamond {
 
   field(dt) {
     const b = this.ball, Bt = this.batter, f = this.fielder, fb = this.f[2];
+    if (Bt.you) {
+      // the player runs it out: safe if they touch first before the throw gets there
+      if (dist(Bt, this.first[0], this.first[1]) < 1.6) this.reached = true;
+      if (!f && this.t > 4.5) {
+        this.reset();
+        return;
+      }
+    }
     if (Bt.swingT > 0) {
       Bt.swingT -= dt;
       Bt.set(ACT.BAT, 1);
@@ -1196,6 +1350,7 @@ class Diamond {
       if (!b.flying && !b.holder && dist(f, b.u, b.v) < 1.6) {
         b.hold(f, 'hand');
         this.t = 0;
+        if (Bt.you && this.flyOut) this.result('caught');
       }
       if (b.holder === f) {
         f.go(f.u, f.v, 0);
@@ -1215,6 +1370,7 @@ class Diamond {
     }
     if (this.thrown && !b.flying) {
       if (b.holder !== this.receiver) b.hold(this.receiver, 'hand');
+      if (Bt.you && !this.flyOut) this.result(this.reached ? 'hit' : 'out');
       if (this.t > 2) {
         const P = this.pitcher;
         b.place(b.u, b.v, 1.6).to(P.u, P.v, 1.4, 1.3, 2.0);
@@ -1251,13 +1407,78 @@ class Track {
 
   reset() {}
 
+  /** Where along a lane a point is: the nearest of the lane's points within `win` metres of s0 (or anywhere). */
+  along(lane, u, w, s0 = null, win = 20) {
+    let best = 0, bd = Infinity;
+    const a = s0 === null ? 0 : s0 - win, b = s0 === null ? lane.len : s0 + win;
+    for (let s = a; s <= b; s += 0.5) {
+      const [pu, pv] = lane.at(s);
+      const d = (pu - u) ** 2 + (pv - w) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = s;
+      }
+    }
+    return { s: ((best % lane.len) + lane.len) % lane.len, d: Math.sqrt(bd) };
+  }
+
+  /** One lap against the two or three runners nearest the player, from a standing start beside them. */
+  race(me, u, w) {
+    const v = this.v, r = v.rng;
+    const lane = v.lanes[0];
+    const { s } = this.along(lane, u, w);
+    const rivals = this.p.filter((a) => a !== me && !a.down).sort((a, b) => dist(a, u, w) - dist(b, u, w)).slice(0, this.sys.lite ? 2 : 3);
+    rivals.forEach((a, i) => {
+      a.racing = true;
+      a.lane = Math.min(v.lanes.length - 1, i + 1);
+      a.s = this.along(v.lanes[a.lane], u, w).s;
+      a.racePace = r.range(6.3, 7.0) - i * 0.1;
+      a.ran = 0;
+    });
+    this.rivals = rivals;
+    this.R = { s, last: s, ran: 0, t: -3, len: lane.len, done: false, cue: -1 };
+    return lane.at(s);
+  }
+
+  endRace() {
+    for (const a of this.rivals || []) a.racing = false;
+    this.rivals = null;
+    this.R = null;
+  }
+
   update(dt) {
     const v = this.v;
+    const R = this.R;
+    if (R && !R.done) {
+      R.t += dt;
+      const n = R.t < 0 ? Math.ceil(-R.t) : 0;
+      if (n !== R.cue) {
+        R.cue = n;
+        this.onNote?.(n ? String(n) : 'Go!');
+      }
+      const me = this.you;
+      if (me && R.t > 0) {
+        // progress round the lap, measured on the inside lane wherever the player runs
+        const { s } = this.along(v.lanes[0], me.u, me.v, R.last, 12);
+        let ds = s - R.last;
+        if (ds > R.len / 2) ds -= R.len;
+        if (ds < -R.len / 2) ds += R.len;
+        R.ran += ds;
+        R.last = s;
+        if (R.ran >= R.len) {
+          R.done = true;
+          const ahead = this.rivals.filter((a) => a.ran >= v.lanes[a.lane].len).length;
+          this.onFinish?.(ahead + 1, R.t);
+        }
+      } else if (R.t < 0) R.last = this.along(v.lanes[0], me ? me.u : 0, me ? me.v : 0, R.last, 3).s;
+    }
     for (const a of this.p) {
-      if (a.down) continue;
+      if (a.down || a.you) continue;
       a.wave += dt;
-      // some do intervals: a hard minute, then an easy one
-      const pace = a.pace * (a.pace > 4.6 ? 1 + 0.25 * Math.sin(a.wave * 0.1) : 1);
+      // some do intervals: a hard minute, then an easy one; racers hold for the start, then go flat out
+      let pace = a.pace * (a.pace > 4.6 ? 1 + 0.25 * Math.sin(a.wave * 0.1) : 1);
+      if (a.racing) pace = R && R.t > 0 ? a.racePace : 0;
+      if (a.racing && pace) a.ran += pace * dt;
       const lane = v.lanes[a.lane];
       // keep the lap position where the runner really is (they may have been knocked aside)
       if (dist(a, a.pu ?? a.u, a.pv ?? a.v) < 3) a.s = (a.s + pace * dt) % lane.len;

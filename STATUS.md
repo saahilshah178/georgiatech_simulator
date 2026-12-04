@@ -63,14 +63,28 @@ Live: https://georgiatech-simulator.vercel.app
 
 **Pickup games**
 
-- Walk onto a tennis or table-tennis court, a soccer pitch or a football field where a game is on
-  and press `E` to take a player's place. Tennis is a tiebreak to 7 by 2: get to the ball and press
-  `Space` to swing, aiming where you look (wide shots are harder to return, and likelier to go out).
-  Soccer is to 3 goals or 4 minutes: run onto the ball, `Space` kicks where you look, a shot if
-  that's on goal, otherwise a pass to whoever is that way. Football is to 21 or 5 minutes: you are
-  the running back on every play, and on defence you tackle by reaching the carrier. A scoreboard
-  sits at the top; in a game your top speed is the others' (no sprint) and `Space` doesn't jump.
-  Leave with `E` or by walking off. Winning unlocks Got Next.
+- Walk onto any court, pitch, diamond or track where a game is on and press `E` to take a player's
+  place. Tennis and table tennis are a tiebreak to 7 by 2, with a racket or paddle in your hand: get
+  to the ball and press `Space` to swing, aiming where you look (wide shots are harder to return,
+  and likelier to go out). Volleyball is rally scoring to 15 by 2: get under the ball and press
+  `Space` as it comes down; a set comes to you to spike, and the spike goes where you look; you
+  serve every other time your side has it. Basketball is two-on-two to 11 by ones and twos (beyond
+  6.75 m): with the ball, `Space` shoots if you face the rim and passes if you don't; the closer
+  and the less guarded, the likelier it drops; on defence `Space` beside the ball is a swipe for a
+  steal, and standing in a shooter's face halves their chances. Soccer is to 3 goals or 4 minutes:
+  run onto the ball, `Space` kicks where you look, a shot if that's on goal, otherwise a pass.
+  Football is to 21 or 5 minutes: you are the running back on every play; run it, or behind the
+  line `Space` throws to the receiver nearest where you look; on defence you tackle by reaching the
+  carrier. Baseball is one turn at bat: `Space` swings, and the timing (just before the pitch
+  reaches the plate) decides whether you miss, foul it off, put it in play or hit it out; it goes
+  where you look; run to first and beat the throw; three outs end it. The track is a one-lap race
+  from a standing start against the two or three runners nearest you, timed and placed. A
+  scoreboard sits at the top; in a game your top speed is the others' (a little more in a race)
+  and `Space` doesn't jump. Leave with `E` or by walking off. Winning (or two hits, or a home run)
+  unlocks Got Next.
+- Tennis and volleyball nets are see-through mesh now, not solid bands.
+- An officer walking back to the car while you watch keeps walking instead of vanishing after
+  20 s (a minute at most, for one who is stuck).
 
 **Landmarks**
 
@@ -230,12 +244,10 @@ Headless play-tests against a production build served with the production header
 - A blue-light phone far from any road (the middle of Tech Green) means a long walk for the
   officer: up to a minute before anyone reaches you. A cruiser stuck behind a bus where you can
   see it waits for the bus.
-- Only tennis, table tennis, soccer and football can be joined; basketball, volleyball, baseball
-  and the tracks are still a show. You have no racket in your hand, and in football you only ever
-  run the ball (no passing). Tennis and volleyball nets are
-  solid dark bands, not mesh. Runners on the tracks are hard to pick out from far off. The games
-  were checked on the low-resolution path with full quality switched on by the test, not in a
-  desktop session, and not on a phone.
+- In the pickup games you always play the same spot: the running back in football (never the
+  quarterback), the last outfield player in soccer, the batter (never in the field) in baseball.
+  Runners on the tracks are hard to pick out from far off. The games were checked by a bot on
+  the low-resolution path, not by a person in a desktop session or on a phone.
 - Roughly a hundred building specs were authored from the satellite view and general knowledge
   only, because street-level reference was not available for them; their `note:` says so. The
   least certain: Boggs, the Ferst Center, Bunger-Henry and Pettit (walls), several fraternity
@@ -253,7 +265,6 @@ Headless play-tests against a production build served with the production header
 - Not play-tested: spike strips biting the player's tyres, bikes and scooters in a chase, the
   one-star pull-over after the pursuit rewrite, the pursuit HUD at phone width, the touch layout of
   the Swing buttons.
-- Officers walking back to their car disappear after 20 s even if you are watching.
 - Away from the bus being ridden, traffic still waits behind anyone walking in its lane.
 - Fonts come from Google Fonts, the one third-party request the page makes.
 - No automated test suite: checks are play-test scripts run by hand (`tools/playtest.cjs`).
