@@ -51,21 +51,21 @@ export class Pickup {
     return this.world.npcs?.sports;
   }
 
-  /** The game you're standing in, on foot, with no police after you (a game on the infield before the track round it). */
+  /** The game you're standing in, on foot, with no police after you: on a lane it's the race, on the infield the game there. */
   _find() {
     const sp = this.sports;
     const pl = this.world.player;
     if (!sp || pl.modeName !== 'walk' || this.world.traffic?.police?.wanted.stars > 0) return null;
-    let track = null;
+    let found = null;
     for (const v of sp.loaded) {
       if (!SPORTS[v.game] || v.leaving || !v.play || v.scatter > 0) continue;
       const [u, w] = v.local(pl.pos.x, pl.pos.z);
-      if (Math.abs(u) < v.hl + 3 && Math.abs(w) < v.hw + 3) {
-        if (v.game !== 'track') return v;
-        track = track || v;
-      }
+      if (Math.abs(u) >= v.hl + 3 || Math.abs(w) >= v.hw + 3) continue;
+      if (v.game === 'track') {
+        if (v.lanes.some((l) => v.play.along(l, u, w).d < 2)) return v;
+      } else found = found || v;
     }
-    return track;
+    return found;
   }
 
   join(v) {

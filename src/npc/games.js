@@ -459,8 +459,11 @@ class Hoops {
     if (g.t > 3 && r() < dt * 0.5) g.spots[r() < 0.5 ? 0 : 1] = Math.floor(r() * 5);
     const h = g.holder;
     // the player on defence: Space with the ball in reach is a swipe at it
-    if (me && press && def.includes(me) && h && (g.state === 'play' || g.state === 'check') && dist(me, h.u, h.v) < 1.4) {
-      if (r() < 0.45) {
+    g.swipeT = (g.swipeT || 0) - dt;
+    if (me && press && g.swipeT <= 0 && def.includes(me) && h && (g.state === 'play' || g.state === 'check') && dist(me, h.u, h.v) < 1.4) {
+      // one swipe a second, and most of them miss
+      g.swipeT = 1;
+      if (r() < 0.3) {
         g.off = 1 - g.off;
         g.holder = me;
         b.hold(me, 'dribble');
