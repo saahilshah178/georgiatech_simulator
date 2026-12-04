@@ -70,6 +70,7 @@ const GTPD_HQ = { lat: 33.7812167, lon: -84.4033243 }; // 965 Hemphill Ave NW (O
 const STUN = { taser: KIT.taser.stun, beanbag: KIT.beanbag.stun, net: KIT.net.stun, jammer: JAM.stun };
 const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
+const RIMS_SPEED = 1.4; // m/s: a second strip on tyres already flat: a crawl, too slow to knock anyone down (cars plough above 1.5)
 
 const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150 };
 const RED_TEXT = [
@@ -159,6 +160,7 @@ export class Enforcement {
     this.peak = 0;
     // the player's ride: flat tyres (s left), body damage (0..100+)
     this.flatT = 0;
+    this.rims = false;
     this.damage = 0;
     this._rideMode = '';
     this._downT = 0; // keep a tased player on the ground this long
@@ -187,6 +189,7 @@ export class Enforcement {
     bus.on('npc:hit', (e) => this._onNpcHit(e));
     bus.on('buzz:hit', () => this.offence('buzz', { seen: true, text: 'You ran over Buzz. All of GTPD is coming for you.' }));
     bus.on('player:mode', (e) => this._onMode(e));
+    bus.on('smoke:burst', (e) => this._onSmoke(e));
   }
 
   /** Pursuit units (live array; includes ones leaving). */
@@ -566,7 +569,7 @@ export class Enforcement {
     b.x = p.x;
     b.y = p.y + 1.2;
     b.z = p.z;
-    return this.world.collision.lineOfSight(a, b);
+    return this.world.collision.lineOfSight(a, b) && !this.world.smoke?.blocks(a, b);
   }
 
   _managePatrol(dt) {
@@ -599,6 +602,7 @@ export class Enforcement {
     this.officers.standDown();
     this.weapons.clear();
     this.flatT = 0;
+    this.rims = false;
     bus.emit('sfx:stop', { id: 'siren' });
     bus.emit('map:clear', { group: 'gtpd' });
   }
@@ -619,6 +623,10 @@ export class Enforcement {
     this.reportT += dt;
     let seen = false;
     const range = this._skyline() ? SKY_R : SEE_R;
+    // in a smoke cloud nobody notices you just for being close
+    const smoke = this.world.smoke;
+    const fogged = !!smoke?.any && smoke.inside(p.x, p.y + 1, p.z);
+    const noticeR = fogged ? 0 : NEAR_R;
     for (const v of this.cruisers) {
       if (v.leaving) continue;
       v.losT -= dt;
@@ -627,11 +635,11 @@ export class Enforcement {
         v.losT = 0.3;
         v.los = d < range && this._los(v, p);
       }
-      if (v.los || d < NEAR_R) seen = true;
+      if (v.los || d < noticeR) seen = true;
     }
     for (const o of this.officers.list) {
       if (!o.active || o.mode === 'return' || o.mode === 'leave' || o.mode === 'down') continue;
-      if (o.los || Math.hypot(p.x - o.x, p.z - o.z) < NEAR_R * 0.7) seen = true;
+      if (o.los || Math.hypot(p.x - o.x, p.z - o.z) < noticeR * 0.7) seen = true;
     }
     // the lane-following patrol car spots a wanted player and joins in
     const pat = this.patrol;
@@ -646,7 +654,7 @@ export class Enforcement {
     // dispatch keeps feeding the first units your position until one of them has actually seen you
     const dispatch = !this._sighted && this.world.time.elapsed - this._raisedAt < DISPATCH_T;
     const wasKnown = this.known;
-    this.known = stars > 0 && (this.seenT < 2 + 0.5 * stars || this.reportT < KNOWN_REPORT || dispatch);
+    this.known = stars > 0 && !(fogged && !seen) && (this.seenT < 2 + 0.5 * stars || this.reportT < KNOWN_REPORT || dispatch);
     if (this.known) {
       this.lastX = p.x;
       this.lastZ = p.z;
@@ -911,6 +919,7 @@ export class Enforcement {
     this.evadeT = 0;
     this.peak = 0;
     this.flatT = 0;
+    this.rims = false;
     this.damage = 0;
     this._downT = 0;
     this._resetRecord();
@@ -984,6 +993,22 @@ export class Enforcement {
     this.reportT = 0;
   }
 
+  /** A smoke bomb went off: one close to the player hides them, and the search starts at the smoke. */
+  _onSmoke(e) {
+    const p = this.world.player.pos;
+    const stars = this.wanted.stars;
+    if (!stars || this.seq || Math.hypot(p.x - e.x, p.z - e.z) > e.r + 6) return;
+    this._sighted = true; // dispatch stops feeding units your position
+    this.seenT = Math.max(this.seenT, 2 + 0.5 * stars);
+    this.reportT = Math.max(this.reportT, KNOWN_REPORT);
+    this.lastX = e.x;
+    this.lastZ = e.z;
+    this.lastVX = 0;
+    this.lastVZ = 0;
+    for (const v of this.cruisers) v.losT = 0;
+    for (const o of this.officers.list) o.losT = 0;
+  }
+
   /** The player crossed a spike strip. Returns true if it bit. */
   onSpikes() {
     const pl = this.world.player;
@@ -999,6 +1024,10 @@ export class Enforcement {
       if (mo) mo.crashed = true;
       pl.knockdown({ x: pl.vel.x * 0.7, y: 3.5, z: pl.vel.z * 0.7 }, { cause: 'spikes', impact: pl.speed });
       bus.emit('toast', { text: 'Spike strip! Both tyres gone, and so are you.', icon: '📌', bad: true, time: 2.6 });
+    } else if (this.flatT > 0) {
+      this.flatT = 40;
+      this.rims = true;
+      bus.emit('toast', { text: 'Another strip. You’re on the rims now.', icon: '📌', bad: true, time: 2.6 });
     } else {
       this.flatT = 40;
       bus.emit('toast', { text: 'Spike strip! Your tyres are shredded.', icon: '📌', bad: true, time: 2.6 });
@@ -1012,6 +1041,7 @@ export class Enforcement {
     if (e.name !== 'tumble' && e.name !== this._rideMode) {
       this._rideMode = e.name;
       this.flatT = 0;
+      this.rims = false;
       this.damage = 0;
     }
   }
@@ -1027,13 +1057,15 @@ export class Enforcement {
     let cap = Infinity;
     if (this.flatT > 0) {
       this.flatT -= dt;
-      cap = FLAT_SPEED;
+      cap = this.rims ? RIMS_SPEED : FLAT_SPEED;
+      if (this.flatT <= 0) this.rims = false;
       // shredded tyres wander
       if (pl.speed > 3) pl.heading += Math.sin(this.world.time.elapsed * 7.3) * 0.25 * dt * Math.min(1, pl.speed / 10);
     }
     if (this.damage >= 100) cap = Math.min(cap, LIMP_SPEED);
     if (pl.speed > cap) {
-      const k = Math.max(cap / pl.speed, 1 - 2.5 * dt);
+      // on the rims the speed bleeds off hard, so holding the gas can't keep it above the cap
+      const k = Math.max(cap / pl.speed, 1 - (this.rims ? 6 : 2.5) * dt);
       pl.vel.x *= k;
       pl.vel.z *= k;
     }
@@ -1085,6 +1117,7 @@ export class Enforcement {
     h.threat = this.seq ? null : this.weapons.threat;
     h.heading = this.world.cameraRig ? this.world.cameraRig.yaw : this.world.player.heading;
     h.flat = this.flatT > 0 && CAR_MODES.has(this.world.player.modeName);
+    h.rims = h.flat && this.rims;
     h.damage = CAR_MODES.has(this.world.player.modeName) ? this.damage : 0;
     h.caught = !!this.seq;
     this.hud.update(h);

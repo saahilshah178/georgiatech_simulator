@@ -24,6 +24,7 @@ export const GENERAL_CONTROLS = [
   ['M', 'Campus map'],
   ['B', 'Stinger bus tracker'],
   ['P', 'Photo mode'],
+  ['X', 'Smoke bomb (hides you from GTPD)'],
   ['T', 'Time of day'],
   ['N', 'Mute sound'],
   ['Backspace', 'Abandon mission'],

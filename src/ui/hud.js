@@ -36,6 +36,7 @@ const START_CONTROLS = [
   ['M', 'Map'],
   ['B', 'Bus tracker'],
   ['P', 'Photo mode'],
+  ['X', 'Smoke bomb'],
   ['Esc', 'Pause'],
 ];
 
@@ -96,12 +97,14 @@ export class Hud {
     this.muteEl = this.clock.querySelector('.mute');
     this.fpsEl = h('div', 'fps');
     tl.appendChild(this.fpsEl);
-    this.chips = h('div', 'chips', `<span class="chip panel tok">${icon('token')}<span>0/0</span></span><span class="chip panel lm hidden">${icon('star', 'gold')}<span>0/0</span></span>`);
+    this.chips = h('div', 'chips', `<span class="chip panel tok">${icon('token')}<span>0/0</span></span><span class="chip panel lm hidden">${icon('star', 'gold')}<span>0/0</span></span><span class="chip panel smk hidden" title="Smoke bombs (X)">${icon('smoke')}<span>5</span></span>`);
     tl.appendChild(this.chips);
     this.tokChip = this.chips.querySelector('.tok');
     this.tokEl = this.tokChip.querySelector('span');
     this.lmChip = this.chips.querySelector('.lm');
     this.lmEl = this.lmChip.querySelector('span');
+    this.smkChip = this.chips.querySelector('.smk');
+    this.smkEl = this.smkChip.querySelector('span');
     this.tracker = h('div', 'tracker panel hidden');
     tl.appendChild(this.tracker);
     this.hud.appendChild(tl);
@@ -628,6 +631,12 @@ export class Hud {
         this.lmChip.classList.remove('hidden');
         this._set('lm', this.lmEl, 'text', `${pois.discoveredCount ?? 0}/${pois.total}`);
       }
+      // smoke bombs: shown while GTPD is after you or one is coming back
+      const sm = world.smoke?.hud();
+      const stars = world.traffic?.police?.wanted.stars || 0;
+      const showSmoke = !!sm && (stars > 0 || sm.count < sm.max);
+      this.smkChip.classList.toggle('hidden', !showSmoke);
+      if (showSmoke) this._set('smk', this.smkEl, 'text', sm.count < sm.max ? `${sm.count}/${sm.max} · +1 in ${Math.ceil(sm.wait)}s` : `${sm.count}/${sm.max}`);
     }
     this._updateWanted(world);
     this._updateWaypoint(world);

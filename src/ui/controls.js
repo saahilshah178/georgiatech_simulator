@@ -11,6 +11,7 @@
 import { modeIcon } from './icons.js';
 
 const VIEW = ['F', 'Switch view: first / third person'];
+const SMOKE = ['X', 'Smoke bomb'];
 
 const titled = (title, lines) => Object.assign(lines, { title });
 
@@ -75,15 +76,23 @@ function swingControls(player) {
 
 /** Bindings per mode (read from each mode's update code; keep in sync when bindings change). */
 export const CONTROLS = {
-  walk: [
+  walk: (player, world) => (world.pickup?.venue ? titled('Pickup game', [
+    ['WASD', 'Run'],
+    ...(world.pickup.venue.game === 'football'
+      ? [['', 'Take the handoff, run for the end zone'], ['', 'On defence: reach the ball carrier']]
+      : [['Space', world.pickup.venue.game === 'soccer' ? 'Kick where you look' : 'Swing (aim where you look)'], ['Mouse', 'Look · aim']]),
+    ['E', 'Leave the game'],
+    VIEW,
+  ]) : [
     ['WASD', 'Move'],
     ['Shift', 'Sprint'],
     ['Space', 'Jump'],
     ['E', 'Interact · take a car · board a bus'],
     ['1–6 / Tab', 'Change ride'],
+    SMOKE,
     VIEW,
     ['H', 'Help'],
-  ],
+  ]),
   scooter: [
     ['W / S', 'Go · brake, then reverse'],
     ['A / D', 'Steer'],
@@ -91,6 +100,7 @@ export const CONTROLS = {
     ['Space', 'Hop'],
     ['H', 'Beep'],
     ['E', 'Get off (when slow)'],
+    SMOKE,
     VIEW,
   ],
   bike: [
@@ -101,6 +111,7 @@ export const CONTROLS = {
     ['Space', 'Bunny hop'],
     ['H', 'Bell'],
     ['E', 'Get off (when slow)'],
+    SMOKE,
     VIEW,
   ],
   wreck: [
@@ -110,6 +121,7 @@ export const CONTROLS = {
     ['Space', 'Handbrake'],
     ['H', 'Ah-OO-gah · hold: fight song'],
     ['E', 'Get out (when slow)'],
+    SMOKE,
     VIEW,
   ],
   car: (player) => [
@@ -119,6 +131,7 @@ export const CONTROLS = {
     ['Space', 'Handbrake'],
     ['H', player.mode.car?.police ? 'Siren' : 'Horn'],
     ['E', 'Get out (when slow)'],
+    SMOKE,
     VIEW,
   ],
   swing: swingControls,

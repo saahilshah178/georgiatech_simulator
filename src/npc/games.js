@@ -2,6 +2,11 @@
 // venue's own frame (u along the long axis of the painted court, v across it, metres, ground = 0).
 // npc/sports.js owns the athletes (spawning, moving, posing, drawing); a game only sets targets,
 // facings, actions and ball flights, so it never touches meshes or the wider world.
+//
+// Pickup games (src/game/pickup.js): when the player plays, `play.you` is their athlete and
+// `play.ctl` their input ({ swing, swungT, aim, kick, du, dv }); tennis, soccer and football check
+// them where a person would decide (the swing, the kick, the tackle) and report the score through
+// `play.onScore(team or side)`.
 
 export const ACT = { NONE: 0, READY: 1, SWING: 2, THROW: 3, BAT: 4, CROUCH: 5, KICK: 6, BUMP: 7, REACH: 8, DIVE: 9, CHEER: 10, LOOK: 11 };
 
@@ -148,6 +153,7 @@ class Tennis {
     }
     this.ball = sys.ball(v, table ? 'pingpong' : 'tennis');
     this.server = 0;
+    this.wide = 0;
     this.reset();
   }
 
@@ -163,6 +169,7 @@ class Tennis {
     this.server = (this.server + 1) % this.p.length;
     const s = this.p[this.server];
     this.serveV = this.table ? 0 : (this.r() < 0.5 ? -1 : 1) * this.hw * 0.3;
+    this.serveAt = s.you ? Infinity : 1.6; // the player serves when they swing
     this.ball.hold(s, 'hand');
     for (const a of this.p) a.follow = 0;
   }
@@ -184,11 +191,13 @@ class Tennis {
     if (this.state === 'serve') {
       const s = this.p[this.server];
       s.go(s.side * (this.hl + (this.table ? 0.5 : 0.3)), this.serveV, 3);
-      if (this.t > 1.6 && this.ball.holder === s) {
+      if (s.you && this.serveAt === Infinity && this.t > 0.6 && this.ctl?.swing) this.serveAt = this.t;
+      const at = this.serveAt;
+      if (this.t > at && this.ball.holder === s) {
         this.ball.place(this.ball.u, this.ball.v, this.ball.h).to(this.ball.u, this.ball.v, this.table ? 1.3 : 2.8, 0.55);
       }
-      if (this.t > 1.6) s.set(ACT.THROW, (this.t - 1.6) / 0.6);
-      if (this.t > 2.15) {
+      if (this.t > at) s.set(ACT.THROW, (this.t - at) / 0.6);
+      if (this.t > at + 0.55) {
         s.follow = 0;
         this.shot(s);
         this.state = 'rally';
@@ -198,9 +207,16 @@ class Tennis {
       const left = this.ball.left;
       if (left < 0.45) a.set(ACT.SWING, -1 + (0.45 - left) / 0.45, a.backhand);
       if (!this.ball.flying) {
-        const miss = r() < Math.min(0.35, 0.06 + this.rally * 0.03);
+        let miss;
+        if (a.you) {
+          // the player has to be there and swing in time
+          const ctl = this.ctl;
+          miss = !(ctl && ctl.swungT < 0.7 && dist(a, this.ball.u, this.ball.v) < (this.table ? 1.1 : 1.9));
+          if (ctl && !miss) ctl.swungT = 99;
+        } else miss = r() < Math.min(0.45, 0.06 + this.rally * 0.03 + this.wide);
         a.follow = 0.35;
         if (miss) {
+          this.onScore?.(-a.side);
           const toNet = r() < 0.5;
           const b = this.ball;
           if (toNet) b.to(-a.side * 0.15, b.v + r.range(-1, 1), this.floor + 0.5, 0.45, 0.4).to(-a.side * 0.6, b.v, this.floor + this.ball.r, 0.3, 0);
@@ -220,7 +236,14 @@ class Tennis {
     const cu = side * (this.hl + (this.table ? r.range(0.15, 0.45) : r.range(-1.6, 0.8)));
     const rivals = this.p.filter((a) => a.side === side);
     const guess = rivals[Math.floor(r() * rivals.length)];
-    const cv = clamp(guess.v + r.range(-3.5, 3.5) * (this.table ? 0.15 : 1), -this.hw * 0.92, this.hw * 0.92);
+    let cv = clamp(guess.v + r.range(-3.5, 3.5) * (this.table ? 0.15 : 1), -this.hw * 0.92, this.hw * 0.92);
+    this.wide = 0;
+    if (hitter.you && this.ctl) {
+      // the player aims where they look; the wider the angle, the harder to return (and the likelier to miss)
+      const aim = clamp(this.ctl.aim, -1, 1);
+      cv = clamp(aim * this.hw * 0.88 + r.range(-0.6, 0.6) * (this.table ? 0.2 : 1), -this.hw * 0.95, this.hw * 0.95);
+      this.wide = Math.max(0, Math.abs(aim) - 0.4) * 0.35;
+    }
     const recv = nearest(rivals, cu, cv) || guess;
     const b = this.ball;
     if (b.holder) b.place(b.u, b.v, b.h);
@@ -628,7 +651,8 @@ class Football {
     this.t = 0;
     this.td = false;
     this.spotU = null;
-    this.pass = r() < 0.6;
+    // with the player in the backfield it's a run, and the handoff is theirs
+    this.pass = this.you && this.teams[this.poss].includes(this.you) ? false : r() < 0.6;
     this.thrown = false;
     this.carrier = null;
     const O = this.teams[this.poss];
@@ -710,9 +734,17 @@ class Football {
       c.set(ACT.NONE);
       if ((c.u - this.gl * dir) * dir > 0) {
         this.td = true;
+        this.onScore?.(this.poss);
         this.whistle(c);
         return;
       }
+    }
+    // the player on defence brings the carrier down by reaching them
+    const me = this.you;
+    if (me && c && c !== me && D.includes(me) && t > 0.6 && dist(me, c.u, c.v) < 1.2) {
+      this.sys.tackle(c, me.vu, me.vv);
+      this.whistle(c);
+      return;
     }
     const tgt = c || (this.pass && !this.thrown ? qb : null);
     D.forEach((a, i) => {
@@ -854,7 +886,7 @@ class Soccer {
       h.go(clamp(h.u + d * 6, -this.hl + 2, this.hl - 2), clamp(h.v + (h.drift || 0), -this.hw + 2, this.hw - 2), 5);
       h.look(h.u + d * 5, h.v);
       if (b.holder !== h) b.hold(h, 'foot');
-      h.holdT -= dt;
+      h.holdT = h.you ? 1 : h.holdT - dt;
       // the nearest opponent closes down and sometimes wins it
       const opp = nearest(this.teams[1 - tm], h.u, h.v, this.teams[1 - tm][0]);
       if (opp) {
@@ -874,13 +906,22 @@ class Soccer {
           }
         }
       }
+      if (h.you) {
+        if (this.ctl?.kick) this.youKick(h, tm);
+        return;
+      }
       if (h.holdT > 0) return;
       const goalU = d * this.hl;
       if (Math.abs(goalU - h.u) < 42 && r() < 0.6) this.shoot(h, tm);
       else this.passFrom(h, tm);
       return;
     }
-    // ball in flight or loose
+    // ball in flight or loose; the player takes it by getting to it
+    const me = this.you;
+    if (me && !b.flying && !this.shooting && dist(me, b.u, b.v) < 1.3) {
+      this.take(me);
+      return;
+    }
     const e = b.end;
     if (this.recv) {
       this.recv.go(e.u, e.v, 6);
@@ -903,6 +944,7 @@ class Soccer {
         this.state = 'goal';
         this.t = 0;
         this.kick = this.teamOf(this.keeper);
+        this.onScore?.(1 - this.kick);
         return;
       }
     }
@@ -953,6 +995,44 @@ class Soccer {
     h.kickT = 0.35;
     this.holder = null;
     this.recv = m;
+  }
+
+  /** The player kicks where they look: a shot if that's on goal, else a pass to whoever is that way, or into space. */
+  youKick(h, tm) {
+    const ctl = this.ctl, b = this.ball, d = this.dirs[tm], r = this.r;
+    ctl.kick = false;
+    const du = ctl.du, dv = ctl.dv;
+    const goalU = d * this.hl;
+    h.kickT = 0.35;
+    this.holder = null;
+    if (du * d > 0.3 && Math.abs(goalU - h.u) < 40) {
+      const tv = h.v + (dv / du) * (goalU - h.u);
+      if (Math.abs(tv) < 3.4) {
+        const dd = Math.hypot(goalU - b.u, tv - b.v);
+        this.saved = r() < 0.2 + Math.abs(goalU - h.u) / 70;
+        b.place(b.u, b.v).to(d * (this.saved ? this.hl - 0.6 : this.hl + 1.0), tv, r.range(0.3, 1.8), dd / 24 + 0.2, r.range(0.2, 1.0));
+        this.recv = null;
+        this.shooting = true;
+        this.keeper = this.teams[1 - tm][0];
+        return;
+      }
+    }
+    let best = null, bs = -Infinity;
+    for (const m of this.teams[tm]) {
+      if (m === h || m.down) continue;
+      const mu = m.u - h.u, mv = m.v - h.v, l = Math.hypot(mu, mv);
+      if (l < 3 || l > 40) continue;
+      const c = (mu * du + mv * dv) / l - l / 200;
+      if ((mu * du + mv * dv) / l > 0.85 && c > bs) {
+        bs = c;
+        best = m;
+      }
+    }
+    const len = best ? Math.hypot(best.u - h.u, best.v - h.v) + 1.5 : 18;
+    const tu = clamp(h.u + du * len, -this.hl + 1, this.hl - 1), tv = clamp(h.v + dv * len, -this.hw + 1, this.hw - 1);
+    const dd = Math.hypot(tu - b.u, tv - b.v);
+    b.place(b.u, b.v).to(tu, tv, b.r, dd / 15 + 0.25, dd > 25 ? dd * 0.08 : 0.05);
+    this.recv = best;
   }
 
   shoot(h, tm) {

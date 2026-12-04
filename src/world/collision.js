@@ -100,6 +100,18 @@ export class Collision {
     return best;
   }
 
+  /** True if something with its feet at y and this tall, centred on (x,z), would be inside a building. */
+  blockedAt(x, z, y, height = 1.8, stepUp = 0.45) {
+    const ci = this._cellAt(x, z);
+    if (ci < 0) return true;
+    const list = this.bCells[ci];
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (y < b.top - stepUp && y + height > b.bottom && Collision.insideBuilding(b, x, z)) return true;
+    }
+    return false;
+  }
+
   _deckHeight(d, x, z) {
     const rx = x - d.ax;
     const rz = z - d.az;

@@ -10,6 +10,7 @@ const BUTTONS = [
   { code: 'KeyF', icon: 'view', name: 'View' },
   { code: 'Tab', icon: 'swap', name: 'Ride' },
   { code: 'KeyH', icon: 'horn', name: 'Horn' },
+  { code: 'KeyX', icon: 'smoke', name: 'Smoke' },
   // only shown while swinging (dive) or flying the drone (descend)
   { code: 'KeyC', icon: 'down', name: 'Down', cls: 'ctx down' },
   // only shown while swinging: web-zip where you look, hold to glide

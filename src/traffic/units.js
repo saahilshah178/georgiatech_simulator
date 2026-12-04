@@ -757,7 +757,7 @@ export class Units {
     const air = mode === 'swing' || mode === 'drone';
     const seen = v.los || (police.known && dist < 30);
     let go = false;
-    if (v.staged && police.known && dist < 220 && !ROAD_RIDES.has(mode)) go = true; // the rest of the way on foot
+    if (v.staged && police.known && dist < 220) go = true; // the rest of the way on foot (off the roads they spike a ride's tyres)
     else if (seen && dist < 32 && v.v < 5 && (pl.speed < 3 || mode === 'tumble')) go = true; // stopped / boxed / down
     else if (seen && onFoot && dist < 42 && (v.v < 7 || v.stuck)) go = true;
     else if (seen && onFoot && dist < 60 && (pl.pos.y - v.y > 3 || v.stuck > 0)) go = true; // up some steps / out of reach

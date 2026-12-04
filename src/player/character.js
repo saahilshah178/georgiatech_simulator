@@ -571,6 +571,21 @@ const POSES = {
     T.foreL.x = -0.3; T.foreR.x = -0.3;
     c._hipTarget = 0.94 + Math.abs(b) * 0.06;
   },
+  // a friendly wave with the right hand
+  wave(c, T) {
+    const b = sin(c.time * 7);
+    T.armL.z = 0.1; T.armL.x = 0.04; T.foreL.x = -0.12;
+    T.armR.z = -2.35; T.armR.x = -0.25;
+    T.foreR.z = b * 0.35; T.foreR.x = -0.5;
+    T.head.z = -0.06;
+  },
+  // posing for a photo: thumbs up in front of the chest, the other arm relaxed
+  thumbs(c, T) {
+    T.armL.z = 0.1; T.armL.x = 0.04; T.foreL.x = -0.15;
+    T.armR.x = -0.55; T.armR.z = -0.25;
+    T.foreR.x = -1.9; T.foreR.y = 0.3;
+    T.head.z = 0.05;
+  },
   sit(c, T) {
     T.legL.x = -1.5; T.shinL.x = 1.5;
     T.legR.x = -1.5; T.shinR.x = 1.5;

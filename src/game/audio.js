@@ -601,6 +601,15 @@ const SOUNDS = {
     this._hiss(o, { type: 'highpass', f0: 3000, t, dur: 0.5, gain: 0.12, attack: 0.05 });
     return 2.65;
   },
+  smoke(o, t, r) {
+    this._tone(o, { f0: 160 * r, f1: 70, t, dur: 0.12, gain: 0.35 });
+    this._hiss(o, { f0: 2200 * r, f1: 700, q: 0.8, t, dur: 2.2, gain: 0.35, attack: 0.05 });
+    return 2.25;
+  },
+  cough(o, t, r) {
+    for (let i = 0; i < 2; i++) this._hiss(o, { f0: 750 * r, f1: 420 * r, q: 1.6, t: t + i * 0.22, dur: 0.14, gain: 0.4, attack: 0.01 });
+    return 0.4;
+  },
   splash(o, t, r) {
     this._hiss(o, { type: 'lowpass', f0: 2600 * r, f1: 250, t, dur: 0.8, gain: 0.5, attack: 0.01 });
     for (let i = 0; i < 4; i++) this._tone(o, { f0: 500 + Math.random() * 700, f1: 1400, t: t + 0.15 + i * 0.08, dur: 0.06, gain: 0.05 });

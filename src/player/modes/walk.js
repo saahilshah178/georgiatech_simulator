@@ -50,7 +50,8 @@ export class WalkMode extends Mode {
     if (mag > 0.05) p.heading = dampAngle(p.heading, Math.atan2(_dir.x, _dir.z), 12, dt);
 
     this.coyote = p.onGround ? 0.12 : this.coyote - dt;
-    if (input.pressed('Space') && this.coyote > 0) {
+    // in a pickup game Space is the swing / kick (src/game/pickup.js), not a jump
+    if (input.pressed('Space') && this.coyote > 0 && !p.world.pickup?.venue) {
       p.vel.y = this.jumpSpeed;
       p.onGround = false;
       this.coyote = 0;

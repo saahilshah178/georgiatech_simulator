@@ -39,6 +39,38 @@ Live: https://georgiatech-simulator.vercel.app
 - Officers on foot can be run over with any ride doing more than a crawl: they are knocked flying,
   lie there four seconds and get up to chase again. It is a star more, three at least, and $1,500 a
   time on the charge sheet against $450 for a civilian, so it counts toward the biggest fine.
+- GTPD gets into Bobby Dodd. The only ways onto Grant Field are two 1.5 m slots between the stands,
+  too narrow for a cruiser (or the Wreck), so a player who switched to a ride on the field could run
+  people down forever while the cruisers waited outside. Now a cruiser stopped at the nearest kerb
+  sends its officers in on foot whatever you ride; they find the slots over a 1 m grid of open
+  ground when the footpaths don't lead there (`src/traffic/overland.js`). Off the roads, officers
+  throw spike strips in front of a ride: flat tyres first, then a second strip puts a car on its
+  rims, a 1.4 m/s crawl that can't knock anyone down, and they pull you out.
+- Smoke bombs (`X`): you carry five and each one comes back 20 s after it's thrown. On foot it lands
+  a few metres ahead (you stand in the edge of the cloud), from a ride it drops behind you. No unit
+  or officer sees into or through a cloud, officers caught inside stagger about coughing, and one
+  that bursts near you starts the search at the smoke. The HUD shows how many you have while GTPD is
+  after you or one is coming back.
+
+**President's photo stall**
+
+- Dr. Timothy C. Lieuwen, president of Georgia Tech since November 2026, stands on Tech Tower Lawn
+  beside a camera on a tripod and a sign. He waves when you come near. Press `E` and you pose beside
+  him with Tech Tower behind; after a 3-2-1 the photo comes up framed with a caption and the date,
+  and Save photo (or `Enter`) downloads it as a PNG. Nothing leaves the browser. The likeness is the
+  game's low-poly figure in a navy suit and gold tie with his hair and face drawn from what we know
+  of him; no photograph is used. Saving one unlocks Presidential. Wanted players are turned away.
+
+**Pickup games**
+
+- Walk onto a tennis or table-tennis court, a soccer pitch or a football field where a game is on
+  and press `E` to take a player's place. Tennis is a tiebreak to 7 by 2: get to the ball and press
+  `Space` to swing, aiming where you look (wide shots are harder to return, and likelier to go out).
+  Soccer is to 3 goals or 4 minutes: run onto the ball, `Space` kicks where you look, a shot if
+  that's on goal, otherwise a pass to whoever is that way. Football is to 21 or 5 minutes: you are
+  the running back on every play, and on defence you tackle by reaching the carrier. A scoreboard
+  sits at the top; in a game your top speed is the others' (no sprint) and `Space` doesn't jump.
+  Leave with `E` or by walking off. Winning unlocks Got Next.
 
 **Landmarks**
 
@@ -180,6 +212,15 @@ Headless play-tests against a production build served with the production header
   stars become three, and the arrest report lists it at $1,500 beside a civilian at $450; a
   scooter and a bike at 11 m/s do the same from no stars; a sprinter on foot runs through without
   knocking anyone over, and an officer reaching a stopped car still makes the arrest.
+- Bobby Dodd, smoke, the stall and pickup games (against the dev server and a production build):
+  the Wreck lapping Grant Field while knocking people down used to reach $12,150 after 150 s with
+  no unit or officer closer than 60 m; now officers come through the slots, strip the tyres, and
+  the arrest lands after 64 to 86 s (a screenshot shows them on the field beside the Wreck). Smoke
+  thrown with officers 9 to 23 m away turns `known` off within 1.5 s, sends them searching and dazes
+  the one inside; one comes back 20 s after a throw. The stall was used end to end with `E`; the
+  framed photo was read back from the page and a real download started
+  (`gt-sim-president-<date>.png`). A bot joined each game with `E` and won tennis 7–0 and soccer
+  3–0, and scored a touchdown, played defence and was tackled in football.
 
 ## Known gaps
 
@@ -189,7 +230,9 @@ Headless play-tests against a production build served with the production header
 - A blue-light phone far from any road (the middle of Tech Green) means a long walk for the
   officer: up to a minute before anyone reaches you. A cruiser stuck behind a bus where you can
   see it waits for the bus.
-- The games are a show: no score is kept and you cannot join in. Tennis and volleyball nets are
+- Only tennis, table tennis, soccer and football can be joined; basketball, volleyball, baseball
+  and the tracks are still a show. You have no racket in your hand, and in football you only ever
+  run the ball (no passing). Tennis and volleyball nets are
   solid dark bands, not mesh. Runners on the tracks are hard to pick out from far off. The games
   were checked on the low-resolution path with full quality switched on by the test, not in a
   desktop session, and not on a phone.

@@ -1,7 +1,8 @@
 // GTPD officers on foot: they get out of a stopped unit, sprint after the player, spread out so they
-// close in from different sides, route around buildings over the footpath graph, hop street furniture,
-// fire telegraphed tasers / bean-bags / nets (src/traffic/weapons.js) and make the arrest by reaching
-// the player. Drawn with the crowd's rigged figure (src/npc/rig.js) in a navy uniform.
+// close in from different sides, find their way round buildings (over open ground through any gap a
+// person fits, else the footpath graph), hop street furniture, fire telegraphed tasers / bean-bags /
+// nets (src/traffic/weapons.js), throw spike strips in front of a ride where no cruiser can follow it,
+// and make the arrest by reaching the player. Drawn with the crowd's rigged figure (src/npc/rig.js) in a navy uniform.
 //
 // Modes: 'ticket' walk to the window · 'chase' run at the player · 'aim' stand and shoot ·
 //        'search' head where the player was going · 'cuff' the arrest beat · 'return' back to the unit ·
@@ -15,6 +16,7 @@ import { bus } from '../core/events.js';
 import { personGeometries, createCrowdMaterial, RIG } from '../npc/models.js';
 import { newFrame, rootFrame, child, put, P, POSE_SIZE, poseWalk, poseIdle, poseTumble, poseDown, poseGetUp } from '../npc/rig.js';
 import { routeInto, advancePath } from './pathing.js';
+import { Overland } from './overland.js';
 import { KIT } from './weapons.js';
 
 export const MAX_OFFICERS = 10;
@@ -28,6 +30,7 @@ const KNOCK = 3; // m/s closing speed at which a ride knocks an officer over
 const BODY_R = 0.3;
 const DOWN_T = 4; // s on the ground before getting up
 const GETUP_T = 1.1;
+const RIMS_GRAB = 3; // m/s: a car on its rims (slowing to a crawl) can be reached into while it still rolls
 const SOFT = { soft: true }; // asked of the ride: would you plough through a person right now?
 const DOWN_TEXT = ['Officer down. GTPD takes that personally.', 'You ran over a GTPD officer. Every unit heard that.', 'That was a GTPD officer. Now it’s personal.'];
 
@@ -58,6 +61,10 @@ export class Officers {
     this._tgt = { x: 0, y: 0, z: 0 };
     this._goal = { x: 0, z: 0 };
     this._hit = { obj: null, nx: 0, nz: 0, depth: 0 };
+    this.offRoad = false; // the player is out of a cruiser's reach (no road nearby)
+    this._roadT = 0;
+    this._stripT = 0;
+    this.ground = new Overland(world);
     this._F = Array.from({ length: 11 }, newFrame);
     this._build();
   }
@@ -114,6 +121,7 @@ export class Officers {
     o.seenT = 0;
     o.cool = 0.6 + Math.random() * 0.8; // never a shot straight out of the door
     o.grab = 0;
+    o.daze = 0;
     o.leaveT = 0;
     o.gun = null;
     o.shown = false;
@@ -173,6 +181,13 @@ export class Officers {
     const p = pl.pos;
     const stars = police.wanted.stars;
     let any = false;
+    if (!this.world.smoke?.any) this._dazedToast = false;
+    this._stripT -= dt;
+    this._roadT -= dt;
+    if (this._roadT <= 0) {
+      this._roadT = 0.5;
+      this.offRoad = !this.world.graph.road.nearestEdge(p.x, p.z, 22);
+    }
     for (const o of this.list) {
       if (!o.active) continue;
       any = true;
@@ -190,6 +205,31 @@ export class Officers {
       if (o.losT <= 0) {
         o.losT = 0.3;
         o.los = dp < SIGHT && this._sees(o, p);
+      }
+      // caught in a smoke cloud: blind, coughing, stumbling about until a couple of seconds after it
+      const smoke = this.world.smoke;
+      if (smoke?.any && smoke.inside(o.x, o.y + 1.2, o.z)) {
+        if (!(o.daze > 0) && !this._dazedToast && (o.mode === 'chase' || o.mode === 'search' || o.mode === 'aim')) {
+          this._dazedToast = true;
+          bus.emit('toast', { text: 'Officers lost in the smoke. Go!', icon: '💨', time: 2 });
+        }
+        o.daze = 2.5;
+      }
+      if (o.daze > 0) {
+        o.daze -= dt;
+        o.los = false;
+        if (o.mode === 'chase' || o.mode === 'search' || o.mode === 'aim') {
+          if (o.mode === 'aim') {
+            police.weapons.cancel(o);
+            o.mode = 'chase';
+          }
+          o.seenT = 0;
+          o.grab = 0;
+          const a = o.t * 0.9 + o.idx * 2.1;
+          this._move(o, o.x + Math.sin(a) * 4, o.z + Math.cos(a) * 4, 1.3, dp, dt);
+          if (Math.random() < dt * 0.6) bus.emit('sfx', { name: 'cough', volume: 0.5, rate: 0.9 + Math.random() * 0.3, x: o.x, z: o.z });
+          continue;
+        }
       }
       o.seenT = o.los ? o.seenT + dt : 0;
       if (o.mode === 'errand') {
@@ -225,6 +265,7 @@ export class Officers {
           gz = this._goal.z;
           speed = run;
           if (pl.speed < 2 && dp < 6) speed = Math.min(run, 2 + dp * 1.2); // ease in for the grab
+          this._maybeStrip(o, dp, stars);
           this._maybeShoot(o, dp, stars);
           break;
         }
@@ -434,6 +475,25 @@ export class Officers {
     out.z = gz;
   }
 
+  /** Off the roads, where no cruiser can box a ride in, officers throw a spike strip across its path. */
+  _maybeStrip(o, dp, stars) {
+    const police = this.police;
+    const pl = this.world.player;
+    if (!this.offRoad || this._stripT > 0 || !o.los || o.seenT < 0.5 || o.cool > 0 || police.seq || stars < 2) return;
+    if (!ROAD_VEHICLES.has(pl.modeName) || pl.speed < 3 || dp > 30) return;
+    // where the ride will be in about a second
+    const hx = pl.vel.x / pl.speed, hz = pl.vel.z / pl.speed;
+    const lead = Math.max(6, Math.min(14, pl.speed * 0.9));
+    const x = pl.pos.x + hx * lead, z = pl.pos.z + hz * lead;
+    const col = this.world.collision;
+    if (Math.hypot(x - o.x, z - o.z) > 18 || col.buildingAt(x, z)) return;
+    this._stripT = 2.5; // one strip at a time from the whole squad
+    o.cool = 5;
+    police.weapons.dropStrip(x, col.groundAt(x, z, pl.pos.y + 1, 1.5), z, Math.atan2(hx, hz), 7);
+    this._face(o, x - o.x, z - o.z, 1);
+    bus.emit('sfx', { name: 'whistle', volume: 0.4, rate: 1.1, x: o.x, z: o.z });
+  }
+
   _maybeShoot(o, dp, stars) {
     const police = this.police;
     const pl = this.world.player;
@@ -473,7 +533,7 @@ export class Officers {
       else if (mode === 'tumble') ok = true;
       else if (mode === 'walk') ok = true; // on foot: reaching you is enough (a sprinter is through the reach in a blink)
       else if (mode === 'busride') ok = false;
-      else ok = pl.speed < (inCar ? 2 : 3);
+      else ok = pl.speed < (inCar ? (police.rims ? RIMS_GRAB : 2) : 3);
     }
     o.grab = ok ? o.grab + dt : Math.max(0, o.grab - dt * 2);
     if (o.grab >= (o.purpose === 'ticket' ? 0.6 : GRAB_T)) {
@@ -510,9 +570,10 @@ export class Officers {
     if (o.graph && speed > 0) {
       o.routeT -= dt;
       const end = o.pathN ? Math.hypot(o.path[o.pathN - 2] - gx, o.path[o.pathN - 1] - gz) : 99;
-      if (o.routeT <= 0 || end > 12) {
+      if (o.routeT <= 0 || (end > 12 && o.routeT < 1.5)) {
         o.routeT = 2 + Math.random() * 0.5;
-        o.pathN = routeInto(this.world.graph.ped, o.x, o.z, gx, gz, o.path, 0, 40);
+        o.pathN = gd < 180 ? this.ground.between(o.x, o.z, gx, gz, o.path) : 0;
+        if (!o.pathN) o.pathN = routeInto(this.world.graph.ped, o.x, o.z, gx, gz, o.path, 0, 40);
         o.pathI = 0;
       }
       if (o.pathN) {
@@ -645,7 +706,7 @@ export class Officers {
     t.x = p.x;
     t.y = p.y + 1.1;
     t.z = p.z;
-    return this.world.collision.lineOfSight(e, t);
+    return this.world.collision.lineOfSight(e, t) && !this.world.smoke?.blocks(e, t);
   }
 
   // ---------------------------------------------------------------- figures

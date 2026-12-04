@@ -52,7 +52,8 @@ export class PursuitHud {
     const ride = on && (h.flat || h.damage > 0);
     this._set('ride', ride, (v) => this.rideEl.classList.toggle('on', v));
     if (ride) {
-      const label = h.flat ? (h.damage >= 100 ? 'Flat tyres · engine wrecked' : 'Flat tyres') : h.damage >= 100 ? 'Engine wrecked' : 'Ride damage';
+      const tyres = h.rims ? 'On the rims' : 'Flat tyres';
+      const label = h.flat ? (h.damage >= 100 ? `${tyres} · engine wrecked` : tyres) : h.damage >= 100 ? 'Engine wrecked' : 'Ride damage';
       this._set('rl', label, (v) => (this.rideL.textContent = v));
       this._set('rd', Math.min(100, Math.round(h.damage / 5) * 5), (v) => (this.rideBar.style.width = `${h.flat ? 100 : v}%`));
     }

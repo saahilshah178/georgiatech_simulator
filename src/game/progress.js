@@ -38,6 +38,8 @@ export const ACHIEVEMENTS = [
   { id: 'bulldog', icon: '🐶', title: 'To Hell With Georgia', text: 'Find the bulldog that snuck onto campus' },
   { id: 'sideways', icon: '🐕', title: 'Good Girl, Sideways', text: 'Pay your respects to Sideways' },
   { id: 'shutterbug', icon: '📸', title: 'Shutterbug', text: 'Save a photo' },
+  { id: 'pickup', icon: '🏅', title: 'Got Next', text: 'Win a pickup game of tennis, soccer or football' },
+  { id: 'president', icon: '🤝', title: 'Presidential', text: 'Save a photo with the president on Tech Tower Lawn' },
   { id: 'gold_all', icon: '🥇', title: 'Gold Standard', text: 'Gold medal on every mission' },
 ];
 

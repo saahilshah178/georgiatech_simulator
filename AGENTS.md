@@ -80,12 +80,14 @@ src/data/buildings     authored looks per zone (central, north, hill, east, west
                        techsquare, midtown, outer); see docs/BUILDINGS.md
 src/world/landmarks    hand-built one-offs (Campanile, stadium bowl, skyline, street furniture)
 src/player             player, camera rig, character, modes (walk, scooter, bike, wreck, car,
-                       swing, drone, bus ride), swing physics and aiming
+                       swing, drone, bus ride), swing physics and aiming, smoke bombs (smoke.js)
 src/traffic            road network, signals, cars, parked cars, Stinger buses, and GTPD: police.js
                        (wanted level, crimes, fines), units.js (cruisers), officers.js (on foot),
-                       weapons.js (taser, bean-bag, net, jammer), pathing.js (routes for both)
+                       weapons.js (taser, bean-bag, net, jammer), pathing.js (routes for both),
+                       overland.js (grid paths for officers through gaps the footpaths miss)
 src/npc                the campus crowd, and the people playing on courts and fields (sports.js)
-src/game               missions, collectibles, achievements, info cards, audio, settings, resume
+src/game               missions, collectibles, achievements, info cards, audio, settings, resume,
+                       pickup games (pickup.js), the president's photo stall (president.js)
 src/ui                 HUD, controls panel, reticle, big map, TransLoc tracker, menus, pursuit HUD,
                        arrest report, html.js (escaping)
 src/dev                the building viewer (dev only, not in the production bundle)

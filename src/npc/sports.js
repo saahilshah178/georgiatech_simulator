@@ -22,7 +22,11 @@ import { ACT, Ball, BALLS, GAMES, NEED } from './games.js';
 //
 //   world.npcs.sports = { update, venues, athletes, stats }
 //
-// Consumes: player:bump, npc:scare, player:horn. Emits: npc:hit, sfx (like the crowd).
+// The player can take one athlete's place in a pickup game (src/game/pickup.js): that athlete is
+// marked `you`, follows the player instead of its targets, is neither drawn nor collided with, and
+// its venue (`joined`) stays loaded whatever the hour.
+//
+// Consumes: player:bump, npc:scare, player:horn. Emits: npc:hit, sfx (like the crowd), pickup:tackled.
 
 const ST = { PLAY: 0, FLINCH: 1, TUMBLE: 2, DOWN: 3, GETUP: 4 };
 const RIDE_MODES = new Set(['scooter', 'bike', 'wreck', 'car']);
@@ -360,6 +364,7 @@ class Athlete {
     this.visible = false; this.gone = false;
     this.dyn = null; this.dynOn = false;
     this.seed = (id * 0.618) % 1;
+    this.you = false; // the player is playing in this athlete's place
   }
 
   go(u, v, vmax) {
@@ -496,6 +501,10 @@ export class Sports {
 
   /** Brought down inside the game (a tackle): no fuss, no event. */
   tackle(a, vu, vv) {
+    if (a.you) {
+      bus.emit('pickup:tackled', { vu, vv });
+      return;
+    }
     if (a.down) return;
     const v = a.venue;
     a.st = ST.TUMBLE;
@@ -568,6 +577,7 @@ export class Sports {
     const dist = (v) => Math.min(Math.hypot(p.x - v.cx, p.z - v.cz), Math.hypot(c.x - v.cx, c.z - v.cz)) - v.r;
     // let go of venues left behind first, so their athletes free room for the ones ahead
     for (const v of this.loaded.slice()) {
+      if (v.joined) continue;
       if (dist(v) > this.loadR + 40) this._unload(v);
       else if (!this._open(v, hour) && !v.leaving) {
         v.leaving = true;
@@ -666,7 +676,7 @@ export class Sports {
         continue;
       }
       const dpx = pl.pos.x - v.cx, dpz = pl.pos.z - v.cz;
-      if (riding && dpx * dpx + dpz * dpz < (v.r + 2) * (v.r + 2)) {
+      if (riding && !v.joined && dpx * dpx + dpz * dpz < (v.r + 2) * (v.r + 2)) {
         if (!(v.scatter > 0)) this._shout(v, pl.pos);
         v.scatter = 5;
       }
@@ -730,6 +740,22 @@ export class Sports {
 
   _step(a, dt) {
     const v = a.venue;
+    if (a.you) {
+      // the player's own movement, read into the venue's frame
+      const pl = this.world.player;
+      const [u, w] = v.local(pl.pos.x, pl.pos.z);
+      a.u = u;
+      a.v = w;
+      a.vu = pl.vel.x * v.ux + pl.vel.z * v.uz;
+      a.vv = -pl.vel.x * v.uz + pl.vel.z * v.ux;
+      a.speed = Math.hypot(a.vu, a.vv);
+      a.st = ST.PLAY;
+      a.x = pl.pos.x;
+      a.y = pl.pos.y;
+      a.z = pl.pos.z;
+      a.yaw = pl.heading;
+      return;
+    }
     a.stT += dt;
     if (a.st === ST.TUMBLE) {
       a.oyv -= 9.8 * dt;
@@ -803,7 +829,7 @@ export class Sports {
     let count = 0;
     for (const a of this.athletes) {
       const dx = a.x - p.x, dz = a.z - p.z;
-      const d2 = dx * dx + dz * dz;
+      const d2 = a.you ? Infinity : dx * dx + dz * dz;
       const want = a.dynOn ? d2 < (DYN_RADIUS + 3) ** 2 : d2 < DYN_RADIUS * DYN_RADIUS && count < DYN_MAX;
       if (want) {
         // soft: a vehicle runs through it (see Mode.ploughs), on foot it blocks
@@ -911,7 +937,7 @@ export class Sports {
     for (const a of this.athletes) {
       if (n >= this.cap) break;
       const dx = a.x - cx, dz = a.z - cz;
-      if (dx * dx + dz * dz > DRAW_DIST * DRAW_DIST || !this._inView(a.x, a.y + 0.9, a.z, 1.4)) {
+      if (a.you || dx * dx + dz * dz > DRAW_DIST * DRAW_DIST || !this._inView(a.x, a.y + 0.9, a.z, 1.4)) {
         a.visible = false;
         continue;
       }

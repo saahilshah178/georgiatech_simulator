@@ -54,7 +54,11 @@ Square, or fly a drone over all of it.
   George P. Burdell, if you can catch him. People hold their line when you drive at them; hit one
   and it is on you. From morning to evening the courts and fields are in use: tennis at Ken Byers,
   football on Grant Field, soccer on Roe Stamps, baseball at Russ Chandler, basketball, sand
-  volleyball, and runners lapping the tracks.
+  volleyball, and runners lapping the tracks. Walk onto a tennis or table-tennis court, a soccer
+  pitch or a football field where a game is on and press `E` to join in: a tennis tiebreak to 7
+  (get to the ball, `Space` to swing, aim where you look), soccer to 3 goals (`Space` kicks where
+  you look, at goal it is a shot), or football as the running back (take the handoff and run for
+  the end zone; on defence, reach the carrier).
 - **Traffic and GTPD.** Signals at the real intersections, cars that queue, the Connector flowing
   under the bridges. Run reds, knock people down, take a car or hijack a Stinger and the wanted
   stars climb. One star is a pull-over and a ticket. From two stars it is a pursuit: cruisers
@@ -62,7 +66,12 @@ Square, or fly a drone over all of it.
   get out and chase on foot. You are only busted when an officer actually reaches you; a cruiser
   hitting you just knocks you about. Swing or fly away and they open up with tasers, bean-bag
   rounds and nets, each with a visible aim line that you dodge by changing direction when it
-  locks. Lose them by breaking line of sight and staying hidden. The fine grows with how long you
+  locks. Lose them by breaking line of sight and staying hidden. Off the roads, where no cruiser
+  fits (Grant Field through the slots between the stands, a courtyard), officers come in on foot
+  and throw spike strips in front of a ride; a second strip on flat tyres puts it on its rims, a
+  crawl they can pull you out of. `X` throws a smoke bomb (you carry five, one comes back every
+  20 seconds): GTPD can't see into or through the cloud, officers caught in it stagger about
+  coughing, and the search starts at the smoke. The fine grows with how long you
   held out (a multiplier on the charges), and the arrest report keeps your personal best. Run
   Buzz over with a car and it is five stars on the spot. Run an officer over and they go flying
   like anyone else, but it is a star more (three at least) and a fine over three times a
@@ -71,8 +80,9 @@ Square, or fly a drone over all of it.
   press one and a cruiser comes to check on you (press them for fun and that is a charge; press
   one while wanted and you have told them where you are).
 - **Things to do.** Seven timed missions (Late for Class, the Waffle House Run…), 70 hidden
-  golden T's, 30-odd achievements, stealing the T off Tech Tower, a photo mode that freezes the
-  moment, a day/night cycle with lit streets (or stop the clock at any hour in Settings), an
+  golden T's, 30-odd achievements, stealing the T off Tech Tower, a photo with Georgia Tech's
+  president, Dr. Timothy C. Lieuwen, at his stall on Tech Tower Lawn (press `E`, smile for the
+  3-2-1, save the framed picture to your computer), a photo mode that freezes the moment, a day/night cycle with lit streets (or stop the clock at any hour in Settings), an
   avatar editor, and all-procedural sound.
 
 ## Controls
@@ -84,7 +94,7 @@ Square, or fly a drone over all of it.
 | Scroll | Zoom the camera |
 | `F` (or `V`) | First person / third person, in every mode |
 | `Shift` | Sprint · turbo · overdrive · boost · reel in the web · fast-forward a bus ride |
-| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) |
+| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) · swing or kick in a pickup game |
 | `1`–`6` | Walk · Scooter · Bike · Ramblin' Wreck · Swing · Drone |
 | `Tab` | Next ride |
 | `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) · press a blue-light phone |
@@ -96,6 +106,7 @@ Square, or fly a drone over all of it.
 | `M` | Campus map (pauses) |
 | `B` | Live bus tracker |
 | `P` | Photo mode (freezes the moment) |
+| `X` | Throw a smoke bomb (five, one back every 20 s) |
 | `T` | Time of day |
 | `N` | Mute |
 | `Backspace` | Abandon mission |
@@ -169,7 +180,8 @@ src/data      authored building looks per zone, researched info cards
 src/player    player, camera, character rig, transport modes
 src/traffic   signals, cars, buses, GTPD
 src/npc       the campus crowd and the people playing on the courts and fields
-src/game      audio, missions, collectibles, achievements, info cards
+src/game      audio, missions, collectibles, achievements, info cards, pickup games, the president's
+              photo stall
 src/ui        HUD, menus, map
 ```
 
