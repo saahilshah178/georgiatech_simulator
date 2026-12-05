@@ -761,7 +761,8 @@ export class Hud {
     ctx.strokeStyle = '#06182b';
     for (const m of this.markers) {
       toMini(m.x, m.z, pt);
-      clampRim(pt);
+      // a `near` marker shows only once it is on the map, not as a pointer on the rim
+      if (clampRim(pt) && m.near) continue;
       ctx.beginPath();
       ctx.fillStyle = m.color || '#eaaa00';
       ctx.arc(pt[0], pt[1], (m.size || 5) + (m.pulse ? Math.sin(t * 5) * 1.5 : 0), 0, Math.PI * 2);

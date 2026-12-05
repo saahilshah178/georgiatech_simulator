@@ -43,6 +43,7 @@ export class PresidentStall {
       enabled: () => !this.active,
       onUse: () => this.begin(),
     });
+    bus.emit('map:marker', { x: this.px, z: this.pz, color: '#b3a369', size: 5, group: 'president', label: 'Photo with the President', near: true });
   }
 
   /** The mark in front of Tech Tower: on the lawn, the camera looking at the tower over the pair. */

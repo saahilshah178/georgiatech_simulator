@@ -60,6 +60,10 @@ Live: https://georgiatech-simulator.vercel.app
   and Save photo (or `Enter`) downloads it as a PNG. Nothing leaves the browser. The likeness is the
   game's low-poly figure in a navy suit and gold tie with his hair and face drawn from what we know
   of him; no photograph is used. Saving one unlocks Presidential. Wanted players are turned away.
+  The stall is on the map: a navy camera pin labelled "Photo with the President" on the big map
+  (search "president" finds it, and it takes a waypoint like any place), and a gold dot on the
+  minimap once you are close. Checked against a production build: the pin and label drawn over
+  Tech Tower Lawn, the search hit first, the dot beside the player arrow from 50 m away.
 
 **Pickup games**
 

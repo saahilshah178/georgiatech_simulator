@@ -171,6 +171,7 @@ function buildLabels(world) {
   return out;
 }
 
+const PRES_LABEL = 'Photo with the President';
 const FONTS = {
   district: '800 15px "Barlow Condensed", Inter, system-ui, sans-serif',
   street: 'italic 600 11px Inter, system-ui, sans-serif',
@@ -536,6 +537,8 @@ export class BigMap {
       out.push({ name, sub, icon: ic, x, z, lc: name.toLowerCase(), ...extra });
     };
     for (const m of this.game.missions?.list || []) add(m.def.title, 'Mission', MISSION_ICONS[m.def.id] || 'flag', m.beacon.x, m.beacon.z, { rank: 0, mission: m });
+    const pr = w.president;
+    if (pr) add(PRES_LABEL, 'Photo stall · Tech Tower Lawn', 'camera', pr.px, pr.pz, { rank: 0, alt: 'president lieuwen photo stall picture' });
     for (const p of w.pois?.places || []) {
       if (p.tier > 3) continue;
       add(p.nick || shortName(p.name), p.nick ? p.name : 'Landmark', 'star', p.x, p.z, { rank: 1, alt: p.name.toLowerCase() });
@@ -733,6 +736,15 @@ export class BigMap {
         const below = this._label(m.def.title, x, y + 19, FONTS.marker, '#fff', boxes, 'top');
         const placed = below || this._label(m.def.title, x, y - (sub ? 49 : 35), FONTS.marker, '#fff', boxes, 'top');
         if (placed && sub && z > 0.5) this._label(sub, x, below ? y + 34 : y - 34, FONTS.sub, MEDAL_RING[medal] || '#c9d4df', boxes, 'top', true);
+      }
+    }
+    // the president's photo stall: always shown, like the missions
+    const pr = w.president;
+    if (pr) {
+      const [x, y] = this.toScreen(pr.px, pr.pz);
+      if (onScreen(x, y, 80)) {
+        this._iconPin(x, y, 'camera', '#003057', 12, boxes, true, '#b3a369');
+        if (z > 0.6) this._label(PRES_LABEL, x, y + 18, FONTS.marker, '#fff', boxes, 'top') || this._label(PRES_LABEL, x, y - 32, FONTS.marker, '#fff', boxes, 'top');
       }
     }
     // active mission checkpoint

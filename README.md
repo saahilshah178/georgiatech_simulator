@@ -84,8 +84,8 @@ Square, or fly a drone over all of it.
   one while wanted and you have told them where you are).
 - **Things to do.** Seven timed missions (Late for Class, the Waffle House Run…), 70 hidden
   golden T's, 30-odd achievements, stealing the T off Tech Tower, a photo with Georgia Tech's
-  president, Dr. Timothy C. Lieuwen, at his stall on Tech Tower Lawn (press `E`, smile for the
-  3-2-1, save the framed picture to your computer), a photo mode that freezes the moment, a day/night cycle with lit streets (or stop the clock at any hour in Settings), an
+  president, Dr. Timothy C. Lieuwen, at his stall on Tech Tower Lawn (a camera pin on the map;
+  press `E`, smile for the 3-2-1, save the framed picture to your computer), a photo mode that freezes the moment, a day/night cycle with lit streets (or stop the clock at any hour in Settings), an
   avatar editor, and all-procedural sound.
 
 ## Controls

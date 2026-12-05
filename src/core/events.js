@@ -24,7 +24,7 @@
 //  achievement           {id, title, text, icon}              unlock (UI dedupes by id)
 //  toast                 {text, icon, time, big, bad}         top-centre notification
 //  hint                  {text, time}                         small prompt above the mode bar
-//  map:marker            {x, z, color, size, pulse, group, label}   minimap marker
+//  map:marker            {x, z, color, size, pulse, group, label, near}   minimap marker (near: not pinned to the rim)
 //  map:clear             {group}
 //  time:hour             {hour}                               fired when the in-game hour changes
 //  whistle               {}                                   the Tech whistle blows
