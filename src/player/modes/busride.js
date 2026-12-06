@@ -11,7 +11,8 @@ const FAST_FORWARD = 3;
 /**
  * Riding a Stinger bus as a passenger. Entered by boarding at a stop (world.buses.board). The player
  * is hidden and carried along in a window seat; player velocity stays zero so a passenger never
- * trips red-light or collision logic.
+ * trips red-light or collision logic. Wanted, a passenger can still be pulled over and taken off the
+ * bus by GTPD (src/traffic/passenger.js).
  *  E           get off (world.interact → buses.leave): now if stopped, else the bus pulls over
  *  Space       ring for the next stop
  *  Shift       (hold) fast-forward the ride: the whole world runs at FAST_FORWARD× while held

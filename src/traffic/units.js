@@ -526,6 +526,7 @@ export class Units {
     const stars = police.wanted.stars;
     const dx = p.x - v.x, dz = p.z - v.z;
     const dist = Math.hypot(dx, dz);
+    const ps = pl.modeName === 'busride' ? this.world.buses?.riding?.speed ?? 0 : pl.speed; // a passenger moves with the bus
     let tx, tz;
     let direct = false;
     let parking = false;
@@ -638,10 +639,10 @@ export class Units {
     vt *= 1 - Math.min(0.75, Math.abs(err) / 1.6);
     if (!v.leaving && police.known && dist < 30 && v.role !== 'block') {
       const toward = (dx * fx + dz * fz) / (dist || 1);
-      if (stars <= 1) vt = Math.min(vt, Math.max(0, pl.speed + (dist - 10) * 0.8)); // tail ~10 m behind
+      if (stars <= 1) vt = Math.min(vt, Math.max(0, ps + (dist - 10) * 0.8)); // tail ~10 m behind
       else if (stars >= 3 && pl.speed > 4 && toward > 0.5 && ROAD_RIDES.has(pl.modeName)) vt = Math.max(vt * 0.6, pl.speed + 5); // ram / PIT
       else if (!ROAD_RIDES.has(pl.modeName) && pl.modeName !== 'busride') vt = Math.min(vt, Math.max(0, (dist - 7) * 1.4)); // pull up near someone on foot
-      else vt = Math.min(vt, pl.speed + Math.max(0, dist - 4.5)); // pull up alongside
+      else vt = Math.min(vt, ps + Math.max(0, dist - 4.5)); // pull up alongside
     } else if (v.leaving && dist < 16 && (dx * fx + dz * fz) / (dist || 1) > 0.3) vt = Math.min(vt, Math.max(0, dist - 6) * 0.8);
     if (parking) {
       const gd = Math.hypot(tx - v.x, tz - v.z);
@@ -773,9 +774,10 @@ export class Units {
     const onFoot = mode === 'walk' || mode === 'tumble';
     const air = mode === 'swing' || mode === 'drone';
     const seen = v.los || (police.known && dist < 30);
+    const ps = mode === 'busride' ? this.world.buses?.riding?.speed ?? 0 : pl.speed; // a passenger moves with the bus
     let go = false;
     if (v.staged && police.known && dist < 220) go = true; // the rest of the way on foot (off the roads they spike a ride's tyres)
-    else if (seen && dist < 32 && v.v < 5 && (pl.speed < 3 || mode === 'tumble')) go = true; // stopped / boxed / down
+    else if (seen && dist < 32 && v.v < 5 && (ps < 3 || mode === 'tumble')) go = true; // stopped / boxed / down
     else if (seen && onFoot && dist < 42 && (v.v < 7 || v.stuck)) go = true;
     else if (seen && onFoot && dist < 60 && (pl.pos.y - v.y > 3 || v.stuck > 0)) go = true; // up some steps / out of reach
     else if (v.set && seen && dist < 70 && stars >= 3) go = true; // the roadblock crew

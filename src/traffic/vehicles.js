@@ -1094,6 +1094,8 @@ export class VehicleSim {
       v0 = Math.min(v0, 2.5);
       if (!v.inConn) v.latBump += (1.4 - v.latBump) * Math.min(1, dt * 2);
     }
+    // pulled over for GTPD: over to the kerb while it brakes, and kept there
+    if (v.pullOver === 'gtpd' && !v.inConn) v.latBump += (1.4 - v.latBump) * Math.min(1, dt * 2);
     if (v.inConn) v0 = Math.min(v0, v.vTurn);
     v0 = Math.min(v0, net.curveLimit(e, dir, v.s, 45, B_COMF));
     if (v.ne && v.vTurn < 99) v0 = Math.min(v0, Math.sqrt(v.vTurn * v.vTurn + 2 * B_COMF * Math.max(0, sE - v.s - v.hz)));

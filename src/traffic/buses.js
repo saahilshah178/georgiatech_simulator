@@ -13,8 +13,12 @@
 //  board(bus)           get on (the player is seated, mode 'busride'; that bus runs quicker)
 //  leave(nextMode)      get off: now if stopped / crawling, else the bus pulls over first
 //  request()            ring for the next stop
-//  alight(keepPos)      get off now (on the kerb by the stop, or beside the bus)
+//  alight(keepPos, quiet)  get off now (on the kerb by the stop, or beside the bus)
 //  requested            true while the player has asked for the next stop
+//  holdForGtpd()        GTPD has the driver pull over: the bus brakes to a halt at the kerb right
+//                       where it is and waits there (gtpd = true) until release() or the ride ends
+//                       (src/traffic/passenger.js decides when)
+//  door(x, z, out)      the bus door nearest (x, z) that a person can stand at: where officers board
 //  stealable(x, z)      a slow bus whose driver's window is within reach, or null
 //  steal(bus)           hijack it (also from the seat of the bus being ridden): player mode 'car'
 // Events: bus:board {route, stop} · bus:alight {route, stop} · bus:stop {route, stop, next} (the
@@ -66,6 +70,8 @@ class Buses {
     this._seen = null; // stop the player's bus was last announced at
     this._hintT = 0;
     this._next = 'walk'; // mode to step off into
+    this._off = false; // the rider asked to get off between stops
+    this.gtpd = false; // the bus is pulled over for GTPD
     this._leaveT = 0;
     this._stallT = 0;
     this.props = buildStopProps(world, this.stops);
@@ -183,12 +189,59 @@ class Buses {
       this.alight();
       return;
     }
-    if (!v.pullOver) {
-      v.pullOver = true;
+    if (!this._off) {
+      this._off = true;
       this._leaveT = 0;
-      events.emit('sfx', { name: 'bell', volume: 0.7 });
-      events.emit('toast', { text: 'The driver is pulling over for you', icon: '🔔', time: 2 });
+      if (!v.pullOver) {
+        v.pullOver = true;
+        events.emit('sfx', { name: 'bell', volume: 0.7 });
+        events.emit('toast', { text: 'The driver is pulling over for you', icon: '🔔', time: 2 });
+      }
     }
+  }
+
+  /** GTPD has the driver pull over right here and wait (the 'gtpd' value also eases the bus to the kerb). */
+  holdForGtpd() {
+    const b = this.riding;
+    if (!b || this.gtpd) return;
+    this.gtpd = true;
+    b.veh.pullOver = 'gtpd';
+  }
+
+  /** GTPD is done with the bus (ticket written, stars gone): back to the route unless the rider wants off. */
+  release() {
+    const b = this.riding;
+    if (!this.gtpd) return;
+    this.gtpd = false;
+    if (b && !this._off) b.veh.pullOver = false;
+  }
+
+  /**
+   * Where an officer boards the ridden bus: the front door on the kerb side, or the driver's door
+   * opposite, whichever is nearer (x, z) and on open ground at the bus's level. Null if not riding.
+   */
+  door(x, z, out) {
+    const b = this.riding;
+    if (!b) return null;
+    const col = this.world.collision;
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
+    const a = (b.veh.hz || 6) - 1.5, s = (b.veh.hw || 1.3) + 0.7;
+    let best = Infinity;
+    for (const side of [1, -1]) {
+      const dx = b.x + fx * a - fz * side * s, dz = b.z + fz * a + fx * side * s;
+      if (col.buildingAt(dx, dz) || Math.abs(col.groundAt(dx, dz, b.y + 1) - b.y) > 1.5) continue;
+      const d = Math.hypot(dx - x, dz - z);
+      if (d < best) {
+        best = d;
+        out.x = dx;
+        out.z = dz;
+      }
+    }
+    if (best === Infinity) {
+      out.x = b.x + fx * (a + 1.5);
+      out.z = b.z + fz * (a + 1.5);
+    }
+    return out;
   }
 
   /** Ring the bell: get off at the next stop. */
@@ -205,6 +258,8 @@ class Buses {
     const b = this.riding;
     this.riding = null;
     this.requested = false;
+    this._off = false;
+    this.gtpd = false;
     const v = b.veh;
     if (v.active && v.id === b.vid) {
       v.dyn.solid = true;
@@ -217,10 +272,11 @@ class Buses {
 
   /**
    * Get off now. keepPos: the player was moved away (fast travel) — leave them where they are.
+   * quiet: no toast (an officer is taking the player off for the arrest).
    * Otherwise they step out onto the kerb by the stop, or beside the bus on the kerb side (the other
    * side or behind it if that is blocked).
    */
-  alight(keepPos = false) {
+  alight(keepPos = false, quiet = false) {
     if (!this.riding) return;
     const b = this._endRide();
     const p = this.world.player;
@@ -239,7 +295,7 @@ class Buses {
     }
     if (next !== 'walk' && p.modeName === 'walk') p.setMode(next);
     events.emit('bus:alight', { route: b.route, stop });
-    events.emit('toast', { text: stop ? `Got off at <b>${esc(stop.name)}</b>` : 'Stepped off the bus', icon: '🚏', time: 2.4 });
+    if (!quiet) events.emit('toast', { text: stop ? `Got off at <b>${esc(stop.name)}</b>` : 'Stepped off the bus', icon: '🚏', time: 2.4 });
   }
 
   /** A clear spot beside the bus (kerb side first), else behind it. */
@@ -379,7 +435,7 @@ class Buses {
     }
     p.mode.seat?.();
     // asked to get off between stops: step off once the bus has slowed (or give up waiting)
-    if (v.pullOver) {
+    if (v.pullOver && this._off) {
       this._leaveT += dt;
       if (v.v < 1.2 || v.atStop || this._leaveT > PULL_OVER_MAX) {
         this.alight();
@@ -411,7 +467,9 @@ class Buses {
       const next = this._nextAfter(b);
       spot.label = stop
         ? `Get off at <b>${esc(stop.name)}</b>`
-        : v.pullOver
+        : this.gtpd && !this._off
+          ? 'Get off before GTPD boards'
+          : v.pullOver
           ? 'Pulling over…'
           : this.requested
             ? `Get off now · stopping at <b>${esc(next?.name ?? 'the next stop')}</b>`

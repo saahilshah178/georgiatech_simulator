@@ -10,7 +10,8 @@
 //        o.ex, o.ez and stand there facing o.lx, o.lz (set by src/traffic/bluelight.js) ·
 //        'down' run over by the player's ride: knocked flying, lying there, getting up, then 'chase'.
 // Arrest: an officer within arm's reach of the player for GRAB_T seconds while the player is down,
-// on foot, or sitting in / on a ride that has (nearly) stopped → police.catchBy(officer).
+// on foot, or sitting in / on a ride that has (nearly) stopped → police.catchBy(officer). A bus
+// passenger is reached at the door of the stopped bus instead (src/traffic/passenger.js board()).
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { personGeometries, createCrowdMaterial, RIG } from '../npc/models.js';
@@ -18,6 +19,7 @@ import { newFrame, rootFrame, child, put, P, POSE_SIZE, poseWalk, poseIdle, pose
 import { routeInto, advancePath } from './pathing.js';
 import { Overland } from './overland.js';
 import { KIT } from './weapons.js';
+import { BUS_SEE_R, BOARD_T } from './passenger.js';
 
 export const MAX_OFFICERS = 10;
 const PATH_CAP = 1200;
@@ -204,7 +206,7 @@ export class Officers {
       o.losT -= dt;
       if (o.losT <= 0) {
         o.losT = 0.3;
-        o.los = dp < SIGHT && this._sees(o, p);
+        o.los = dp < (police.passenger.hidden ? BUS_SEE_R : SIGHT) && this._sees(o, p);
       }
       // caught in a smoke cloud: blind, coughing, stumbling about until a couple of seconds after it
       const smoke = this.world.smoke;
@@ -257,10 +259,15 @@ export class Officers {
           gx = p.x + Math.cos(h) * win;
           gz = p.z - Math.sin(h) * win;
           speed = 2.3;
+          if (police.passenger.door(o, this._goal)) {
+            gx = this._goal.x;
+            gz = this._goal.z;
+          }
           break;
         }
         case 'chase': {
-          this._chaseGoal(o, dp, this._goal);
+          // a passenger is reached through the bus door
+          if (!((police.known || o.los) && police.passenger.door(o, this._goal))) this._chaseGoal(o, dp, this._goal);
           gx = this._goal.x;
           gz = this._goal.z;
           speed = run;
@@ -528,17 +535,18 @@ export class Officers {
     const reach = REACH + (inCar ? 1.1 : ROAD_VEHICLES.has(mode) ? 0.3 : 0);
     const dy = pl.pos.y - o.y;
     let ok = dp < reach && dy > -1.2 && dy < 1.7;
-    if (ok) {
+    if (mode === 'busride') ok = police.passenger.atDoor(o); // boards once the bus has stopped
+    else if (ok) {
       if (o.purpose === 'ticket') ok = pl.speed < 2.5;
       else if (mode === 'tumble') ok = true;
       else if (mode === 'walk') ok = true; // on foot: reaching you is enough (a sprinter is through the reach in a blink)
-      else if (mode === 'busride') ok = false;
       else ok = pl.speed < (inCar ? (police.rims ? RIMS_GRAB : 2) : 3);
     }
     o.grab = ok ? o.grab + dt : Math.max(0, o.grab - dt * 2);
-    if (o.grab >= (o.purpose === 'ticket' ? 0.6 : GRAB_T)) {
+    if (o.grab >= (mode === 'busride' ? BOARD_T : o.purpose === 'ticket' ? 0.6 : GRAB_T)) {
       o.grab = 0;
-      if (o.purpose === 'ticket') {
+      if (mode === 'busride') police.passenger.board(o);
+      else if (o.purpose === 'ticket') {
         o.mode = 'return';
         police.ticketBy(o);
       } else police.catchBy(o);

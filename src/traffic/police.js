@@ -32,7 +32,12 @@
 //   3★ 3 units: roadblocks with spike strips, PIT / boxing, bean-bags, the drone jammer. 4★ 5, 5★ 6.
 // A cruiser hitting you knocks you about (spins / dents your ride, knocks you off a bike or your feet);
 // it never arrests you. Arrest = an officer on foot reaches you while you are down, on foot, or stopped
-// in / on a ride (boxed in, spiked, out of road). Then: the grab and cuffs, BUSTED, the fine: charges ×
+// in / on a ride (boxed in, spiked, out of road). A Stinger passenger is not safe either (passenger.js):
+// while GTPD knows where you are, a unit within 25 m of the bus in sight for 1.5 s has the driver pull
+// over to the kerb and wait; an officer at the door of the stopped bus for 1 s boards it and writes the
+// 1★ ticket aboard (the bus then carries on) or, at 2★+, takes you off and cuffs you beside it. Get off
+// (E) or take the wheel (R) before that. A passenger GTPD has lost is only noticed from within 30 m.
+// Then: the grab and cuffs, BUSTED, the fine: charges ×
 // an evasion multiplier (time chased at 2★+ and the peak stars, see fineMultiplier()), compared with the
 // personal best (src/game/progress.js). Release on foot outside GTPD HQ (965 Hemphill Ave NW), ride
 // impounded, stars reset, clock +2 h.
@@ -53,6 +58,7 @@ import { PursuitHud } from '../ui/pursuit.js';
 import { Units } from './units.js';
 import { Officers } from './officers.js';
 import { Weapons, KIT, JAM } from './weapons.js';
+import { Passenger, BUS_SEE_R } from './passenger.js';
 
 const VEHICLE_MODES = new Set(['scooter', 'bike', 'wreck', 'car']);
 const CAR_MODES = new Set(['wreck', 'car']);
@@ -182,6 +188,7 @@ export class Enforcement {
     this.units = new Units(world, sim, this);
     this.officers = new Officers(world, this);
     this.weapons = new Weapons(world, this);
+    this.passenger = new Passenger(world, this);
     this.group = new THREE.Group();
     this.group.name = 'gtpd';
     this.group.add(this.officers.group, this.weapons.group);
@@ -626,7 +633,8 @@ export class Enforcement {
     this.seenT += dt;
     this.reportT += dt;
     let seen = false;
-    const range = this._skyline() ? SKY_R : SEE_R;
+    const hidden = this.passenger.hidden;
+    const range = hidden ? BUS_SEE_R : this._skyline() ? SKY_R : SEE_R;
     // in a smoke cloud nobody notices you just for being close
     const smoke = this.world.smoke;
     const fogged = !!smoke?.any && smoke.inside(p.x, p.y + 1, p.z);
@@ -647,7 +655,7 @@ export class Enforcement {
     }
     // the lane-following patrol car spots a wanted player and joins in
     const pat = this.patrol;
-    if (stars > 0 && pat && pat.active && Math.abs(pat.x - p.x) < SEE_R && Math.abs(pat.z - p.z) < SEE_R && (this.world.time.frame + pat.id) % 20 === 0 && this._los(pat, p)) {
+    if (stars > 0 && pat && pat.active && Math.abs(pat.x - p.x) < (hidden ? BUS_SEE_R : SEE_R) && Math.abs(pat.z - p.z) < (hidden ? BUS_SEE_R : SEE_R) && (this.world.time.frame + pat.id) % 20 === 0 && this._los(pat, p)) {
       seen = true;
       this.units.add(pat);
     }
@@ -741,7 +749,7 @@ export class Enforcement {
     }
     if (stars === 1) {
       // the pull-over: stop near the cruiser and an officer walks up to write the ticket
-      const slow = pl.speed < 2;
+      const slow = (this.passenger.bus?.speed ?? pl.speed) < 2; // a passenger: the bus has stopped
       if (near && nd < 30 && near.v < 3 && slow) {
         this._stopT += dt;
         if (this._stopT > 1 && !this.officers.forUnit(near)) {
@@ -1183,6 +1191,7 @@ export class Enforcement {
     this._managePatrol(dt);
     this._perceive(dt);
     this._respond(dt);
+    this.passenger.update(dt);
     this.units.update(dt);
     this.officers.update(dt);
     this.weapons.update(dt);

@@ -14,7 +14,8 @@
 // Bus state (on the vehicle): v.route, v.ri (step index), v.atStop (stop while dwelling, else null),
 //   v.lastStop (most recent stop served), v.hold (seconds of extra dwell requested, e.g. while the
 //   player boards), v.dwell, v.fast (the player's bus: quicker, shorter dwells), v.pullOver (a rider
-//   wants off between stops: halt where it is until cleared).
+//   wants off between stops, or 'gtpd': GTPD pulled it over, which also eases it to the kerb: halt
+//   where it is until cleared).
 import { T_BUS } from './models.js';
 import { B_COMF, BUS_V, BUS_RIDE_V, idm } from './vehicles.js';
 
