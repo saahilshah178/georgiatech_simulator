@@ -57,6 +57,7 @@ export class PursuitHud {
     const helis = on ? h.helis || 0 : 0;
     this._set('heli', helis, (v) => {
       this.heliEl.classList.toggle('on', v > 0);
+      this.el.classList.toggle('air', v > 0); // the helicopter line takes the place of the tip line
       this.heliN.textContent = v > 1 ? `${v} helicopters` : 'Helicopter';
     });
     if (helis) this._set('heliEyes', !!h.heliEyes, (v) => {

@@ -18,6 +18,7 @@
 .pz-best { font-size: 11px; color: rgba(214, 224, 236, 0.72); font-weight: 600; }
 .pz-heli { display: none; align-items: baseline; gap: 6px; font-size: 11px; color: rgba(214, 224, 236, 0.85); }
 .pz-heli.on { display: flex; }
+.pz.air .pz-best { display: none; }
 .pz-heli::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #f4f7fb; align-self: center; }
 .pz-hn { flex: 1; font-weight: 800; color: #fff; }
 .pz-hs { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
