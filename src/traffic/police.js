@@ -428,7 +428,11 @@ export class Enforcement {
     }
     // only the player's own driving counts (being rear-ended by a cruiser is not an offence)
     const into = impact - carToward;
-    if (v.type === T_POLICE && !v.leaving && into > 3) this.offence('cruiser', { seen: true });
+    if (v.type === T_POLICE && into > 3) {
+      // one driving away after a pursuit, a ticket or a call is still a cruiser: it comes back for you
+      this.offence('cruiser', { seen: true });
+      this.units.recall(v);
+    }
     else if (v.type !== T_POLICE && into > 7 && VEHICLE_MODES.has(mode)) this.offence('ram');
   }
 

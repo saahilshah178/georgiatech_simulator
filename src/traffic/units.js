@@ -151,6 +151,17 @@ export class Units {
     this.police.weapons.cancel(v);
     v.pursuit = false;
     v.siren = false;
+    v.leaving = false; // back in traffic it is a cruiser like any other, not one on its way out
+  }
+
+  /** A cruiser on its way out (pursuit over, call-out done) is wanted back: it rejoins the pursuit. */
+  recall(v) {
+    if (!v.active || !v.leaving) return;
+    if (this.errands.includes(v)) return this.enlist(v);
+    const i = this.list.indexOf(v);
+    if (i < 0) return;
+    this.list.splice(i, 1);
+    this.add(v);
   }
 
   despawn(v) {
