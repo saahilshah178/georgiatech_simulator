@@ -30,6 +30,8 @@ const HELI_R = 3.2; // m: a helicopter as a target, for the lock and for the hit
 const LOCK_T = 0.55; // s on target for a lock
 const SLIP = 0.3; // s of lock kept in hand, so a twitch off the target does not lose it
 const NO_FIRE = new Set(['drone', 'busride', 'tumble']);
+// not a target: not there, already coming down, or the one the player stole
+const gone = (h) => !h.active || h.down || h.stolen;
 const LIVE = 4;
 const PUFFS = 220;
 const TRAIL = 2.4; // m of flight per puff of trail
@@ -118,7 +120,7 @@ export class Missiles {
   _able() {
     const w = this.world;
     const pl = w.player;
-    return !pl.locked && !NO_FIRE.has(pl.modeName) && !w.traffic?.police?.seq && !w.pickup?.venue;
+    return !pl.locked && !NO_FIRE.has(pl.modeName) && !pl.mode?.busy && !w.traffic?.police?.seq && !w.pickup?.venue;
   }
 
   /** The helicopter under the crosshair, and how long it has been there. */
@@ -127,14 +129,14 @@ export class Missiles {
     const pl = this.world.player;
     let up = false;
     let best = null;
-    if (helis) for (const h of helis) if (h.active && !h.down) up = true;
+    if (helis) for (const h of helis) if (!gone(h)) up = true;
     if (up && this._able()) {
       const cam = this.world.camera;
       cam.getWorldDirection(_dir);
       const o = cam.position;
       let bestA = Infinity;
       for (const h of helis) {
-        if (!h.active || h.down) continue;
+        if (gone(h)) continue;
         const vx = h.x - o.x, vy = h.y - o.y, vz = h.z - o.z;
         const l = Math.hypot(vx, vy, vz);
         const t = vx * _dir.x + vy * _dir.y + vz * _dir.z;
@@ -163,7 +165,7 @@ export class Missiles {
       this.lockT = 0;
     } else {
       this.lockT -= dt * 3;
-      if (this.lockT <= 0 || !this.target?.active || this.target.down) {
+      if (this.lockT <= 0 || !this.target || gone(this.target)) {
         this.lockT = 0;
         this.target = null;
       }
@@ -289,7 +291,7 @@ export class Missiles {
       const speed = SPEED * Math.min(1, 0.35 + (0.65 * m.t) / BOOST);
       const h = m.target;
       if (h) {
-        if (!h.active || h.down || h.gen !== m.gen) m.target = null;
+        if (gone(h) || h.gen !== m.gen) m.target = null;
         else {
           // steer at where it will be when the missile gets there
           const d = Math.hypot(h.x - m.x, h.y - m.y, h.z - m.z);
@@ -309,7 +311,7 @@ export class Missiles {
       let got = null;
       if (helis) {
         for (const q of helis) {
-          if (!q.active || q.down) continue;
+          if (gone(q)) continue;
           const px = q.x - m.x, py = q.y + 0.2 - m.y, pz = q.z - m.z;
           let t = (px * m.dx + py * m.dy + pz * m.dz) / step;
           t = t < 0 ? 0 : t > 1 ? 1 : t;

@@ -516,6 +516,9 @@ export class Officers {
     const d3 = Math.hypot(dp, dy);
     if (mode === 'drone') {
       if (stars >= 2 && d3 <= KIT.net.max && d3 >= KIT.net.min) kind = 'net';
+    } else if (mode === 'heli') {
+      // nobody tases a helicopter
+      if (stars >= 3 && d3 >= KIT.beanbag.min && d3 <= KIT.beanbag.max) kind = 'beanbag';
     } else if (d3 >= KIT.taser.min && d3 <= KIT.taser.max) kind = 'taser';
     else if (stars >= 3 && d3 > KIT.taser.max && d3 <= KIT.beanbag.max) kind = 'beanbag';
     if (!kind) return;

@@ -143,6 +143,7 @@ export class Weapons {
 
   _centreY() {
     const pl = this.world.player;
+    if (pl.modeName === 'heli') return pl.mode.aimY; // the cabin of a stolen helicopter
     return pl.modeName === 'drone' ? 0.3 : pl.modeName === 'tumble' ? 0.4 : 0.95;
   }
 
@@ -287,7 +288,7 @@ export class Weapons {
     let t = (px * s.dx + py * s.dy + pz * s.dz) / step;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qx = px - s.dx * step * t, qy = py - s.dy * step * t, qz = pz - s.dz * step * t;
-    const r = s.K.radius;
+    const r = s.K.radius + (this.world.player.modeName === 'heli' ? this.world.player.mode.aimPad : 0);
     // walls and roofs stop it
     _a.x = x0;
     _a.y = y0;

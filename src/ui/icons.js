@@ -149,6 +149,7 @@ const UI_BODIES = {
 
 export const MODE_ICONS = {};
 for (const k in MODE_BODIES) MODE_ICONS[k] = svg(MODE_BODIES[k], `mode m-${k}`);
+MODE_ICONS.heli = svg(UI_BODIES.heli, 'mode m-heli'); // a stolen GTPD helicopter is a ride too
 
 /** A UI icon as an inline SVG string. */
 export function icon(name, cls = '') {

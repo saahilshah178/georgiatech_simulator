@@ -19,7 +19,7 @@ export const GENERAL_CONTROLS = [
   ['G', 'Glide (Swing, hold in the air)'],
   ['1 – 6', 'Walk · Scooter · Bike · Wreck · Swing · Drone'],
   ['Tab', 'Next ride'],
-  ['E', 'Interact · get on / off · cars · buses · blue-light phones'],
+  ['E', 'Interact · get on / off · cars · buses · blue-light phones · grab a GTPD helicopter’s skid (Swing)'],
   ['H', 'Horn (in rides) · help (on foot)'],
   ['M', 'Campus map'],
   ['B', 'Stinger bus tracker'],
@@ -45,9 +45,11 @@ export const MODE_HELP = {
     '<kbd>Q</kbd> / right click: web-zip where you look · hold <kbd>G</kbd>: glide (look to steer) · <kbd>S</kbd> / <kbd>C</kbd> in free fall: dive',
     'On the ground: tap <kbd>Space</kbd> to jump, hold to charge a super jump · run into a wall to climb it',
     'A web sticks to a GTPD helicopter too: it carries you, and the pilot tries to shake you off',
+    'Reel in, and press <kbd>E</kbd> at the top of a swing, level with its skids, to grab one and climb in: the helicopter is yours',
   ],
   drone: ['<kbd>WASD</kbd> fly', '<kbd>Space</kbd> climb · <kbd>C</kbd> descend', '<kbd>Shift</kbd> boost · <kbd>F</kbd> gimbal camera', '<kbd>1</kbd> or <kbd>Tab</kbd> to land and walk', 'GTPD jams take-off at three stars or more'],
   car: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> boost · <kbd>Space</kbd> handbrake', '<kbd>E</kbd> get out · <kbd>H</kbd> horn'],
+  heli: ['A stolen GTPD helicopter: <kbd>WASD</kbd> fly · <kbd>Space</kbd> climb · <kbd>C</kbd> descend · <kbd>Shift</kbd> boost', '<kbd>E</kbd> in the air: bail out · landed: get out (<kbd>E</kbd> beside it flies it again)', 'GTPD shoots at it; every hit and every hard knock costs hull, and with none left it goes down', '<kbd>X</kbd> smoke and <kbd>Z</kbd> missiles work from the cabin'],
   busride: ['Ride a Stinger along its real route', '<kbd>B</kbd> tracker: next stops and arrival times', '<kbd>E</kbd> get off at a stop'],
 };
 

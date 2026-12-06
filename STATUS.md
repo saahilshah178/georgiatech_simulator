@@ -7,6 +7,44 @@ Live: https://georgiatech-simulator.vercel.app
 
 ## What the last round changed
 
+**Stealing a helicopter**
+
+- A GTPD helicopter can be taken in the air and flown (`src/player/modes/heli.js`, and "Gets
+  stolen" in `src/traffic/helicopters.js`). Hook a web on its skids and reel in with `Shift`: the
+  web stops 4 m under it, and the pilot throwing the helicopter about to shake you off is what
+  swings you up beside it. `E` grabs a skid while you are within 4.8 m of the skids, no more than
+  2 m below them and passing them at 12 m/s or less, which is the top of a swing: on a web reeled
+  right in that is open for about half a second every two or three seconds ("E Grab the skid").
+  An `E` up to 0.3 s early still catches. One that catches nothing is a fumble ("Missed the
+  skid") and a second before the next try. A web-zip past the skids gives one brief chance.
+- On the skid you climb for 2.6 s ("Climbing in ▰▰▱▱▱▱ hold on") while the pilot keeps throwing
+  it about. Until you are in, a bean-bag from another helicopter or from the ground knocks you
+  off as it would on foot, and smoke bombs and missiles have to wait. Then: "The helicopter is
+  yours. The pilot took the parachute." and the Grand Theft Rotor achievement.
+- It flies like a heavy drone: `W A S D` goes where the camera faces, `Space` climbs, `C`
+  descends, `Shift` boosts (36 m/s, 54 boosted, 12 m/s up, 420 m ceiling). It is slow to get
+  going, coasts when you let go, banks into turns and stops against buildings, roofs, bridge
+  decks and the ground. It lands on streets and on roofs.
+- GTPD does not let it go. Taking one is a star more, four at least, and $25,000 on the report
+  ("Grand theft helicopter (the pilot wants his thermos back)"). The next helicopter takes off
+  20 s later and the others come down to your height. Helicopters, cruiser crews and officers on
+  foot fire bean-bags at the cabin through the same aim line and lock as before, and it is a
+  bigger target than a person. Each hit, each wall taken faster than 14 m/s and each landing
+  harder than 11 m/s costs one of six points of hull (the gauge reads "HULL 5/6"). At two it
+  smokes and an alarm beeps; at none it goes down and throws you out. Your own missiles do not
+  lock onto the one you stole.
+- `E` 8 m up or more bails out: you are back in Swing in mid-air and the helicopter comes down
+  on its own. `E` once landed gets out: it stands there with the rotor winding down, and `E`
+  beside it ("Fly the helicopter") flies it again. GTPD tows it 150 s after you got out, once
+  you are 90 m away and not looking.
+- Arrested in it, you are released on foot at headquarters and the report adds the impound.
+  With the stars gone it is still yours.
+- Phones: the stick flies it, the jump button climbs, Down descends, Use grabs, bails out and
+  gets out.
+- GTPD's own helicopters banked away from their turns. They lean into them now.
+
+## What the round before changed
+
 **Missiles**
 
 - `Z` fires a missile, and it is only good against GTPD's helicopters (`src/player/missiles.js`).
@@ -48,7 +86,7 @@ Live: https://georgiatech-simulator.vercel.app
 - A helicopter fires about every 4.2 s instead of every 5.9, reaches 80 m instead of 62 and its
   round flies at 62 m/s instead of 52. The aim line, the lock and the dodge are the same.
 
-## What the round before changed
+## Earlier
 
 **GTPD helicopters**
 
@@ -117,8 +155,6 @@ Live: https://georgiatech-simulator.vercel.app
   card (the upload was limited to the moving cars' part of the buffer), so everywhere else a lot
   looked empty and still knocked you off a bike or dented a car. All of them are drawn now. The
   same fault made a car you left far from the start invisible but solid.
-
-## Earlier
 
 **Doors and what stands round them**
 
@@ -392,8 +428,38 @@ Headless play-tests against a production build served with the production header
   the black smoke of one going down, the cloud from inside, and on a phone held sideways the
   red Missile button with the pursuit readout moved up beside the minimap.
 
+- Stealing a helicopter (scripts against a production build, no page errors). A web hooked on
+  a helicopter 62 m away reels in to 4 m in 6 s. On that short web the skids were in reach 23%
+  of the time with `Shift` held (8 openings in 18 s, half a second each) and 12% while pumping
+  as well. A script that presses `E` a quarter of a second after an opening shows, as a person
+  would, caught the skid on its first press, 5.3 s after reeling in. The same reaction replayed
+  over the recorded swings from eleven starting points takes 2 s at the median and 4 at worst;
+  a slower one (0.4 to 0.5 s) takes 5 s and up to 9, with fumbles. `E` with the skids 6 m
+  overhead: "Missed the skid", and `E` right beside them during the next second does nothing.
+  Beside them without `E`: the prompt and nothing else. Passing them at 20 m/s: not in reach.
+  `E` 3.2 m under them on the way up catches 0.18 s later. In the seat 2.7 s after the grab,
+  four stars became five with the $25,000 charge. It flew at 36 m/s, 54 boosted, and climbed at
+  12. The next GTPD helicopter took off 20 s after the theft, and hovering still the stolen one
+  took 3 hits from 4 bean-bags in the half minute after that. `E` in the air: back in Swing, and
+  the helicopter came down alone. `C` down onto a roof took 4.3 s with no damage; `E` there: on
+  foot beside it, the rotor winding down, "Fly the helicopter", and `E` flew it again. Into a
+  wall: "Into a wall. Hull 5/6". The last point of hull: "Your helicopter is going down!" and a
+  tumble. Arrested in it: released on foot at headquarters with no helicopter left and "Impound
+  + towing for your helicopter" on the report. With the stars cleared it kept flying. Frames had
+  79 to 213 draw calls. Screenshots show the player on the skid mid-climb, the helicopter from
+  behind in flight with its hull gauge and a GTPD helicopter over it, the parked one with its
+  prompt, the controls panel reading "Under a helicopter" with the skids in reach, and on a
+  phone held sideways the "Grab the skid" prompt clear of the buttons and, flying one, Boost,
+  Use and Down beside the jump button.
+
 ## Known gaps
 
+- Grabbing a skid was timed by a script, at a person's reaction time but not by a person: how
+  hard it is with a mouse and a keyboard, or with thumbs on a phone, is a guess from those
+  numbers. The climb, the flying and the alarm have not been listened to.
+- A stolen helicopter stops against buildings, roofs, bridge decks and the ground, but flies
+  through tree crowns, poles and other helicopters, and a parked one can be walked through.
+  Firing missiles from its seat at the others is allowed and was not tried.
 - Missiles do nothing to anything but a helicopter: one that goes off on the ground or a wall
   is a flash and smoke. A helicopter coming down knocks over only the player, and only within 7 m.
 - Any tree hides you from every helicopter whatever side it looks from; it is a rule, not a

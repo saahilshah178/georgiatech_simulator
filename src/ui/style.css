@@ -702,3 +702,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--buzz); outl
 #ui[data-mode='drone'] .touch .tb.ctx.swingonly { display: none; }
 #ui[data-mode='swing'] .touch .tb.ctx.down, #ui[data-mode='swing'] .touch .tb.ctx.glide { grid-column: auto; grid-row: auto; }
 #ui[data-mode='swing'] .touch .tb[data-code='KeyH'] { display: none; }
+/* touch: a stolen helicopter gets Down like the drone; the missile button takes Horn's place */
+#ui[data-mode='heli'] .touch .tb.ctx.down { display: flex; }
+#ui[data-mode='heli'] .touch .tb[data-code='KeyH'] { display: none; }
+#ui[data-air='1'][data-mode='heli'] .touch .tb.air { grid-column: auto; grid-row: auto; }

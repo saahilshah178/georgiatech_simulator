@@ -70,7 +70,7 @@ import { Helicopters } from './helicopters.js';
 
 const VEHICLE_MODES = new Set(['scooter', 'bike', 'wreck', 'car']);
 const CAR_MODES = new Set(['wreck', 'car']);
-const MASS = { car: 1, wreck: 1.4, scooter: 0.12, bike: 0.13, drone: 0.05 }; // relative to a sedan; default 0.09
+const MASS = { car: 1, wreck: 1.4, scooter: 0.12, bike: 0.13, drone: 0.05, heli: 1.6 }; // relative to a sedan; default 0.09
 const SEE_R = 120;
 const SKY_R = 260; // a swinger or drone up in the open sky is seen from further
 const NEAR_R = 14; // this close, an officer or a unit notices you whatever is in between
@@ -86,7 +86,7 @@ const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
 const RIMS_SPEED = 1.4; // m/s: a second strip on tyres already flat: a crawl, too slow to knock anyone down (cars plough above 1.5)
 
-const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150, heli: 20000 };
+const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150, heli: 20000, helijack: 25000 };
 const RED_TEXT = [
   (n) => `Ran a red on ${n}!`,
   (n) => `That light on ${n} was very, very red`,
@@ -335,6 +335,10 @@ export class Enforcement {
       case 'heli':
         floor = 4;
         break;
+      case 'helijack':
+        floor = 4;
+        add = 1;
+        break;
       default:
     }
     const next = Math.min(5, Math.max(floor, Math.min(cap, s + add)));
@@ -400,6 +404,7 @@ export class Enforcement {
         case 'evade': text = 'Leading GTPD on a scenic tour of campus'; break;
         case 'buzz': text = `Running over Buzz with your ${ride}${n > 1 ? ` (${n} times)` : ''}`; break;
         case 'heli': text = n === 1 ? 'Shooting down a GTPD helicopter (the budget office would like a word)' : `Shooting down ${n} GTPD helicopters`; break;
+        case 'helijack': text = n === 1 ? 'Grand theft helicopter (the pilot wants his thermos back)' : `Grand theft helicopter, ${n} times over`; break;
         default: text = kind;
       }
       out.push({ text, fine: FINE[kind] * (kind === 'flee' || kind === 'grandtheft' || kind === 'spikes' ? 1 : n) });
@@ -638,7 +643,7 @@ export class Enforcement {
   _skyline() {
     const pl = this.world.player;
     const p = pl.pos;
-    return pl.modeName === 'drone' || pl.modeName === 'swing' || p.y - this.world.terrain.heightAt(p.x, p.z) > 8;
+    return pl.modeName === 'drone' || pl.modeName === 'swing' || pl.modeName === 'heli' || p.y - this.world.terrain.heightAt(p.x, p.z) > 8;
   }
 
   _perceive(dt) {
@@ -879,7 +884,7 @@ export class Enforcement {
       // hold the player where they were caught
       pl.vel.x = 0;
       pl.vel.z = 0;
-      if (pl.modeName === 'drone' || pl.modeName === 'swing') pl.vel.y = Math.min(0, pl.vel.y);
+      if (pl.modeName === 'drone' || pl.modeName === 'swing' || pl.modeName === 'heli') pl.vel.y = Math.min(0, pl.vel.y);
       pl.pos.x = s.x;
       pl.pos.z = s.z;
     }
@@ -1012,6 +1017,13 @@ export class Enforcement {
   onShotHit(kind, dx, dz) {
     const pl = this.world.player;
     if (this.seq || pl.locked) return;
+    // in a stolen helicopter the hull takes it (src/player/modes/heli.js)
+    if (pl.modeName === 'heli' && pl.mode.takeHit(kind, dx, dz)) {
+      bus.emit('police:hit', { kind });
+      this.seenT = 0;
+      this.reportT = 0;
+      return;
+    }
     const push = kind === 'beanbag' ? 5 : kind === 'taser' ? 1.5 : 1;
     pl.knockdown({ x: pl.vel.x * 0.3 + dx * push, y: kind === 'beanbag' ? 3.5 : 2.2, z: pl.vel.z * 0.3 + dz * push }, { cause: `police-${kind}`, impact: 6 });
     this._downT = STUN[kind] || 2;

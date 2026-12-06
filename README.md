@@ -43,7 +43,9 @@ Square, or fly a drone over all of it.
   reel in, release on the upswing, wall-run, web-zip, glide) and a camera drone that flies
   anywhere. Webs go where you look: aim the camera at a building and the web latches onto it; aim
   at open sky and your companion drone flies out there to carry the line; aim at a GTPD helicopter
-  and you hang from its skids until the pilot shakes you off. Any parked or stopped
+  and you hang from its skids while the pilot tries to shake you off (press `E` at the moment a
+  swing brings you up level with the skids and you grab one: the helicopter is yours to fly). Any
+  parked or stopped
   car can be taken with `E`, every ride has a first-person view (`F`), and the keys for whatever
   you are doing stay on screen.
 - **Stinger buses on the real routes** (Red, Blue, Gold, Clough, Weekend Midtown, from GT's
@@ -87,7 +89,14 @@ Square, or fly a drone over all of it.
   lose them under a roof, a bridge or the crown of a tree, or in smoke, and you can shoot them
   down: hold the crosshair on one until it locks and `Z` fires a missile that follows it (you
   carry three, one comes back every 14 seconds). A helicopter down is four stars at least and
-  $20,000 on the report, and it buys half a minute before the next one takes off. Hiding on a Stinger no longer works while GTPD knows
+  $20,000 on the report, and it buys half a minute before the next one takes off. Or steal one:
+  hook a web on it, reel in with `Shift`, and press `E` at the top of a swing, when you are up
+  level with the skids and moving with them (too early or too late is a fumble and a second's
+  wait). Then hold on for the couple of seconds it takes to climb in, because a bean-bag from
+  anyone else knocks you off. Then you fly it (`W A S D`, `Space` up, `C` down, `Shift`
+  faster), and GTPD keeps shooting: its hull takes six hits or hard knocks before it goes down
+  and throws you out. `E` in the air bails out, `E` once landed gets out and leaves it waiting
+  for you. Stealing one is a star more (four at least) and $25,000. Hiding on a Stinger no longer works while GTPD knows
   where you are: a cruiser pulls the bus over and an officer boards to ticket you or take you off
   in cuffs, unless you get off first. The blue-light emergency phones work:
   press one and a cruiser comes to check on you (press them for fun and that is a charge; press
@@ -107,15 +116,15 @@ Square, or fly a drone over all of it.
 | Scroll | Zoom the camera |
 | `F` (or `V`) | First person / third person, in every mode |
 | `Shift` | Sprint · turbo · overdrive · boost · reel in the web · fast-forward a bus ride |
-| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone) · swing, kick, shoot, pass or bat in a pickup game |
+| `Space` | Jump · hop · handbrake · shoot a web where you look (hold) · climb (drone, helicopter) · swing, kick, shoot, pass or bat in a pickup game |
 | `1`–`6` | Walk · Scooter · Bike · Ramblin' Wreck · Swing · Drone |
 | `Tab` | Next ride |
-| `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) · press a blue-light phone |
+| `E` | Interact · get on / off a ride · take or leave a car · board or leave a bus (anywhere) · press a blue-light phone · grab a GTPD helicopter's skid from a swing · bail out of one |
 | `R` | Take the wheel of the bus you are riding |
 | `H` | Horn or bell on a ride · quick help on foot |
 | `Q` / right click | Web-zip to whatever you are looking at (Swing) |
 | `G` | Glide (Swing, in the air) |
-| `C` | Dive (Swing) · descend (Drone) |
+| `C` | Dive (Swing) · descend (drone, helicopter) |
 | `M` | Campus map (pauses) |
 | `B` | Live bus tracker |
 | `P` | Photo mode (freezes the moment) |

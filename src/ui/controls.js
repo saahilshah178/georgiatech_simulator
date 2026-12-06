@@ -36,6 +36,16 @@ function swingControls(player, world) {
   const last = world?.missiles?.armed ? MISSILE : VIEW;
   switch (m.state) {
     case 'swing':
+      // hanging under a GTPD helicopter: the way in is the thing to show
+      if (m.anchor?.kind === 'heli') {
+        return titled('Under a helicopter', [
+          ['Shift', 'Reel in to the skids'],
+          ['E', 'Grab a skid at the top'],
+          ['W', 'Pump'],
+          ['Click / Space', 'Hold on · let go to drop'],
+          last,
+        ]);
+      }
       return titled('On a web', [
         ['Click / Space', 'Hold on · let go to release'],
         ['', 'Let go on the way up for a boost'],
@@ -158,6 +168,20 @@ export const CONTROLS = {
     ['F', 'Gimbal camera'],
     ['1 / Tab', 'Land and walk · next ride'],
   ],
+  heli: (player, world) => (player.mode.busy
+    ? titled('Climbing in', [
+      ['', 'Hold on: a hit now knocks you off'],
+      ['Mouse', 'Look around'],
+    ])
+    : [
+      ['WASD', 'Fly (where the camera faces)'],
+      ['Space', 'Climb'],
+      ['C', 'Descend'],
+      ['Shift', 'Boost'],
+      ['E', player.onGround ? 'Get out' : 'Bail out (land first to keep it)'],
+      tools(world),
+      VIEW,
+    ]),
   busride: [
     ['E', 'Request stop · get off'],
     ['B', 'Bus tracker'],

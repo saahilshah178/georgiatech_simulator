@@ -80,7 +80,7 @@ export class SmokeBombs {
     const w = this.world;
     const pl = w.player;
     const police = w.traffic?.police;
-    if (this.count <= 0 || this._gap > 0 || pl.locked || NO_THROW.has(pl.modeName) || police?.seq) {
+    if (this.count <= 0 || this._gap > 0 || pl.locked || NO_THROW.has(pl.modeName) || pl.mode?.busy || police?.seq) {
       if (this.count <= 0 && this._gap <= 0) {
         this._gap = GAP;
         bus.emit('toast', { text: `Out of smoke. Next one in ${Math.ceil(this.reload)} s`, icon: '💨', time: 1.6 });

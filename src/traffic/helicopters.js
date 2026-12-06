@@ -46,12 +46,23 @@
 //     the roof the officer walks back to the rope and is winched up. At most MAX_ROPE at a time.
 //   Swinging: a web can stick to its skids (anchor kind 'heli', see player/swing/anchors.js); the
 //     pilot sags, then climbs, then jinks hard to shake the player off.
+//   Gets stolen: a player in Swing who is within GRAB_R of the skids, no more than GRAB_DROP below them
+//     and passing them at no more than GRAB_V (the top of a swing on a web reeled right in, with the
+//     pilot throwing it about; or, briefly, flung past off a web-zip) can grab on with E. An E that
+//     catches nothing costs GRAB_MISS s before the next try. The climb into the cabin and
+//     the flying are the player's 'heli' mode (src/player/modes/heli.js); this file lends it the
+//     helicopter: hold() while they climb (the pilot keeps trying to shake them off), steal() when they
+//     are in, then the mode moves the entry itself and this file only draws it, spins its rotor and keeps
+//     the others apart from it. park() leaves it standing where it landed (E beside it flies it again),
+//     ditch() sends it down with nobody at the stick. A stolen one is out of the pursuit (`leaving`), so
+//     another takes off STEAL_GAP s later, and stealing it is a crime ('helijack').
 //
 // Events: toast, hint, sfx, sfx:loop / sfx:stop ('heli', the rotor), map:marker (group 'gtpd', drawn by
 // police._presentation), achievement ('heli-swing', 'heli-down'), fx:boom / fx:smoke (drawn by missiles.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bus } from '../core/events.js';
+import { input } from '../core/input.js';
 import { KIT } from './weapons.js';
 import { nightUniforms } from '../world/nightlights.js';
 
@@ -97,6 +108,15 @@ const LEAVE_R = 460;
 const HOME_R = 40; // m from HQ: back home
 const CARRY_SAG = 1;
 const CARRY_CLIMB = 4;
+const GRAB_R = 4.8; // m from the skids: close enough to grab one (a web reels in to 4 m)
+const GRAB_DROP = 2; // ... no more than this far below them: hanging straight down under it is too low
+const GRAB_V = 12; // ... and going no faster than this past them (m/s): the top of a swing, not the middle
+const GRAB_EARLY = 0.3; // s an E pressed just before the skids come into reach still counts
+const GRAB_MISS = 1; // s after an E that caught nothing before another try
+const STEAL_GAP = 20; // s after one is stolen before another takes off
+const HULL = 6; // hits a stolen one takes before it comes apart
+const PARK_T = 150; // s a stolen one waits where it was landed before GTPD tows it (once out of sight)
+const SEAT = 1.7; // m from the skids up to the middle of the cabin (the model's origin)
 
 const NAVY = [0.04, 0.12, 0.24];
 const WHITE = [0.93, 0.94, 0.93];
@@ -132,6 +152,7 @@ export class Helicopters {
         job: '', ropeLen: 0, spotX: 0, spotZ: 0, roofY: 0, officer: null, jobT: 0, offRoofT: 0, gx: 0, gz: 0, gy: 0,
         lift: false, lookT: 0, need: 0, vcap: VMAX, // the look-ahead, refreshed every LOOK_T
         down: false, downT: 0, spin: 0, smokeT: 0, // shot down
+        boarded: false, stolen: false, parked: false, parkT: 0, rpm: 1, hp: 0, hull: 0, // the player's (see hold / steal / park)
         hw: 0, hz: 0, holdT: 0, // read by officers.js, which treats the helicopter as a rope officer's unit
       });
     }
@@ -152,7 +173,21 @@ export class Helicopters {
     this._coverT = 0;
     this._coverHint = -1e9;
     this._trees = [];
+    this.seat = SEAT; // read by the player's 'heli' mode, which sits in a stolen one
+    this.reach = null; // the helicopter whose skid the player could grab right now
+    this._grabT = 1e9; // s since E was pressed for a skid
+    this._grabTry = false; // that press has not caught or missed yet
+    this._grabMiss = 0; // s until the next try after a miss
     this._build();
+    // a stolen one left standing: E beside it flies it again
+    this._parkSpot = world.interact?.add({
+      x: 0, y: 0, z: 0, r: 4.6, label: 'Fly the helicopter',
+      enabled: () => !!this._nearParked(),
+      onUse: () => {
+        const h = this._nearParked();
+        if (h) this.world.player.setMode('heli', { heli: h, force: true });
+      },
+    });
   }
 
   /** Helicopters in the pursuit (not counting ones flying off). */
@@ -201,7 +236,7 @@ export class Helicopters {
     h.slot = slot;
     h.x = x;
     h.z = z;
-    h.y = this.world.collision.groundAt(x, z, this.world.terrain.heightAt(x, z) + 1) + 1.7;
+    h.y = this.world.collision.groundAt(x, z, this.world.terrain.heightAt(x, z) + 1) + SEAT;
     h.lift = true;
     h.lookT = 0;
     h.vcap = VMAX;
@@ -210,6 +245,8 @@ export class Helicopters {
     h.pitch = h.roll = 0;
     h.leaving = false;
     h.down = false;
+    h.boarded = h.stolen = h.parked = false;
+    h.rpm = 1;
     h.leaveT = 0;
     h.t = 0;
     h.los = false;
@@ -224,7 +261,7 @@ export class Helicopters {
     h.officer = null;
     h.holdT = 0;
     h.poolX = x;
-    h.poolY = h.y - 1.7;
+    h.poolY = h.y - SEAT;
     h.poolZ = z;
     this._anchor(h);
     const n = this.count;
@@ -245,6 +282,7 @@ export class Helicopters {
   _remove(h) {
     h.active = false;
     h.down = false;
+    h.boarded = h.stolen = h.parked = false;
     h.los = false;
     this.police.weapons.cancel(h);
     const o = h.officer;
@@ -328,13 +366,18 @@ export class Helicopters {
       if (!h.active) continue;
       n++;
       h.t += dt;
-      h.rotor += dt * (h.down ? 16 : 42);
+      h.rotor += dt * (h.down ? 16 : 42 * h.rpm);
       if (h.down) {
         this._fall(h, dt);
         continue;
       }
+      if (h.stolen) {
+        this._kept(h, dt);
+        continue;
+      }
       this._perceive(h, dt);
-      const carried = hooked === h;
+      // on a web under it, or on its skid climbing in
+      const carried = hooked === h || h.boarded;
       this._carry(h, carried, dt);
       this._think(h, dt, carried);
       this._shoot(h, dt, stars, carried);
@@ -349,6 +392,7 @@ export class Helicopters {
       }
     }
     this._ropeTrigger(dt);
+    this._grab(dt, sw);
     this._audio(dt, n);
     this._render();
   }
@@ -384,7 +428,7 @@ export class Helicopters {
   /** Is the player standing (or parked) on the ground under the crown of a tree? */
   _underTree(pl, street) {
     const p = pl.pos;
-    if (pl.modeName === 'drone' || p.y - street > 3) return false;
+    if (pl.modeName === 'drone' || pl.modeName === 'heli' || p.y - street > 3) return false;
     const near = this.world.collision.circlesNear(p.x, p.z, 5.5, this._trees);
     for (const c of near) {
       if (c.crown && p.y + 1.6 < c.shade && Math.hypot(c.x - p.x, c.z - p.z) < c.crown) return true;
@@ -446,30 +490,10 @@ export class Helicopters {
 
   /** A missile reached this one (dx, dz: the way it was flying). True if that brought it down. */
   hit(h, dx = 0, dz = 0) {
-    if (!h.active || h.down) return false;
+    if (!h.active || h.down || h.stolen) return false;
     const police = this.police;
-    h.down = true;
-    h.downT = 0;
-    h.smokeT = 0;
-    h.leaving = true; // out of the pursuit: the count, its eyes, the markers and the rope all skip it
-    h.los = false;
-    h.gen++; // a web on its skids lets go
-    h.spin = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 2);
-    h.vx = h.vx * 0.6 + dx * 5;
-    h.vz = h.vz * 0.6 + dz * 5;
-    h.vy = Math.max(h.vy, 1.5);
-    police.weapons.cancel(h);
-    // whoever was on its rope goes with it; an officer already on the roof is on their own
-    const o = h.officer;
-    if (o && o.active) {
-      if (o.mode === 'rope') {
-        o.active = false;
-        o.unit = null;
-      } else police.officers.orphan(h);
-    }
-    h.officer = null;
-    h.job = '';
-    h.ropeLen = 0;
+    this._dropCrew(h);
+    this._down(h, dx, dz);
     this._bench = REGROUP;
     this._hot = Math.min(this._hot, this._hotFor(Math.max(1, this.count)));
     this._spawnT = 0;
@@ -478,6 +502,175 @@ export class Helicopters {
     bus.emit('achievement', { id: 'heli-down', title: 'Air Superiority', text: 'Shot down a GTPD helicopter', icon: '🚀' });
     police.offence('heli', { seen: true });
     return true;
+  }
+
+  /** Out of the air for good: from here _fall() has it. (dx, dz: the way whatever hit it was going.) */
+  _down(h, dx, dz) {
+    h.down = true;
+    h.downT = 0;
+    h.smokeT = 0;
+    h.boarded = h.stolen = h.parked = false;
+    h.rpm = 1;
+    h.leaving = true; // out of the pursuit: the count, its eyes, the markers and the rope all skip it
+    h.los = false;
+    h.gen++; // a web on its skids lets go
+    h.spin = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 2);
+    h.vx = h.vx * 0.6 + dx * 5;
+    h.vz = h.vz * 0.6 + dz * 5;
+    h.vy = Math.max(h.vy, 1.5);
+    this.police.weapons.cancel(h);
+  }
+
+  /** Whoever was on its rope goes with it; an officer already on the roof is on their own. */
+  _dropCrew(h) {
+    const o = h.officer;
+    if (o && o.active) {
+      if (o.mode === 'rope') {
+        o.active = false;
+        o.unit = null;
+      } else this.police.officers.orphan(h);
+    }
+    h.officer = null;
+    h.job = '';
+    h.ropeLen = 0;
+  }
+
+  // ---------------------------------------------------------------- stolen by the player
+  /**
+   * In Swing and close to a set of skids: offer the grab (E) while it can be made, and take it. E a
+   * moment early still catches; E at the wrong time is a fumble.
+   */
+  _grab(dt, sw) {
+    const pl = this.world.player;
+    this._grabT += dt;
+    this._grabMiss = Math.max(0, this._grabMiss - dt);
+    this.reach = null;
+    let near = null, nd = GRAB_R + 2.5;
+    const p = pl.pos;
+    const cy = p.y + 1; // reach is measured from the middle of the body, where a web pulls
+    if (sw && !pl.locked && !this.police.seq && input.enabled) {
+      for (const h of this.list) {
+        if (!h.active || h.down || h.stolen || h.boarded) continue;
+        const d = Math.hypot(h.ax - p.x, h.ay - cy, h.az - p.z);
+        if (d < nd) {
+          nd = d;
+          near = h;
+        }
+      }
+    }
+    if (!near) {
+      this._grabTry = false;
+      return;
+    }
+    if (this._grabMiss > 0) {
+      bus.emit('hint', { text: '🚁 Missed the skid', time: 0.25 });
+      return;
+    }
+    if (input.pressed('KeyE') && !this._grabTry) {
+      this._grabTry = true;
+      this._grabT = 0;
+    }
+    const open = nd <= GRAB_R && near.ay - cy <= GRAB_DROP && Math.hypot(pl.vel.x - near.vx, pl.vel.y - near.vy, pl.vel.z - near.vz) <= GRAB_V;
+    if (open) {
+      this.reach = near;
+      if (this._grabTry) {
+        this._grabTry = false;
+        pl.setMode('heli', { heli: near, force: true });
+      } else bus.emit('hint', { text: '<kbd>E</kbd> Grab the skid', time: 0.25 });
+      return;
+    }
+    if (this._grabTry && this._grabT > GRAB_EARLY) {
+      this._grabTry = false;
+      this._grabMiss = GRAB_MISS;
+      bus.emit('sfx', { name: 'click', volume: 0.5 });
+      return;
+    }
+    bus.emit('hint', { text: '🚁 Level with the skids at the top of a swing, <kbd>E</kbd> grabs one', time: 0.4 });
+  }
+
+  /** The player has a skid in their hands and is climbing in (true), or has let go again. */
+  hold(h, on) {
+    h.boarded = !!on && h.active && !h.down && !h.stolen;
+    if (h.boarded) this.police.weapons.cancel(h);
+    return h.boarded;
+  }
+
+  /** The player is in the pilot's seat: from here their 'heli' mode moves this one. */
+  steal(h) {
+    if (!h.active || h.down) return false;
+    const police = this.police;
+    h.boarded = false;
+    h.stolen = true;
+    h.parked = false;
+    h.leaving = true; // out of the pursuit, like one flying home
+    h.los = false;
+    h.onYou = false;
+    h.lift = false;
+    h.carryT = 0;
+    h.gen++;
+    h.hp = h.hull = HULL;
+    police.weapons.cancel(h);
+    this._dropCrew(h);
+    this._bench = Math.max(this._bench, STEAL_GAP);
+    this._spawnT = 0;
+    bus.emit('toast', { text: 'The helicopter is yours. The pilot took the parachute.', icon: '🚁', big: true, time: 3.2 });
+    bus.emit('achievement', { id: 'heli-steal', title: 'Grand Theft Rotor', text: 'Stole a GTPD helicopter in mid-air', icon: '🚁' });
+    police.offence('helijack', { seen: true });
+    return true;
+  }
+
+  /** Landed and left: it stands there, rotor winding down, until the player comes back or GTPD tows it. */
+  park(h) {
+    if (!h.active || !h.stolen) return;
+    h.parked = true;
+    h.parkT = 0;
+    h.vx = h.vy = h.vz = 0;
+    h.pitch = h.roll = 0;
+  }
+
+  /** Back in a parked one. False if it is no longer there to fly. */
+  unpark(h) {
+    if (!h.active || !h.stolen || h.down) return false;
+    h.parked = false;
+    return true;
+  }
+
+  /** Nobody at the stick (the player bailed out, or GTPD shot it to pieces): down it goes. */
+  ditch(h, dx = 0, dz = 0) {
+    if (h.active && !h.down) this._down(h, dx, dz);
+  }
+
+  /** The parked one the player is standing beside (the interact spot moves to it). */
+  _nearParked() {
+    const pl = this.world.player;
+    if (pl.locked || !pl.onGround || (pl.modeName !== 'walk' && pl.modeName !== 'swing')) return null;
+    const p = pl.pos;
+    for (const h of this.list) {
+      if (!h.active || !h.parked || Math.hypot(h.x - p.x, h.z - p.z) > 6 || Math.abs(h.ay - p.y) > 2.5) continue;
+      const s = this._parkSpot;
+      s.x = h.x;
+      s.y = h.ay + 1;
+      s.z = h.z;
+      return h;
+    }
+    return null;
+  }
+
+  /** A stolen one: the player's mode moves it, this keeps what hangs off its position. */
+  _kept(h, dt) {
+    this._anchor(h);
+    h.poolX = h.x + Math.sin(h.yaw) * 4;
+    h.poolZ = h.z + Math.cos(h.yaw) * 4;
+    h.poolY = this.world.collision.groundAt(h.poolX, h.poolZ, h.y);
+    if (!h.parked) {
+      h.rpm = approach(h.rpm, 1, Math.min(1, dt * 1.5));
+      return;
+    }
+    h.rpm = approach(h.rpm, 0, Math.min(1, dt * 0.4));
+    h.parkT += dt;
+    const p = this.world.player.pos;
+    const d = Math.hypot(h.x - p.x, h.z - p.z);
+    if (d > LEAVE_R || (h.parkT > PARK_T && d > 90 && !this.police.sim.inView(h.x, h.z))) this._remove(h);
   }
 
   /** Shot down: spinning, smoking, falling; it blows up on whatever is under it. */
@@ -494,7 +687,7 @@ export class Helicopters {
     const nx = h.x + h.vx * dt, nz = h.z + h.vz * dt;
     h.y += h.vy * dt;
     // sideways into a tower: it slides down the face of it instead of through it
-    if (h.y - 1.7 < col.groundAt(nx, nz) - 3 && h.y - 1.7 >= col.groundAt(h.x, h.z)) h.vx = h.vz = 0;
+    if (h.y - SEAT < col.groundAt(nx, nz) - 3 && h.y - SEAT >= col.groundAt(h.x, h.z)) h.vx = h.vz = 0;
     else {
       h.x = nx;
       h.z = nz;
@@ -508,7 +701,7 @@ export class Helicopters {
       bus.emit('fx:smoke', { x: h.x, y: h.y + 0.6, z: h.z, size: 2.4 });
     }
     const g = col.groundAt(h.x, h.z);
-    if (h.y - 1.7 > g && h.downT < 10) return;
+    if (h.y - SEAT > g && h.downT < 10) return;
     bus.emit('fx:boom', { x: h.x, y: Math.max(h.y, g + 1), z: h.z, size: 2.6 });
     // standing right under it is a bad idea
     const pl = this.world.player;
@@ -524,7 +717,7 @@ export class Helicopters {
       h.carryT = 0;
       return;
     }
-    if (h.carryT === 0) {
+    if (h.carryT === 0 && !h.boarded) {
       bus.emit('achievement', { id: 'heli-swing', title: 'Get to the Chopper', text: 'Swung from a GTPD helicopter', icon: '🚁' });
       const now = this.world.time.elapsed;
       if (now - this._carryToast > 60) {
@@ -540,7 +733,7 @@ export class Helicopters {
         h.jink = -h.jink;
       }
       this._shakeHint -= dt;
-      if (this._shakeHint <= 0) {
+      if (this._shakeHint <= 0 && !h.boarded) {
         this._shakeHint = 0.5;
         bus.emit('hint', { text: '🚁 The pilot is trying to shake you off. Let go to drop.', time: 0.6 });
       }
@@ -574,7 +767,7 @@ export class Helicopters {
       tz = hq.z;
       ty = this.world.terrain.heightAt(hq.x, hq.z) + 60;
     } else if (carried) {
-      const rope = pl.mode.ropeL || 30;
+      const rope = h.boarded ? 2 : pl.mode.ropeL || 30;
       extra = rope + 4;
       const k = h.carryT;
       vmax = 18;
@@ -605,8 +798,9 @@ export class Helicopters {
       const lead = 0.8;
       const cx = p.x + pl.vel.x * lead, cz = p.z + pl.vel.z * lead;
       const drone = pl.modeName === 'drone';
+      const flying = pl.modeName === 'heli' && !h.boarded && !pl.mode.busy; // the player in a stolen one: stay about level with it
       const R = drone ? 28 : ORBIT_R[slot];
-      const H = drone ? 14 : ORBIT_H[slot];
+      const H = drone ? 14 : flying ? 6 + (slot % 4) * 5 : ORBIT_H[slot];
       const th = (this.world.time.elapsed * Math.PI * 2) / LAP + (slot * Math.PI * 2) / Math.max(n, slot + 1);
       tx = cx + Math.sin(th) * R;
       tz = cz + Math.cos(th) * R;
@@ -778,7 +972,7 @@ export class Helicopters {
     const latA = -ax * fz + az * fx; // toward the right of the nose
     const wobble = carried ? Math.sin(h.t * 7) * 0.08 + h.jink * (h.carryT > CARRY_CLIMB ? 0.18 : 0) : 0;
     h.pitch = approach(h.pitch, clamp(fwdA * 0.025 + fwdV * 0.005, -0.25, 0.35) + (carried && h.carryT < CARRY_SAG ? 0.12 : 0), Math.min(1, dt * 3));
-    h.roll = approach(h.roll, clamp(-latA * 0.05, -0.5, 0.5) + wobble, Math.min(1, dt * 3));
+    h.roll = approach(h.roll, clamp(latA * 0.05, -0.5, 0.5) + wobble, Math.min(1, dt * 3));
   }
 
   _shoot(h, dt, stars, carried) {
@@ -992,7 +1186,7 @@ export class Helicopters {
   /** The point a web sticks to: the skids under the cabin. */
   _anchor(h) {
     h.ax = h.x;
-    h.ay = h.y - 1.7;
+    h.ay = h.y - SEAT;
     h.az = h.z;
   }
 
@@ -1007,7 +1201,7 @@ export class Helicopters {
     this._soundT = 0.25;
     const cam = this.world.camera?.position || this.world.player.pos;
     let near = Infinity;
-    for (const h of this.list) if (h.active) near = Math.min(near, Math.hypot(h.x - cam.x, h.y - cam.y, h.z - cam.z));
+    for (const h of this.list) if (h.active && h.rpm > 0.15) near = Math.min(near, Math.hypot(h.x - cam.x, h.y - cam.y, h.z - cam.z));
     const k = clamp(1 - near / 420, 0, 1);
     bus.emit('sfx:loop', { id: 'heli', name: 'rotor', volume: k * k * 1.1, rate: 0.9 + k * 0.25 });
     this._sound = true;
@@ -1069,7 +1263,7 @@ export class Helicopters {
       this.rotors.setMatrixAt(nr++, _m3);
       // searchlight: from the lamp under the nose to the pool
       _v.set(0, -1.15, 1.8).applyMatrix4(_m);
-      const lit = !h.down && (!h.leaving || h.leaveT < 2);
+      const lit = !h.down && !h.parked && (h.stolen || !h.leaving || h.leaveT < 2);
       if (lit) {
         _v2.set(h.poolX, h.poolY + 0.15, h.poolZ);
         const len = _v.distanceTo(_v2);

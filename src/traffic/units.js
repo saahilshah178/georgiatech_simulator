@@ -772,7 +772,7 @@ export class Units {
     const stars = police.wanted.stars;
     const mode = pl.modeName;
     const onFoot = mode === 'walk' || mode === 'tumble';
-    const air = mode === 'swing' || mode === 'drone';
+    const air = mode === 'swing' || mode === 'drone' || mode === 'heli';
     const seen = v.los || (police.known && dist < 30);
     const ps = mode === 'busride' ? this.world.buses?.riding?.speed ?? 0 : pl.speed; // a passenger moves with the bus
     let go = false;
@@ -803,7 +803,7 @@ export class Units {
     v.fireCool -= dt;
     if (stars < 3 || v.fireCool > 0 || !v.los || v.leaving || pl.locked) return;
     const mode = pl.modeName;
-    const air = mode === 'swing' || mode === 'drone' || (!pl.onGround && pl.pos.y - this.world.terrain.heightAt(pl.pos.x, pl.pos.z) > 5);
+    const air = mode === 'swing' || mode === 'drone' || mode === 'heli' || (!pl.onGround && pl.pos.y - this.world.terrain.heightAt(pl.pos.x, pl.pos.z) > 5);
     if (!air) return;
     const d3 = Math.hypot(dist, pl.pos.y - v.y);
     const kind = mode === 'drone' ? 'net' : 'beanbag';
