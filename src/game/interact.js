@@ -24,6 +24,11 @@ export class Interact {
   }
   update(dt, world) {
     const p = world.player;
+    // the keys are off (GTPD has the player in cuffs): don't offer what can't be pressed
+    if (!input.enabled) {
+      this.current = null;
+      return;
+    }
     this._t -= dt;
     if (this._t <= 0) {
       this._t = 0.12;
