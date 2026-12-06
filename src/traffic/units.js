@@ -154,13 +154,19 @@ export class Units {
     v.leaving = false; // back in traffic it is a cruiser like any other, not one on its way out
   }
 
-  /** A cruiser on its way out (pursuit over, call-out done) is wanted back: it rejoins the pursuit. */
+  /** The player hit this cruiser: on patrol, in traffic or on its way out, it joins the pursuit. */
   recall(v) {
-    if (!v.active || !v.leaving) return;
-    if (this.errands.includes(v)) return this.enlist(v);
+    if (!v.active) return;
+    if (this.errands.includes(v)) {
+      // one still at its phone is brought in by the blue-light code when it sees the stars
+      if (v.leaving) this.enlist(v);
+      return;
+    }
     const i = this.list.indexOf(v);
-    if (i < 0) return;
-    this.list.splice(i, 1);
+    if (i >= 0) {
+      if (!v.leaving) return;
+      this.list.splice(i, 1);
+    }
     this.add(v);
   }
 
