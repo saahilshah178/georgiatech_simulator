@@ -1,6 +1,7 @@
 // Pursuit readout under the wanted stars: how long you have evaded GTPD, the fine multiplier that
 // time is worth, your personal best, ride damage / flat tyres, and the incoming-shot warning
-// (what is aimed at you, from where, and when to dodge). Fed every frame by src/traffic/police.js.
+// (what is aimed at you, from where, and when to dodge) and how many GTPD helicopters are up. Fed every
+// frame by src/traffic/police.js.
 import './pursuit.css';
 
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
@@ -14,6 +15,7 @@ export class PursuitHud {
     this.el.innerHTML = `
       <div class="pz-row"><span class="pz-k">Evading</span><b class="pz-time">0:00</b><b class="pz-mult">×1.0</b></div>
       <div class="pz-best"></div>
+      <div class="pz-heli"><b class="pz-hn"></b><span class="pz-hs"></span></div>
       <div class="pz-ride"><span class="pz-rl"></span><i><s></s></i></div>`;
     root.appendChild(this.el);
     this.warnEl = document.createElement('div');
@@ -24,6 +26,9 @@ export class PursuitHud {
     this.multEl = this.el.querySelector('.pz-mult');
     this.bestEl = this.el.querySelector('.pz-best');
     this.rideEl = this.el.querySelector('.pz-ride');
+    this.heliEl = this.el.querySelector('.pz-heli');
+    this.heliN = this.el.querySelector('.pz-hn');
+    this.heliS = this.el.querySelector('.pz-hs');
     this.rideL = this.el.querySelector('.pz-rl');
     this.rideBar = this.el.querySelector('.pz-ride s');
     this.arrow = this.warnEl.querySelector('.pz-arrow');
@@ -49,6 +54,15 @@ export class PursuitHud {
       this._set('best', h.best, (v) => (this.bestEl.textContent = v > 0 ? `Personal best fine ${money(v)}` : 'Evade longer, owe more: the fine multiplies'));
       this._set('searching', h.state === 'searching', (v) => this.el.classList.toggle('searching', v));
     }
+    const helis = on ? h.helis || 0 : 0;
+    this._set('heli', helis, (v) => {
+      this.heliEl.classList.toggle('on', v > 0);
+      this.heliN.textContent = v > 1 ? `${v} helicopters` : 'Helicopter';
+    });
+    if (helis) this._set('heliEyes', !!h.heliEyes, (v) => {
+      this.heliS.textContent = v ? 'on you' : 'searching';
+      this.heliEl.classList.toggle('eyes', v);
+    });
     const ride = on && (h.flat || h.damage > 0);
     this._set('ride', ride, (v) => this.rideEl.classList.toggle('on', v));
     if (ride) {

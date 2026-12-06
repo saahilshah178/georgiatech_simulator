@@ -141,6 +141,7 @@ const UI_BODIES = {
   building: line('<path d="M5 28 H27 M8 28 V5 H19 V28 M19 12 H24 V28 M12 9.5 H15 M12 14 H15 M12 18.5 H15 M12 23 H15"/>'),
   hex: line('<path d="M16 3.5 L27 9.8 V22.2 L16 28.5 L5 22.2 V9.8 Z"/>'),
   waffle: line('<rect x="5" y="5" width="22" height="22" rx="5"/><path d="M12.3 5 V27 M19.7 5 V27 M5 12.3 H27 M5 19.7 H27"/>'),
+  heli: line('<path d="M5 7 H27 M16 7 V11 M9 16 C9 13.2 11.2 11 14 11 H20 C23.3 11 26 13.7 26 17 C26 19.2 24.2 21 22 21 H13 C10.8 21 9 19.2 9 17 Z M9 15.5 H3.5 M3.5 12.5 V18.5 M11 25.5 H25 M14 21 V25.5 M22 21 V25.5"/>'),
   tower: line('<path d="M9 28 V12 L16 4 L23 12 V28 M5 28 H27 M13 16 H19 M13 21 H19"/>'),
   arrow: '<path d="M16 3 L27 27.5 L16 21.5 L5 27.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
 };
@@ -165,7 +166,7 @@ export const MISSION_ICONS = { late: 'clock', scooter: 'scooter', ferst: 'bike',
 // emoji the game layer sends with toasts / hints → the matching icon from this set
 const EMOJI = {
   '📍': 'pin', '🧭': 'compass', '🔇': 'mute', '🔊': 'sound', '🏆': 'trophy', '🥇': 'medal', '🥈': 'medal', '🥉': 'medal',
-  '⏱️': 'clock', '⏰': 'clock', '🌙': 'moon', '☀️': 'sun', '🌅': 'sun', '🌇': 'sun', '🚓': 'police', '🚔': 'police', '🚨': 'police',
+  '⏱️': 'clock', '⏰': 'clock', '🌙': 'moon', '☀️': 'sun', '🌅': 'sun', '🌇': 'sun', '🚓': 'police', '🚔': 'police', '🚨': 'police', '🚁': 'heli',
   '✅': 'check', '❌': 'close', '📸': 'camera', '🗺️': 'map', '🚌': 'busride', '🛸': 'drone', '🚶': 'walk', '🛴': 'scooter',
   '🚲': 'bike', '🚗': 'wreck', '🚙': 'car', '🕸️': 'swing', '💡': 'sparkle', '⚡': 'boost', '🔄': 'swap', '🐝': 'sparkle', '🏁': 'flag', '👋': 'hand',
 };

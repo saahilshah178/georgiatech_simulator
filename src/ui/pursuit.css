@@ -16,6 +16,12 @@
 .pz.searching .pz-time { animation: pzBlink 0.9s steps(2, jump-none) infinite; }
 @keyframes pzBlink { 50% { opacity: 0.45; } }
 .pz-best { font-size: 11px; color: rgba(214, 224, 236, 0.72); font-weight: 600; }
+.pz-heli { display: none; align-items: baseline; gap: 6px; font-size: 11px; color: rgba(214, 224, 236, 0.85); }
+.pz-heli.on { display: flex; }
+.pz-heli::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #f4f7fb; align-self: center; }
+.pz-hn { flex: 1; font-weight: 800; color: #fff; }
+.pz-hs { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
+.pz-heli.eyes .pz-hs { color: #ff8a5c; }
 .pz-ride { display: none; flex-direction: column; gap: 3px; margin-top: 2px; }
 .pz-ride.on { display: flex; }
 .pz-rl { font-size: 11px; color: #ffb1a6; font-weight: 700; }

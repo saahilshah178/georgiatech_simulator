@@ -30,6 +30,13 @@
 //      walks up and writes a ticket (stars clear). Keep driving for 10 s with it on you: "fleeing", 2★.
 //   2★ pursuit, 2 units chasing and intercepting; officers on foot with tasers.
 //   3★ 3 units: roadblocks with spike strips, PIT / boxing, bean-bags, the drone jammer. 4★ 5, 5★ 6.
+// Helicopters (src/traffic/helicopters.js): none at 0-2★. 3★: one, only for a player who has stood on a
+//   roof out of the ground officers' reach (6 m+ above the street) for 4 s while GTPD knows where they
+//   are; once up it stays for the pursuit. 4★+: one at once, then one more after 40, 100, 190, 310, 460 s
+//   at 4★+ (gaps of 60 s, +30 s each), that clock running ×1.5 at 5★. All take off from GTPD HQ and
+//   fly home when the pursuit ends. A helicopter with line of sight counts as GTPD seeing you
+//   (searching, only its searchlight pool does); it fires bean-bags / nets from the door, and a player who stays down or still
+//   on a roof at 3★+ gets an officer roped down onto that roof to make the arrest.
 // A cruiser hitting you knocks you about (spins / dents your ride, knocks you off a bike or your feet);
 // it never arrests you. Arrest = an officer on foot reaches you while you are down, on foot, or stopped
 // in / on a ride (boxed in, spiked, out of road). A Stinger passenger is not safe either (passenger.js):
@@ -45,7 +52,7 @@
 // Events emitted: traffic:redlight, traffic:crash, police:chase {active, level, caught?, busted?, ticket?},
 //   police:busted {stars, charges, total, base, multiplier, evaded, peak, best, record},
 //   police:escaped {evaded, peak}, police:hit {kind: 'taser'|'beanbag'|'net'|'jammer'|'spikes'|'pit'},
-//   police:miss {kind}, toast, hint, sfx, sfx:loop / sfx:stop ('siren'), map:marker / map:clear ('gtpd').
+//   police:miss {kind}, toast, hint, sfx, sfx:loop / sfx:stop ('siren', 'heli'), map:marker / map:clear ('gtpd').
 // Events consumed: player:bump, npc:hit, buzz:hit (carjacks are reported by traffic/index.js takeVehicle() through
 //   onCarjack(kind, police)).
 import * as THREE from 'three';
@@ -59,6 +66,7 @@ import { Units } from './units.js';
 import { Officers } from './officers.js';
 import { Weapons, KIT, JAM } from './weapons.js';
 import { Passenger, BUS_SEE_R } from './passenger.js';
+import { Helicopters } from './helicopters.js';
 
 const VEHICLE_MODES = new Set(['scooter', 'bike', 'wreck', 'car']);
 const CAR_MODES = new Set(['wreck', 'car']);
@@ -93,9 +101,9 @@ const STAR_TEXT = [
   '',
   'GTPD wants a word. Pull over when the cruiser lights you up.',
   'GTPD is in pursuit! Break line of sight and hide to lose them.',
-  'Three stars: roadblocks, spike strips and bean-bags.',
-  'Four stars: every cruiser on campus is coming.',
-  'Five stars. Even the Ramblin’ Wreck is impressed.',
+  'Three stars: roadblocks, spike strips and bean-bags. Stay off the roofs.',
+  'Four stars: every cruiser on campus, and a helicopter.',
+  'Five stars: helicopters too. Even the Ramblin’ Wreck is impressed.',
 ];
 const HIT_TEXT = {
   taser: ['Tased! Bzzzzt.', 'Taser! Every muscle says no.', 'ZAP. That’s a taser.'],
@@ -189,9 +197,11 @@ export class Enforcement {
     this.officers = new Officers(world, this);
     this.weapons = new Weapons(world, this);
     this.passenger = new Passenger(world, this);
+    this.helis = new Helicopters(world, this);
     this.group = new THREE.Group();
     this.group.name = 'gtpd';
     this.group.add(this.officers.group, this.weapons.group);
+    this.group.add(this.helis.group);
     bus.on('player:bump', (e) => this._onBump(e));
     bus.on('npc:hit', (e) => this._onNpcHit(e));
     bus.on('buzz:hit', () => this.offence('buzz', { seen: true, text: 'You ran over Buzz. All of GTPD is coming for you.' }));
@@ -611,6 +621,7 @@ export class Enforcement {
   _standDown() {
     this.units.standDown();
     this.officers.standDown();
+    this.helis.standDown();
     this.weapons.clear();
     this.flatT = 0;
     this.rims = false;
@@ -653,6 +664,7 @@ export class Enforcement {
       if (!o.active || o.mode === 'return' || o.mode === 'leave' || o.mode === 'down') continue;
       if (o.los || Math.hypot(p.x - o.x, p.z - o.z) < noticeR * 0.7) seen = true;
     }
+    if (this.helis.seeing) seen = true;
     // the lane-following patrol car spots a wanted player and joins in
     const pat = this.patrol;
     if (stars > 0 && pat && pat.active && Math.abs(pat.x - p.x) < (hidden ? BUS_SEE_R : SEE_R) && Math.abs(pat.z - p.z) < (hidden ? BUS_SEE_R : SEE_R) && (this.world.time.frame + pat.id) % 20 === 0 && this._los(pat, p)) {
@@ -924,6 +936,7 @@ export class Enforcement {
     const pl = w.player;
     this.units.clear();
     this.officers.clear();
+    this.helis.clear();
     this.weapons.clear();
     this.wanted.stars = 0;
     this.known = false;
@@ -1109,6 +1122,7 @@ export class Enforcement {
         this._markerT = 0.5;
         bus.emit('map:clear', { group: 'gtpd' });
         for (const v of this.cruisers) if (!v.leaving) bus.emit('map:marker', { x: v.x, z: v.z, color: '#3b82f6', size: 5, pulse: true, group: 'gtpd', label: 'GTPD' });
+        this.helis.markers();
       }
     }
     this._flashLights();
@@ -1132,6 +1146,8 @@ export class Enforcement {
     h.rims = h.flat && this.rims;
     h.damage = CAR_MODES.has(this.world.player.modeName) ? this.damage : 0;
     h.caught = !!this.seq;
+    h.helis = this.helis.count;
+    h.heliEyes = this.helis.seeing;
     this.hud.update(h);
   }
 
@@ -1194,6 +1210,7 @@ export class Enforcement {
     this.passenger.update(dt);
     this.units.update(dt);
     this.officers.update(dt);
+    this.helis.update(dt);
     this.weapons.update(dt);
     this._presentation(dt);
   }

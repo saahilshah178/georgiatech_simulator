@@ -8,7 +8,8 @@
 //        'search' head where the player was going · 'cuff' the arrest beat · 'return' back to the unit ·
 //        'leave' walk off and disappear (the unit has gone) · 'errand' a call-out, no arrest: walk to
 //        o.ex, o.ez and stand there facing o.lx, o.lz (set by src/traffic/bluelight.js) ·
-//        'down' run over by the player's ride: knocked flying, lying there, getting up, then 'chase'.
+//        'down' run over by the player's ride: knocked flying, lying there, getting up, then 'chase' ·
+//        'rope' on a helicopter's rope, moved by src/traffic/helicopters.js (then 'chase' on the roof).
 // Arrest: an officer within arm's reach of the player for GRAB_T seconds while the player is down,
 // on foot, or sitting in / on a ride that has (nearly) stopped → police.catchBy(officer). A bus
 // passenger is reached at the door of the stopped bus instead (src/traffic/passenger.js board()).
@@ -199,6 +200,7 @@ export class Officers {
         this._down(o, dt);
         continue;
       }
+      if (o.mode === 'rope') continue; // on a helicopter's rope: src/traffic/helicopters.js moves them
       const dxp = p.x - o.x, dzp = p.z - o.z;
       const dp = Math.hypot(dxp, dzp);
       if (o.mode !== 'cuff' && dp < 12 && this._runOver(o)) continue;

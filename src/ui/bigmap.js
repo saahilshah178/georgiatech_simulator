@@ -722,6 +722,11 @@ export class BigMap {
         const [x, y] = this.toScreen(dyn[i].x, dyn[i].z);
         if (onScreen(x, y)) this._iconPin(x, y, 'police', '#2f7de1', 9, boxes, true);
       }
+      for (const hc of w.traffic?.police?.helis?.list || []) {
+        if (!hc.active || hc.leaving) continue;
+        const [x, y] = this.toScreen(hc.x, hc.z);
+        if (onScreen(x, y)) this._iconPin(x, y, 'heli', '#0b1622', 10, boxes, true, '#f4f7fb');
+      }
     }
     if (L.missions) {
       const prog = this.game.progress?.data;

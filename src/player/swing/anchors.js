@@ -4,6 +4,8 @@ import { SWING as K } from './tuning.js';
 // Where a web sticks. The camera's view is the aim: cast() follows the ray through the crosshair to
 // the first solid thing (a wall, a roof, a tree crown). swingFrom() / zipFrom() then turn that into
 // an anchor, in this order:
+//   0. a GTPD helicopter the ray points at (within SNAP, or its body's width, and nearer than whatever
+//      the ray hit): kind 'heli', the skids; the anchor then moves with it (src/traffic/helicopters.js);
 //   1. the point under the crosshair, if a web can work from it (a wall point too low for an arc is
 //      moved straight up the same wall; a roof hit moves to that roof's nearest edge);
 //   2. otherwise the roof edge or tree top closest to the ray, within SNAP of it;
@@ -14,6 +16,7 @@ import { SWING as K } from './tuning.js';
 
 const SNAP = 0.1; // rad (~6°): how far off the ray a roof edge / tree top may be and still be picked
 const MIN_ROPE = 5; // shortest working rope worth swinging on
+const HELI_R = 3.5; // m: how wide a helicopter is as a target
 const VERIFY = 10; // how many of the closest-to-the-ray candidates get the expensive checks
 const MAX_CAND = 4000;
 const cX = new Float32Array(MAX_CAND);
@@ -151,6 +154,8 @@ export class AnchorFinder {
     const L = this.look;
     out.reason = '';
     out.kind = '';
+    out.heli = null;
+    if (this._heliSwing(p, out)) return out.kind;
     if (L.type === 'wall' || L.type === 'roof' || L.type === 'tree') {
       if (L.dist <= K.maxRange) {
         if (this._solidSwing(p, out)) return out.kind;
@@ -398,6 +403,8 @@ export class AnchorFinder {
     const L = this.look;
     out.reason = '';
     out.kind = '';
+    out.heli = null;
+    if (this._heliZip(p, out)) return out.kind;
     if ((L.type === 'wall' || L.type === 'roof') && L.dist > 2.5) {
       if (L.dist <= K.zipRange) {
         if (this._solidZip(out)) return out.kind;
@@ -488,6 +495,70 @@ export class AnchorFinder {
       return true;
     }
     return false;
+  }
+
+  /** The GTPD helicopter the look ray points at within `range` of body centre p, or null. */
+  _heliOnRay(p, range) {
+    const helis = this.world.traffic?.police?.helis?.list;
+    if (!helis) return null;
+    const o = this.o, d = this.d, L = this.look;
+    const hitT = L.type ? Math.hypot(L.x - o.x, L.y - o.y, L.z - o.z) : Infinity;
+    let best = null;
+    let bestA = Infinity;
+    for (const h of helis) {
+      if (!h.active) continue;
+      const vx = h.ax - o.x, vy = h.ay + 1 - o.y, vz = h.az - o.z;
+      const l = Math.hypot(vx, vy, vz);
+      const t = vx * d.x + vy * d.y + vz * d.z;
+      if (t <= 0 || t > hitT + 3) continue;
+      const ang = Math.acos(clamp(t / l, -1, 1));
+      if (ang > Math.max(SNAP, Math.atan2(HELI_R, l))) continue;
+      const dist = Math.hypot(h.ax - p.x, h.ay - p.y, h.az - p.z);
+      if (dist < 4 || dist > range) continue;
+      if (ang < bestA) {
+        bestA = ang;
+        best = h;
+      }
+    }
+    if (!best) return null;
+    _a.x = p.x; _a.y = p.y + 0.8; _a.z = p.z;
+    _b.x = best.ax; _b.y = best.ay - 0.3; _b.z = best.az;
+    return this.col.lineOfSight(_a, _b) ? best : null;
+  }
+
+  _heliSwing(p, out) {
+    const h = this._heliOnRay(p, K.maxRange);
+    if (!h) return false;
+    const dist = Math.hypot(h.ax - p.x, h.ay - p.y, h.az - p.z);
+    const len = Math.min(dist, this.safeLength(h.ax, h.ay, h.az, h.ax, h.az, p.x, p.z, 0, 0));
+    if (len < MIN_ROPE) return false;
+    out.x = h.ax; out.y = h.ay; out.z = h.az;
+    out.nx = 0; out.ny = 1; out.nz = 0;
+    out.length = len;
+    out.dist = dist;
+    out.kind = 'heli';
+    out.building = null;
+    out.heli = h;
+    out.gen = h.gen;
+    return true;
+  }
+
+  /** Zip to a helicopter: pulled up to its skids and flung on, like the drone. */
+  _heliZip(p, out) {
+    const h = this._heliOnRay(p, K.zipRange);
+    if (!h) return false;
+    const hl = Math.hypot(h.ax - p.x, h.az - p.z) || 1;
+    out.kind = 'heli';
+    out.x = out.wx = out.apx = h.ax;
+    out.y = out.wy = h.ay;
+    out.apy = h.ay - 2.4;
+    out.z = out.wz = out.apz = h.az;
+    out.nx = (h.ax - p.x) / hl; out.nz = (h.az - p.z) / hl;
+    out.dist = Math.hypot(h.ax - p.x, h.ay - p.y, h.az - p.z);
+    out.building = null;
+    out.heli = h;
+    out.gen = h.gen;
+    return true;
   }
 
   _roofAt(b, x, z) {

@@ -6,7 +6,7 @@
 // The small diamond on the right is the web-zip (Q): white = a ledge / wall, blue = the drone.
 // Reads mode.reticle() (only Swing has one); hidden otherwise.
 
-const KIND = { roof: 'Roof', wall: 'Wall', tree: 'Tree' };
+const KIND = { roof: 'Roof', wall: 'Wall', tree: 'Tree', heli: 'Helicopter' };
 
 export class Reticle {
   constructor(hud) {

@@ -12,7 +12,7 @@ import { bus } from '../core/events.js';
 import { loadSettings, saveSettings } from './settings.js';
 
 const MAX_VOICES = 16;
-const LOOP_GAIN = { engine: 0.32, scooter: 0.16, chain: 0.22, wind: 0.3, siren: 0.22 };
+const LOOP_GAIN = { engine: 0.32, scooter: 0.16, chain: 0.22, wind: 0.3, siren: 0.22, rotor: 0.5 };
 
 export function createAudio(world) {
   return new GameAudio(world);
@@ -691,6 +691,22 @@ const LOOPS = {
     const lp = this._filter('lowpass', 500, 0.8, L.out);
     this._noiseLoop(L, lp);
     L.setRate = (r, t) => lp.frequency.setTargetAtTime(250 + 1800 * Math.min(1.5, r), t, 0.1);
+  },
+  // helicopter: low filtered noise chopped by the blades, over a deep thump
+  rotor(L) {
+    const chop = this._gain(0.35, L.out);
+    const lp = this._filter('lowpass', 260, 1.4, chop);
+    this._noiseLoop(L, lp);
+    const blades = this._osc(L, 'square', 11, this._gain(0.32, chop.gain));
+    const thump = this._gain(0.25, L.out);
+    const low = this._osc(L, 'sine', 48, thump);
+    const beat = this._osc(L, 'sine', 11, this._gain(0.22, thump.gain));
+    L.setRate = (r, t) => {
+      blades.frequency.setTargetAtTime(10 * r, t, 0.2);
+      beat.frequency.setTargetAtTime(10 * r, t, 0.2);
+      low.frequency.setTargetAtTime(44 * r, t, 0.2);
+      lp.frequency.setTargetAtTime(200 + 160 * r, t, 0.2);
+    };
   },
   // two-tone wail
   siren(L) {

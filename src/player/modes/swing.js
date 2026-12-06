@@ -32,8 +32,9 @@ const _pc = { x: 0, y: 0, z: 0 };
 const AIM_HZ = 20; // reticle / marker refresh; a click always re-aims on the spot
 const CAM_HEIGHT = { ground: 2.2, wall: 2.1, air: 2.3 }; // third-person look point, above the head so the crosshair clears it
 
-const anchorObj = () => ({ x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, length: 0, dist: 0, side: 1, kind: '', building: null, reason: '' });
-const zipObj = () => ({ kind: '', x: 0, y: 0, z: 0, wx: 0, wy: 0, wz: 0, apx: 0, apy: 0, apz: 0, nx: 0, nz: 0, building: null, dist: 0, reason: '' });
+// vx/vy/vz: the anchor's own velocity (a helicopter's skids move; everything else stands still)
+const anchorObj = () => ({ x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, length: 0, dist: 0, side: 1, kind: '', building: null, reason: '', vx: 0, vy: 0, vz: 0, heli: null, gen: 0 });
+const zipObj = () => ({ kind: '', x: 0, y: 0, z: 0, wx: 0, wy: 0, wz: 0, apx: 0, apy: 0, apz: 0, nx: 0, nz: 0, building: null, dist: 0, reason: '', heli: null, gen: 0 });
 const copyInto = (dst, src) => Object.assign(dst, src);
 
 export class SwingMode extends Mode {
@@ -176,6 +177,7 @@ export class SwingMode extends Mode {
       this.searchT = 1 / AIM_HZ;
       this.refresh();
     }
+    this.followHeli();
 
     // discrete actions
     switch (this.state) {
@@ -292,6 +294,44 @@ export class SwingMode extends Mode {
       _o.x += _d.x * t;
       _o.y += _d.y * t;
       _o.z += _d.z * t;
+    }
+  }
+
+  /**
+   * A web on a GTPD helicopter: its anchor (and the strand's end) moves with it every frame. If the
+   * helicopter is gone the web lets go.
+   */
+  followHeli() {
+    const a = this.anchor;
+    if (this.state === 'swing' && a.kind === 'heli') {
+      const h = a.heli;
+      if (!h || !h.active || h.gen !== a.gen) {
+        a.vx = a.vy = a.vz = 0;
+        a.kind = '';
+        a.heli = null;
+        this.release(false);
+        return;
+      }
+      a.x = h.ax; a.y = h.ay; a.z = h.az;
+      a.vx = h.vx; a.vy = h.vy; a.vz = h.vz;
+      this.webs.live?.anchor.set(a.x, a.y, a.z);
+      this.webs.live?.splat.position.set(a.x, a.y, a.z);
+    }
+    const z = this.zip;
+    if (this.state === 'zip' && z.kind === 'heli') {
+      const h = z.heli;
+      if (!h || !h.active || h.gen !== z.gen) {
+        z.kind = '';
+        z.heli = null;
+        this.webs.release();
+        this.state = 'air';
+        return;
+      }
+      z.x = z.wx = z.apx = h.ax;
+      z.y = z.wy = h.ay;
+      z.apy = h.ay - 2.4;
+      z.z = z.wz = z.apz = h.az;
+      this.webs.live?.anchor.set(h.ax, h.ay, h.az);
     }
   }
 
@@ -448,7 +488,7 @@ export class SwingMode extends Mode {
     this.flipT = 0;
     p.onGround = false;
     _a.set(z.wx, z.wy, z.wz);
-    if (z.kind === 'drone' || (z.kind === 'perch' && !z.nx && !z.nz)) _n.set(0, 1, 0);
+    if (z.kind === 'drone' || z.kind === 'heli' || (z.kind === 'perch' && !z.nx && !z.nz)) _n.set(0, 1, 0);
     else _n.set(z.nx, 0, z.nz);
     this.webs.shoot(_a, _n);
     if (z.kind === 'drone') this.drone.hold(z.wx, z.wy, z.wz);
@@ -634,7 +674,7 @@ export class SwingMode extends Mode {
       this.ropeConstraint(h);
       // A taut rope does no work. Projecting onto the rope sphere loses a little energy every
       // step (first-order error), so restore the speed the energy budget says we should have.
-      if (wasTaut && this.taut && !this.reeled) {
+      if (wasTaut && this.taut && !this.reeled && this.anchor.kind !== 'heli') {
         const ke = e0 + this.work - K.gravity * pos.y;
         const vs2 = v.lengthSq();
         if (ke > 0 && vs2 > 1e-6) {
@@ -732,7 +772,8 @@ export class SwingMode extends Mode {
       pos.x -= ux * c;
       pos.y -= uy * c;
       pos.z -= uz * c;
-      const vr = v.x * ux + v.y * uy + v.z * uz;
+      // relative to the anchor, which only moves when it is a helicopter
+      const vr = (v.x - a.vx) * ux + (v.y - a.vy) * uy + (v.z - a.vz) * uz;
       if (vr > 0) {
         v.x -= vr * ux;
         v.y -= vr * uy;
@@ -888,7 +929,7 @@ export class SwingMode extends Mode {
     this.zipSpeed = Math.min(K.zipSpeed, this.zipSpeed + K.zipAccel * h);
     this.zipT += h;
     // a zip to the drone keeps its speed and lets go just short of it, flinging you on
-    const toDrone = z.kind === 'drone';
+    const toDrone = z.kind === 'drone' || z.kind === 'heli';
     const s = toDrone ? this.zipSpeed : Math.min(this.zipSpeed, 8 + d * 5);
     if (d < (toDrone ? 2.5 : Math.max(0.5, s * h * 1.5)) || this.zipT > 5) {
       this.arriveZip();
@@ -917,7 +958,7 @@ export class SwingMode extends Mode {
     const p = this.player;
     const z = this.zip;
     this.webs.release();
-    if (z.kind === 'drone') {
+    if (z.kind === 'drone' || z.kind === 'heli') {
       const v = p.vel;
       const sp = v.length();
       if (sp > 1e-3) v.multiplyScalar(Math.min(sp, 26) / sp);
