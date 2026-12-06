@@ -606,6 +606,17 @@ const SOUNDS = {
     this._hiss(o, { f0: 2200 * r, f1: 700, q: 0.8, t, dur: 2.2, gain: 0.35, attack: 0.05 });
     return 2.25;
   },
+  rocket(o, t, r) {
+    this._hiss(o, { type: 'bandpass', f0: 500 * r, f1: 2600 * r, q: 0.9, t, dur: 0.9, gain: 0.5, attack: 0.03 });
+    this._tone(o, { type: 'sawtooth', f0: 140 * r, f1: 60, t, dur: 0.5, gain: 0.12 });
+    return 0.92;
+  },
+  boom(o, t, r) {
+    this._tone(o, { f0: 110 * r, f1: 28, t, dur: 0.9, gain: 0.8 });
+    this._hiss(o, { type: 'lowpass', f0: 1800 * r, f1: 180, t, dur: 1.5, gain: 0.7, attack: 0.004 });
+    this._hiss(o, { f0: 3000, f1: 800, q: 0.7, t, dur: 0.35, gain: 0.3, attack: 0.002 });
+    return 1.55;
+  },
   cough(o, t, r) {
     for (let i = 0; i < 2; i++) this._hiss(o, { f0: 750 * r, f1: 420 * r, q: 1.6, t: t + i * 0.22, dur: 0.14, gain: 0.4, attack: 0.01 });
     return 0.4;

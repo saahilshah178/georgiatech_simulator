@@ -1,19 +1,21 @@
 // Smoke bombs (X): tossed a few metres ahead on foot (you stand in the edge of it), dropped behind you on wheels. Each one bursts into
-// a cloud that GTPD can't see through: a unit or officer whose line of sight to the player crosses a
-// cloud loses it, officers caught inside stagger about coughing, and a burst near the player sends the
-// search to the smoke instead of after them (src/traffic/police.js listens for 'smoke:burst').
+// a cloud that GTPD can't see through: a unit, officer or helicopter whose line of sight to the player
+// crosses a cloud loses it, officers caught inside stagger about coughing, and a burst near the player
+// sends the search to the smoke instead of after them and blinds the helicopters for a few seconds
+// (src/traffic/police.js listens for 'smoke:burst').
 // You carry MAX; each one thrown comes back RELOAD seconds later, one at a time.
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { input } from '../core/input.js';
 
 export const MAX = 5;
-export const RELOAD = 20; // s for one bomb to come back
+export const RELOAD = 14; // s for one bomb to come back
 const GAP = 0.8; // s between throws
-const R = 7; // m: a cloud at full size
-const GROW = 1.2; // s to full size
-const LIFE = 14; // s at full size
-const FADE = 4; // s to thin out and vanish
+const R = 10; // m: a cloud at full size
+const GROW = 1; // s to full size
+const LIFE = 22; // s at full size
+const FADE = 5; // s to thin out and vanish
+const TALL = 0.5; // the cloud stands this much of its radius high above its middle, so it hides you from above too
 const PUFFS = 14;
 const MAX_CLOUDS = MAX + 1;
 const GRAVITY = 18;
@@ -130,7 +132,7 @@ export class SmokeBombs {
       const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random());
       f.ox = Math.sin(a) * d * 0.75;
       f.oz = Math.cos(a) * d * 0.75;
-      f.oy = 0.1 + Math.random() * 0.55;
+      f.oy = 0.1 + Math.random() * 0.8;
       f.s = 0.75 + Math.random() * 0.6;
       f.spin = Math.random() * 6.28;
       f.shade = 0.8 + Math.random() * 0.2;
@@ -151,7 +153,7 @@ export class SmokeBombs {
     for (const cl of this.clouds) {
       if (!cl.active || cl.r < 2) continue;
       const r = cl.r * 0.85;
-      const dy = Math.max(0, Math.abs(y - (cl.y + r * 0.35)) - r * 0.35);
+      const dy = Math.max(0, Math.abs(y - (cl.y + r * TALL)) - r * TALL);
       if ((x - cl.x) ** 2 + (z - cl.z) ** 2 + dy * dy < r * r) return true;
     }
     return false;
@@ -162,12 +164,12 @@ export class SmokeBombs {
     for (const cl of this.clouds) {
       if (!cl.active || cl.r < 2) continue;
       const r = cl.r * 0.85;
-      const cy = cl.y + r * 0.35;
+      const cy = cl.y + r * TALL;
       // nearest point on the segment to the cloud's centre
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
       const len2 = dx * dx + dy * dy + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((cl.x - a.x) * dx + (cy - a.y) * dy + (cl.z - a.z) * dz) / len2));
-      const px = a.x + dx * t - cl.x, py = (a.y + dy * t - cy) * 1.6, pz = a.z + dz * t - cl.z;
+      const px = a.x + dx * t - cl.x, py = (a.y + dy * t - cy) * 1.15, pz = a.z + dz * t - cl.z;
       if (px * px + py * py + pz * pz < r * r) return true;
     }
     return false;

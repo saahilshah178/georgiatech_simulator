@@ -632,7 +632,10 @@ export function createVegetation(data, terrain, collision) {
       bySp[t.species].push(t);
       // collision: the trunk
       const sh = SHAPE[t.species];
-      collision.addCircle(t.x, t.z, sh.trunk * t.s, t.y + sh.top * t.s * 0.5 + 1.5, 'tree');
+      const trunk = collision.addCircle(t.x, t.z, sh.trunk * t.s, t.y + sh.top * t.s * 0.5 + 1.5, 'tree');
+      // the crown, for whoever asks what is hidden under it: its radius, and the height of its middle
+      trunk.crown = sh.far[1] * t.s;
+      trunk.shade = t.y + sh.far[0] * t.s;
       // far blob
       const [cy, rxz, ry] = sh.far;
       q.setFromAxisAngle(up, t.tint * 6.28);

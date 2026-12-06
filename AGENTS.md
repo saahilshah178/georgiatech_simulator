@@ -80,7 +80,8 @@ src/data/buildings     authored looks per zone (central, north, hill, east, west
                        techsquare, midtown, outer); see docs/BUILDINGS.md
 src/world/landmarks    hand-built one-offs (Campanile, stadium bowl, skyline, street furniture)
 src/player             player, camera rig, character, modes (walk, scooter, bike, wreck, car,
-                       swing, drone, bus ride), swing physics and aiming, smoke bombs (smoke.js)
+                       swing, drone, bus ride), swing physics and aiming, smoke bombs (smoke.js),
+                       missiles for GTPD helicopters and the fire and smoke they make (missiles.js)
 src/traffic            road network, signals, cars, parked cars, Stinger buses, and GTPD: police.js
                        (wanted level, crimes, fines), units.js (cruisers), officers.js (on foot),
                        weapons.js (taser, bean-bag, net, jammer), pathing.js (routes for both),

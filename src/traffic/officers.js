@@ -217,7 +217,7 @@ export class Officers {
           this._dazedToast = true;
           bus.emit('toast', { text: 'Officers lost in the smoke. Go!', icon: '💨', time: 2 });
         }
-        o.daze = 2.5;
+        o.daze = 4;
       }
       if (o.daze > 0) {
         o.daze -= dt;

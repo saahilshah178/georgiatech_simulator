@@ -132,6 +132,7 @@ const UI_BODIES = {
   down: line('<path d="M16 5 V24 M9 17.5 L16 24.5 L23 17.5 M7 28.5 H25"/>'),
   route: line('<circle cx="8" cy="24" r="3.5"/><circle cx="24" cy="8" r="3.5"/><path d="M11.5 24 H21 C23.8 24 26 21.8 26 19 C26 16.2 23.8 14 21 14 H11 C8.2 14 6 11.8 6 9 C6 6.2 8.2 4 11 4 H20.5"/>'),
   stop: line('<circle cx="16" cy="11" r="7"/><path d="M16 18 V28.5 M11.5 28.5 H20.5"/>'),
+  missile: line('<path d="M27.5 4.5 C22.5 4.5 17 7 13 12 L9.5 16.5 L15.5 22.5 L20 19 C25 15 27.5 9.5 27.5 4.5 Z M9.5 16.5 L5 15.5 L8.5 11.5 L13 12 M15.5 22.5 L16.5 27 L20.5 23.5 L20 19 M8.5 20.5 L5.5 23.5 M11.5 23.5 L8.5 26.5"/><circle cx="20.5" cy="11.5" r="1.8"/>'),
   crosshair: line('<circle cx="16" cy="16" r="10"/><path d="M16 2.5 V9 M16 23 V29.5 M2.5 16 H9 M23 16 H29.5"/>'),
   plus: line('<path d="M16 6 V26 M6 16 H26"/>'),
   minus: line('<path d="M6 16 H26"/>'),

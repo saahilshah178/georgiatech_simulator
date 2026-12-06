@@ -64,3 +64,7 @@
 @media (max-width: 760px) {
   #ui.touchmode .pz { right: calc(var(--pad, 10px) + 128px); top: 224px; width: 136px; }
 }
+/* held sideways the buttons fill the right edge: the readout goes up beside the minimap */
+@media (max-height: 520px) and (min-width: 761px) {
+  #ui.touchmode .pz { top: var(--pad, 10px); right: calc(var(--pad, 10px) + 138px); }
+}

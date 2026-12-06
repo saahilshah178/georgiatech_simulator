@@ -27,11 +27,18 @@
 //   across the fleet); smoke blocks it.
 //   Searching: no god's-eye view: only a player inside the searchlight pool on the ground (POOL_R) with
 //   line of sight from the helicopter. A tall building, a bridge deck or smoke in between breaks contact.
+//   Two more ways to lose them: nobody is seen from the air under the crown of a tree (`covered`), and a
+//   smoke bomb that bursts by the player blinds every helicopter for BLIND s (smoked()).
 //
 // ── What it does ─────────────────────────────────────────────────────────────────────────────────
 //   Shoots: a marksman in the door fires bean-bags (a net at a drone) through weapons.js, telegraphed and
 //     dodgeable, every COOL s or so per helicopter, never at a car / wreck / bus passenger / tumbling
-//     player, and never at someone hanging from its own skids.
+//     player, and never at someone hanging from its own skids. From up there the bean-bag reaches further
+//     and flies faster than an officer's (HELI_BAG).
+//   Gets shot down: a missile (src/player/missiles.js) that reaches one calls hit(): it spins down
+//     trailing smoke and blows up where it lands. That is a crime of its own ('heli': four stars at
+//     least), nothing takes off for REGROUP s, and the reinforcement clock goes back to what the ones
+//     still flying had earned, so the next comes a full gap later.
 //   Rope officer: at 3★+ a player on a roof who is down or has stood (nearly) still for ROPE_STILL s
 //     with a helicopter watching gets a visit: the helicopter hovers ROPE_HOVER m over a spot on that roof
 //     a few metres off, drops a rope and an officer slides down and chases on foot over that roof
@@ -41,7 +48,7 @@
 //     pilot sags, then climbs, then jinks hard to shake the player off.
 //
 // Events: toast, hint, sfx, sfx:loop / sfx:stop ('heli', the rotor), map:marker (group 'gtpd', drawn by
-// police._presentation), achievement ('heli-swing').
+// police._presentation), achievement ('heli-swing', 'heli-down'), fx:boom / fx:smoke (drawn by missiles.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bus } from '../core/events.js';
@@ -78,7 +85,11 @@ const GAP = 14; // m: never closer than this (more than a rotor disc)
 const SEE_R = 240;
 const POOL_R = 20;
 const SEARCH_R = 26;
-const COOL = KIT.beanbag.cool * 1.4; // ~5.9 s between one helicopter's shots
+const COOL = KIT.beanbag.cool; // ~4.2 s between one helicopter's shots
+const HELI_BAG = { ...KIT.beanbag, max: 80, speed: 62 }; // the door gun: a longer reach and a faster round than on foot
+const REGROUP = 30; // s after one is shot down before another takes off
+const BLIND = 5; // s no helicopter can pick the player out after a smoke bomb bursts beside them
+const FALL_G = 11; // m/s²: a helicopter with no tail rotor comes down slower than a stone
 const ROPE_STILL = 2;
 const ROPE_HOVER = 13; // m above the roof
 const MAX_ROPE = 2;
@@ -120,6 +131,7 @@ export class Helicopters {
         poolX: 0, poolY: 0, poolZ: 0, sweep: 0, ax: 0, ay: 0, az: 0, carryT: 0, jinkT: 0, jink: 1,
         job: '', ropeLen: 0, spotX: 0, spotZ: 0, roofY: 0, officer: null, jobT: 0, offRoofT: 0, gx: 0, gz: 0, gy: 0,
         lift: false, lookT: 0, need: 0, vcap: VMAX, // the look-ahead, refreshed every LOOK_T
+        down: false, downT: 0, spin: 0, smokeT: 0, // shot down
         hw: 0, hz: 0, holdT: 0, // read by officers.js, which treats the helicopter as a rope officer's unit
       });
     }
@@ -134,6 +146,12 @@ export class Helicopters {
     this._sound = false;
     this._carryToast = -1e9;
     this._shakeHint = 0;
+    this._bench = 0; // s until a helicopter may take off again after one was shot down
+    this._blind = 0; // s of smoke in their eyes
+    this.covered = false; // the player is under a tree
+    this._coverT = 0;
+    this._coverHint = -1e9;
+    this._trees = [];
     this._build();
   }
 
@@ -191,6 +209,7 @@ export class Helicopters {
     h.yaw = hq.heading + Math.PI;
     h.pitch = h.roll = 0;
     h.leaving = false;
+    h.down = false;
     h.leaveT = 0;
     h.t = 0;
     h.los = false;
@@ -225,6 +244,7 @@ export class Helicopters {
 
   _remove(h) {
     h.active = false;
+    h.down = false;
     h.los = false;
     this.police.weapons.cancel(h);
     const o = h.officer;
@@ -242,6 +262,8 @@ export class Helicopters {
     this.roofCall = false;
     this._hot = 0;
     this._upT = 0;
+    this._bench = 0;
+    this._blind = 0;
   }
 
   /** Busted: gone behind the black screen. */
@@ -250,6 +272,8 @@ export class Helicopters {
     this.roofCall = false;
     this._hot = 0;
     this._upT = 0;
+    this._bench = 0;
+    this._blind = 0;
     this._stillT = 0;
     this._stopSound();
     this._render();
@@ -267,6 +291,8 @@ export class Helicopters {
     const police = this.police;
     const stars = police.wanted.stars;
     this._sense(dt);
+    this._bench = Math.max(0, this._bench - dt);
+    this._blind = Math.max(0, this._blind - dt);
     if (stars >= 4 && !police.seq) this._hot += dt * (stars >= 5 ? HOT_5 : 1);
     // 3★: only for a player out of reach on a roof that GTPD knows about; then for the whole pursuit
     if (stars >= 3 && !police.seq) {
@@ -280,7 +306,7 @@ export class Helicopters {
     if (!police.seq && stars > 0) {
       const want = this.wanted();
       const have = this.count;
-      if (have < want) {
+      if (have < want && this._bench <= 0) {
         this._spawnT -= dt;
         if (this._spawnT <= 0) {
           this._spawnT = SPAWN_GAP;
@@ -302,7 +328,11 @@ export class Helicopters {
       if (!h.active) continue;
       n++;
       h.t += dt;
-      h.rotor += dt * 42;
+      h.rotor += dt * (h.down ? 16 : 42);
+      if (h.down) {
+        this._fall(h, dt);
+        continue;
+      }
       this._perceive(h, dt);
       const carried = hooked === h;
       this._carry(h, carried, dt);
@@ -338,13 +368,35 @@ export class Helicopters {
     for (const h of this.list) if (h.active && !h.leaving && h.los) watched = true;
     if (this.onRoof && still && watched && this.police.wanted.stars >= 3) this._stillT += dt;
     else this._stillT = Math.max(0, this._stillT - dt * 2);
+    // under a tree nobody is seen from the air (checked a few times a second, and only with one up)
+    this._coverT -= dt;
+    if (this._coverT <= 0) {
+      this._coverT = 0.2;
+      const was = this.covered;
+      this.covered = this.count > 0 && this._underTree(pl, street);
+      if (this.covered && !was && watched && this.world.time.elapsed - this._coverHint > 30) {
+        this._coverHint = this.world.time.elapsed;
+        bus.emit('hint', { text: '🌳 Under the trees a helicopter can’t see you', time: 3 });
+      }
+    }
+  }
+
+  /** Is the player standing (or parked) on the ground under the crown of a tree? */
+  _underTree(pl, street) {
+    const p = pl.pos;
+    if (pl.modeName === 'drone' || p.y - street > 3) return false;
+    const near = this.world.collision.circlesNear(p.x, p.z, 5.5, this._trees);
+    for (const c of near) {
+      if (c.crown && p.y + 1.6 < c.shade && Math.hypot(c.x - p.x, c.z - p.z) < c.crown) return true;
+    }
+    return false;
   }
 
   _perceive(h, dt) {
     const police = this.police;
     const p = this.world.player.pos;
     h.losT -= dt;
-    if (h.leaving || police.wanted.stars < 3) {
+    if (h.leaving || police.wanted.stars < 3 || this._blind > 0) {
       h.los = false;
       return;
     }
@@ -368,7 +420,102 @@ export class Helicopters {
     _b.x = p.x;
     _b.y = p.y + 1.1;
     _b.z = p.z;
-    return this.world.collision.lineOfSight(_a, _b) && !this.world.smoke?.blocks(_a, _b);
+    return !this.covered && this.world.collision.lineOfSight(_a, _b) && !this.world.smoke?.blocks(_a, _b);
+  }
+
+  /** A smoke bomb burst beside the player (police._onSmoke): every helicopter loses them for a while. */
+  smoked() {
+    this._blind = BLIND;
+    for (const h of this.list) {
+      if (!h.active) continue;
+      h.los = false;
+      h.onYou = false;
+      this.police.weapons.cancel(h);
+    }
+  }
+
+  /** s at 4★+ at which helicopter number n is called for (the first at once). */
+  _hotFor(n) {
+    let at = 0, gap = FIRST_GAP;
+    for (let i = 1; i < n; i++) {
+      at += gap;
+      gap = i === 1 ? NEXT_GAP : gap + GAP_STEP;
+    }
+    return at;
+  }
+
+  /** A missile reached this one (dx, dz: the way it was flying). True if that brought it down. */
+  hit(h, dx = 0, dz = 0) {
+    if (!h.active || h.down) return false;
+    const police = this.police;
+    h.down = true;
+    h.downT = 0;
+    h.smokeT = 0;
+    h.leaving = true; // out of the pursuit: the count, its eyes, the markers and the rope all skip it
+    h.los = false;
+    h.gen++; // a web on its skids lets go
+    h.spin = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 2);
+    h.vx = h.vx * 0.6 + dx * 5;
+    h.vz = h.vz * 0.6 + dz * 5;
+    h.vy = Math.max(h.vy, 1.5);
+    police.weapons.cancel(h);
+    // whoever was on its rope goes with it; an officer already on the roof is on their own
+    const o = h.officer;
+    if (o && o.active) {
+      if (o.mode === 'rope') {
+        o.active = false;
+        o.unit = null;
+      } else police.officers.orphan(h);
+    }
+    h.officer = null;
+    h.job = '';
+    h.ropeLen = 0;
+    this._bench = REGROUP;
+    this._hot = Math.min(this._hot, this._hotFor(Math.max(1, this.count)));
+    this._spawnT = 0;
+    const left = this.count;
+    bus.emit('toast', { text: left ? `Helicopter down. ${left} still up.` : 'Helicopter down. The sky is yours for a bit.', icon: '🚀', big: true, time: 3 });
+    bus.emit('achievement', { id: 'heli-down', title: 'Air Superiority', text: 'Shot down a GTPD helicopter', icon: '🚀' });
+    police.offence('heli', { seen: true });
+    return true;
+  }
+
+  /** Shot down: spinning, smoking, falling; it blows up on whatever is under it. */
+  _fall(h, dt) {
+    const col = this.world.collision;
+    h.downT += dt;
+    h.vy = Math.max(-26, h.vy - FALL_G * dt);
+    const drag = 1 - Math.min(1, dt * 0.5);
+    h.vx *= drag;
+    h.vz *= drag;
+    h.yaw += h.spin * dt;
+    h.roll = approach(h.roll, Math.sign(h.spin) * 0.45, Math.min(1, dt * 2));
+    h.pitch = approach(h.pitch, 0.3, Math.min(1, dt * 2));
+    const nx = h.x + h.vx * dt, nz = h.z + h.vz * dt;
+    h.y += h.vy * dt;
+    // sideways into a tower: it slides down the face of it instead of through it
+    if (h.y - 1.7 < col.groundAt(nx, nz) - 3 && h.y - 1.7 >= col.groundAt(h.x, h.z)) h.vx = h.vz = 0;
+    else {
+      h.x = nx;
+      h.z = nz;
+    }
+    this._anchor(h);
+    h.poolX = h.x;
+    h.poolZ = h.z;
+    h.smokeT -= dt;
+    if (h.smokeT <= 0) {
+      h.smokeT = 0.05;
+      bus.emit('fx:smoke', { x: h.x, y: h.y + 0.6, z: h.z, size: 2.4 });
+    }
+    const g = col.groundAt(h.x, h.z);
+    if (h.y - 1.7 > g && h.downT < 10) return;
+    bus.emit('fx:boom', { x: h.x, y: Math.max(h.y, g + 1), z: h.z, size: 2.6 });
+    // standing right under it is a bad idea
+    const pl = this.world.player;
+    const p = pl.pos;
+    const d = Math.hypot(p.x - h.x, p.y - g, p.z - h.z);
+    if (d < 7 && !this.police.seq) pl.knockdown({ x: ((p.x - h.x) / (d || 1)) * 6, y: 4, z: ((p.z - h.z) / (d || 1)) * 6 }, { cause: 'blast', impact: 9 });
+    this._remove(h);
   }
 
   /** Someone is hanging off the skids: sag, climb, then jink to shake them off. */
@@ -643,12 +790,12 @@ export class Helicopters {
     const mode = pl.modeName;
     if (mode === 'car' || mode === 'wreck' || mode === 'busride' || mode === 'tumble') return;
     const kind = mode === 'drone' ? 'net' : 'beanbag';
-    const K = KIT[kind];
+    const K = kind === 'net' ? KIT.net : HELI_BAG;
     const p = pl.pos;
     const d3 = Math.hypot(p.x - h.x, p.y - (h.y - 0.6), p.z - h.z);
     if (d3 < K.min || d3 > K.max) return;
     if (police.shotsAtPlayer() >= police.maxShots()) return;
-    if (police.weapons.aim(h, kind, -0.6)) h.fireCool = COOL * (0.85 + Math.random() * 0.3) * (stars >= 5 ? 0.85 : 1);
+    if (police.weapons.aim(h, kind, -0.6, K)) h.fireCool = COOL * (0.85 + Math.random() * 0.3) * (stars >= 5 ? 0.85 : 1);
   }
 
   // ---------------------------------------------------------------- the rope officer
@@ -922,7 +1069,7 @@ export class Helicopters {
       this.rotors.setMatrixAt(nr++, _m3);
       // searchlight: from the lamp under the nose to the pool
       _v.set(0, -1.15, 1.8).applyMatrix4(_m);
-      const lit = !h.leaving || h.leaveT < 2;
+      const lit = !h.down && (!h.leaving || h.leaveT < 2);
       if (lit) {
         _v2.set(h.poolX, h.poolY + 0.15, h.poolZ);
         const len = _v.distanceTo(_v2);

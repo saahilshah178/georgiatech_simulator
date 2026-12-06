@@ -12,6 +12,9 @@ import { modeIcon } from './icons.js';
 
 const VIEW = ['F', 'Switch view: first / third person'];
 const SMOKE = ['X', 'Smoke bomb'];
+const MISSILE = ['Z', 'Missile at the helicopter'];
+// the smoke line, with the missile beside it while a GTPD helicopter is up to shoot at
+const tools = (world) => (world?.missiles?.armed ? ['X / Z', 'Smoke bomb · missile'] : SMOKE);
 
 // what Space does in each pickup game (src/game/pickup.js)
 const PICKUP = {
@@ -27,8 +30,10 @@ const PICKUP = {
 
 const titled = (title, lines) => Object.assign(lines, { title });
 
-function swingControls(player) {
+function swingControls(player, world) {
   const m = player.mode;
+  // while a helicopter is up the missile takes the view line's place
+  const last = world?.missiles?.armed ? MISSILE : VIEW;
   switch (m.state) {
     case 'swing':
       return titled('On a web', [
@@ -39,13 +44,13 @@ function swingControls(player) {
         ['A / D', 'Steer'],
         ['Shift', 'Reel in'],
         ['Q / R-Click', 'Web-zip where you look'],
-        VIEW,
+        last,
       ]);
     case 'zip':
       return titled('Web-zip', [
         ['Click / Space', 'Swing off a web instead'],
         ['Q / R-Click', 'Zip somewhere else'],
-        VIEW,
+        last,
       ]);
     case 'wall':
       return titled(m.wallRun ? 'Wall-run' : 'On a wall', [
@@ -53,7 +58,7 @@ function swingControls(player) {
         ['A / D', 'Sidestep'],
         ['Click / Space', 'Kick off toward the view'],
         ['Q / R-Click', 'Web-zip where you look'],
-        VIEW,
+        last,
       ]);
     case 'air':
       if (m.glide) {
@@ -63,7 +68,7 @@ function swingControls(player) {
           ['G', 'Let go to drop'],
           ['Click / Space', 'Web where you look'],
           ['Q / R-Click', 'Web-zip'],
-          VIEW,
+          last,
         ]);
       }
       return titled('In the air', [
@@ -72,7 +77,7 @@ function swingControls(player) {
         ['G', 'Glide (hold)'],
         ['S / C', 'Dive'],
         ['WASD', 'Steer'],
-        VIEW,
+        last,
       ]);
     default:
       return titled('On the ground', [
@@ -81,7 +86,7 @@ function swingControls(player) {
         ['Space', 'Jump · hold: super jump'],
         ['WASD', 'Run · into a wall: climb'],
         ['Shift', 'Sprint'],
-        VIEW,
+        last,
       ]);
   }
 }
@@ -99,21 +104,21 @@ export const CONTROLS = {
     ['Space', 'Jump'],
     ['E', 'Interact · take a car · board a bus'],
     ['1–6 / Tab', 'Change ride'],
-    SMOKE,
+    tools(world),
     VIEW,
     ['H', 'Help'],
   ]),
-  scooter: [
+  scooter: (player, world) => [
     ['W / S', 'Go · brake, then reverse'],
     ['A / D', 'Steer'],
     ['Shift', 'Turbo (uses battery)'],
     ['Space', 'Hop'],
     ['H', 'Beep'],
     ['E', 'Get off (when slow)'],
-    SMOKE,
+    tools(world),
     VIEW,
   ],
-  bike: [
+  bike: (player, world) => [
     ['W', 'Pedal'],
     ['S', 'Brake, then reverse'],
     ['A / D', 'Steer'],
@@ -121,27 +126,27 @@ export const CONTROLS = {
     ['Space', 'Bunny hop'],
     ['H', 'Bell'],
     ['E', 'Get off (when slow)'],
-    SMOKE,
+    tools(world),
     VIEW,
   ],
-  wreck: [
+  wreck: (player, world) => [
     ['W / S', 'Gas · brake, then reverse'],
     ['A / D', 'Steer'],
     ['Shift', 'Overdrive'],
     ['Space', 'Handbrake'],
     ['H', 'Ah-OO-gah · hold: fight song'],
     ['E', 'Get out (when slow)'],
-    SMOKE,
+    tools(world),
     VIEW,
   ],
-  car: (player) => [
+  car: (player, world) => [
     ['W / S', 'Gas · brake, then reverse'],
     ['A / D', 'Steer'],
     ['Shift', 'Boost'],
     ['Space', 'Handbrake'],
     ['H', player.mode.car?.police ? 'Siren' : 'Horn'],
     ['E', 'Get out (when slow)'],
-    SMOKE,
+    tools(world),
     VIEW,
   ],
   swing: swingControls,

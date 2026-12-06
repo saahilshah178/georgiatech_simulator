@@ -37,6 +37,7 @@ const START_CONTROLS = [
   ['B', 'Bus tracker'],
   ['P', 'Photo mode'],
   ['X', 'Smoke bomb'],
+  ['Z', 'Missile (helicopters)'],
   ['Esc', 'Pause'],
 ];
 
@@ -97,7 +98,7 @@ export class Hud {
     this.muteEl = this.clock.querySelector('.mute');
     this.fpsEl = h('div', 'fps');
     tl.appendChild(this.fpsEl);
-    this.chips = h('div', 'chips', `<span class="chip panel tok">${icon('token')}<span>0/0</span></span><span class="chip panel lm hidden">${icon('star', 'gold')}<span>0/0</span></span><span class="chip panel smk hidden" title="Smoke bombs (X)">${icon('smoke')}<span>5</span></span>`);
+    this.chips = h('div', 'chips', `<span class="chip panel tok">${icon('token')}<span>0/0</span></span><span class="chip panel lm hidden">${icon('star', 'gold')}<span>0/0</span></span><span class="chip panel smk hidden" title="Smoke bombs (X)">${icon('smoke')}<span>5</span></span><span class="chip panel msl hidden" title="Missiles (Z)">${icon('missile')}<span>3</span></span>`);
     tl.appendChild(this.chips);
     this.tokChip = this.chips.querySelector('.tok');
     this.tokEl = this.tokChip.querySelector('span');
@@ -105,6 +106,8 @@ export class Hud {
     this.lmEl = this.lmChip.querySelector('span');
     this.smkChip = this.chips.querySelector('.smk');
     this.smkEl = this.smkChip.querySelector('span');
+    this.mslChip = this.chips.querySelector('.msl');
+    this.mslEl = this.mslChip.querySelector('span');
     this.tracker = h('div', 'tracker panel hidden');
     tl.appendChild(this.tracker);
     this.hud.appendChild(tl);
@@ -637,6 +640,17 @@ export class Hud {
       const showSmoke = !!sm && (stars > 0 || sm.count < sm.max);
       this.smkChip.classList.toggle('hidden', !showSmoke);
       if (showSmoke) this._set('smk', this.smkEl, 'text', sm.count < sm.max ? `${sm.count}/${sm.max} · +1 in ${Math.ceil(sm.wait)}s` : `${sm.count}/${sm.max}`);
+      // missiles: shown while a helicopter is up or one is coming back
+      const ms = world.missiles?.hud();
+      const showMissiles = !!ms && (ms.armed || ms.count < ms.max);
+      this.mslChip.classList.toggle('hidden', !showMissiles);
+      if (showMissiles) this._set('msl', this.mslEl, 'text', ms.count < ms.max ? `${ms.count}/${ms.max} · +1 in ${Math.ceil(ms.wait)}s` : `${ms.count}/${ms.max}`);
+      // the touch layout shows its missile button off this
+      const air = ms?.armed ? '1' : '';
+      if (this._air !== air) {
+        this._air = air;
+        this.root.dataset.air = air;
+      }
     }
     this._updateWanted(world);
     this._updateWaypoint(world);

@@ -506,7 +506,7 @@ export class AnchorFinder {
     let best = null;
     let bestA = Infinity;
     for (const h of helis) {
-      if (!h.active) continue;
+      if (!h.active || h.down) continue;
       const vx = h.ax - o.x, vy = h.ay + 1 - o.y, vz = h.az - o.z;
       const l = Math.hypot(vx, vy, vz);
       const t = vx * d.x + vy * d.y + vz * d.z;

@@ -86,7 +86,7 @@ const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
 const RIMS_SPEED = 1.4; // m/s: a second strip on tyres already flat: a crawl, too slow to knock anyone down (cars plough above 1.5)
 
-const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150 };
+const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150, heli: 20000 };
 const RED_TEXT = [
   (n) => `Ran a red on ${n}!`,
   (n) => `That light on ${n} was very, very red`,
@@ -332,6 +332,9 @@ export class Enforcement {
       case 'buzz':
         floor = 5;
         break;
+      case 'heli':
+        floor = 4;
+        break;
       default:
     }
     const next = Math.min(5, Math.max(floor, Math.min(cap, s + add)));
@@ -396,6 +399,7 @@ export class Enforcement {
         case 'flee': text = 'Fleeing a traffic stop'; break;
         case 'evade': text = 'Leading GTPD on a scenic tour of campus'; break;
         case 'buzz': text = `Running over Buzz with your ${ride}${n > 1 ? ` (${n} times)` : ''}`; break;
+        case 'heli': text = n === 1 ? 'Shooting down a GTPD helicopter (the budget office would like a word)' : `Shooting down ${n} GTPD helicopters`; break;
         default: text = kind;
       }
       out.push({ text, fine: FINE[kind] * (kind === 'flee' || kind === 'grandtheft' || kind === 'spikes' ? 1 : n) });
@@ -662,6 +666,8 @@ export class Enforcement {
     }
     for (const o of this.officers.list) {
       if (!o.active || o.mode === 'return' || o.mode === 'leave' || o.mode === 'down') continue;
+      // one coughing in the smoke notices nobody
+      if (o.daze > 0) continue;
       if (o.los || Math.hypot(p.x - o.x, p.z - o.z) < noticeR * 0.7) seen = true;
     }
     if (this.helis.seeing) seen = true;
@@ -1032,6 +1038,7 @@ export class Enforcement {
     this.lastVZ = 0;
     for (const v of this.cruisers) v.losT = 0;
     for (const o of this.officers.list) o.losT = 0;
+    this.helis.smoked();
   }
 
   /** The player crossed a spike strip. Returns true if it bit. */

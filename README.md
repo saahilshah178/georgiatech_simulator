@@ -74,8 +74,8 @@ Square, or fly a drone over all of it.
   fits (Grant Field through the slots between the stands, a courtyard), officers come in on foot
   and throw spike strips in front of a ride; a second strip on flat tyres puts it on its rims, a
   crawl they can pull you out of. `X` throws a smoke bomb (you carry five, one comes back every
-  20 seconds): GTPD can't see into or through the cloud, officers caught in it stagger about
-  coughing, and the search starts at the smoke. The fine grows with how long you
+  14 seconds): GTPD can't see into or through the cloud, officers caught in it stagger about
+  coughing, helicopters lose you for a few seconds, and the search starts at the smoke. The fine grows with how long you
   held out (a multiplier on the charges), and the arrest report keeps your personal best. Run
   Buzz over with a car and it is five stars on the spot. Run an officer over and they go flying
   like anyone else, but it is a star more (three at least) and a fine over three times a
@@ -83,8 +83,11 @@ Square, or fly a drone over all of it.
   take-off and fast travel is off until you lose some. Helicopters take off from GTPD
   headquarters: at three stars one comes for you if you stand on a roof where the officers can't
   reach, at four and five they come whatever you do and more join the longer you hold out. They
-  light you up, fire bean-bags from the door and rope an officer down onto your roof, and under
-  cover or in smoke you can still lose them. Hiding on a Stinger no longer works while GTPD knows
+  light you up, fire bean-bags from the door and rope an officer down onto your roof. You can
+  lose them under a roof, a bridge or the crown of a tree, or in smoke, and you can shoot them
+  down: hold the crosshair on one until it locks and `Z` fires a missile that follows it (you
+  carry three, one comes back every 14 seconds). A helicopter down is four stars at least and
+  $20,000 on the report, and it buys half a minute before the next one takes off. Hiding on a Stinger no longer works while GTPD knows
   where you are: a cruiser pulls the bus over and an officer boards to ticket you or take you off
   in cuffs, unless you get off first. The blue-light emergency phones work:
   press one and a cruiser comes to check on you (press them for fun and that is a charge; press
@@ -116,7 +119,8 @@ Square, or fly a drone over all of it.
 | `M` | Campus map (pauses) |
 | `B` | Live bus tracker |
 | `P` | Photo mode (freezes the moment) |
-| `X` | Throw a smoke bomb (five, one back every 20 s) |
+| `X` | Throw a smoke bomb (five, one back every 14 s) |
+| `Z` | Fire a missile at a GTPD helicopter (three, one back every 14 s) |
 | `T` | Time of day |
 | `N` | Mute |
 | `Backspace` | Abandon mission |

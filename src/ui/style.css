@@ -179,8 +179,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--buzz); outl
 .clock .mute .ic { width: 17px; height: 17px; }
 .fps { font: 600 10.5px var(--font); color: rgba(255, 255, 255, 0.55); text-shadow: 0 1px 2px #000; padding-left: 4px; }
 .fps:empty { display: none; }
-.chips { display: flex; gap: 6px; }
-.chip { display: flex; gap: 7px; align-items: center; padding: 4px 12px 4px 5px; border-radius: 99px; font: 700 13px var(--font); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: flex; gap: 7px; align-items: center; padding: 4px 12px 4px 5px; border-radius: 99px; font: 700 13px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chip .ic { width: 22px; height: 22px; }
 .chip.lm .ic { width: 18px; height: 18px; margin: 0 2px; }
 .chip.pop { animation: chipPop 0.55s var(--ease); }
@@ -516,6 +516,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--buzz); outl
 .touch .tb.big { width: 76px; height: 76px; grid-column: 3; grid-row: 2 / span 2; background: rgba(234, 170, 0, 0.5); border-color: rgba(255, 224, 138, 0.6); }
 .touch .tb.big .ic { width: 28px; height: 28px; }
 .touch .tb.ctx { display: none; grid-column: 3; grid-row: 1; }
+.touch .tb.air { display: none; grid-column: 3; grid-row: 1; background: rgba(200, 50, 40, 0.6); border-color: rgba(255, 170, 160, 0.6); }
+#ui[data-air='1'] .touch .tb.air { display: flex; }
+#ui[data-air='1'][data-mode='swing'] .touch .tb.air { grid-column: auto; grid-row: auto; }
 #ui[data-mode='drone'] .touch .tb.ctx, #ui[data-mode='swing'] .touch .tb.ctx { display: flex; }
 .touch .tb.on { background: rgba(234, 170, 0, 0.85); color: var(--ink); }
 .touch .tb.on small { color: var(--ink); }
@@ -678,6 +681,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--buzz); outl
 .reticle[data-state='none'] .rt-x { opacity: 1; }
 .reticle .rt-l { position: absolute; top: 43px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 9.5px var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: #ffe08a; text-shadow: 0 1px 2px rgba(0, 8, 20, 0.95), 0 0 6px rgba(0, 8, 20, 0.6); }
 .reticle[data-state='drone'] .rt-l { color: #a8e1ff; }
+.reticle[data-state='aim'] .rt-o { stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.6; }
+.reticle[data-state='aim'] .rt-c { fill: #fff; }
+.reticle[data-state='aim'] .rt-t { opacity: 0.6; }
+.reticle[data-state='aim'] .rt-l { color: rgba(255, 255, 255, 0.8); }
+.reticle .rt-k { stroke: #ff5a4f; stroke-width: 2.6; opacity: 0; }
+.reticle[data-lock='seek'] .rt-k { animation: rtSeek 0.22s linear infinite alternate; }
+.reticle[data-lock='on'] .rt-k { opacity: 1; }
+.reticle[data-lock='on'] .rt-o { stroke: #ff5a4f; }
+.reticle[data-lock='on'] .rt-c { fill: #ff5a4f; }
+.reticle[data-lock='seek'] .rt-l, .reticle[data-lock='on'] .rt-l { color: #ffb0a8; }
+@keyframes rtSeek { from { opacity: 0.15; } to { opacity: 0.8; } }
 .reticle[data-state='none'] .rt-l { color: rgba(255, 255, 255, 0.72); }
 .reticle .rt-z { position: absolute; left: 43px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; font: 800 8.5px var(--font); color: rgba(255, 255, 255, 0.8); }
 .reticle .rt-z i { width: 7px; height: 7px; transform: rotate(45deg); border: 1.6px solid #fff; background: #fff; }

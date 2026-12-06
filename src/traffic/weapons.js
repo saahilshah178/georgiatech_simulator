@@ -88,11 +88,13 @@ export class Weapons {
     return false;
   }
 
-  /** Start aiming `kind` from `src` ({x,y,z} with muzzle height `muzzle`). Returns the shot or null. */
-  aim(src, kind, muzzle = 1.4) {
+  /**
+   * Start aiming `kind` from `src` ({x,y,z} with muzzle height `muzzle`). `K` is the kit entry to
+   * shoot with when it is not the standard one (a helicopter's door gun). Returns the shot or null.
+   */
+  aim(src, kind, muzzle = 1.4, K = KIT[kind]) {
     const s = this.shots.find((q) => !q.active);
     if (!s) return null;
-    const K = KIT[kind];
     s.active = true;
     s.src = src;
     s.kind = kind;

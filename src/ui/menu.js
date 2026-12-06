@@ -25,6 +25,7 @@ export const GENERAL_CONTROLS = [
   ['B', 'Stinger bus tracker'],
   ['P', 'Photo mode'],
   ['X', 'Smoke bomb (hides you from GTPD)'],
+  ['Z', 'Missile (at a GTPD helicopter you hold the crosshair on)'],
   ['T', 'Time of day'],
   ['N', 'Mute sound'],
   ['Backspace', 'Abandon mission'],
