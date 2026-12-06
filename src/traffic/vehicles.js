@@ -221,10 +221,14 @@ export class VehicleSim {
     this.parkedCount = [0, 0, 0, 0, 0, 0];
     this.parked = [];
     this._parkedAt = null;
+    this._repacked = TYPES.map(() => false);
     for (let t = 0; t < TYPES.length; t++) {
       const cap = DYN_CAP[t] + PARKED_CAP[t];
       const m = new THREE.InstancedMesh(typeGeometry(t), mat, cap);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.instanceMatrix.onUpload(() => {
+        this._repacked[t] = false;
+      });
       m.instanceMatrix.array.fill(0);
       m.setColorAt(0, _col.set(1, 1, 1));
       for (let i = 0; i < cap; i++) m.setColorAt(i, _col);
@@ -388,6 +392,7 @@ export class VehicleSim {
         k++;
       }
       m.count = k;
+      this._repacked[t] = true;
       m.instanceMatrix.needsUpdate = true;
       m.instanceColor.needsUpdate = true;
     }
@@ -413,7 +418,9 @@ export class VehicleSim {
     for (let t = 0; t < this.meshes.length; t++) {
       const a = this.meshes[t].instanceMatrix;
       a.clearUpdateRanges();
-      a.addUpdateRange(0, DYN_CAP[t] * 16);
+      // the moving cars every frame; the parked block after it too until a re-pack has reached the
+      // GPU, or parked cars away from where the game started collide without being drawn
+      a.addUpdateRange(0, (this._repacked[t] ? Math.max(DYN_CAP[t], this.meshes[t].count) : DYN_CAP[t]) * 16);
       a.needsUpdate = true;
     }
     this.heads.instanceMatrix.needsUpdate = true;
