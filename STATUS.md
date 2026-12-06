@@ -7,6 +7,76 @@ Live: https://georgiatech-simulator.vercel.app
 
 ## What the last round changed
 
+**GTPD helicopters**
+
+- GTPD has an air unit (`src/traffic/helicopters.js`). None at no, one or two stars. At three stars
+  one is sent only for a player who has stood on a roof out of the ground officers' reach (6 m or
+  more above the street) for 4 s while GTPD knows where they are; once it is up it stays for the
+  rest of the pursuit, on the ground too. At four and five stars one comes at once whatever you are
+  doing, and more keep coming the longer you hold out: the second after 40 s at four stars or
+  more, the third 60 s after that, then 90 s, 120 s and so on (number 2, 3, 4, 5, 6 at 40, 100,
+  190, 310 and 460 s); at five stars that clock runs half as fast again. There is no cap in the
+  rules; eight in the air at once is the drawing budget, about 14 minutes at four stars away.
+- Every helicopter takes off from GTPD headquarters on Hemphill Avenue, climbs out of the yard
+  and flies to you at up to 95 m/s: 13.5 s to the middle of campus, 29.5 s to the far corner of
+  the map. When the pursuit ends they fly home; after an arrest they are gone with the cruisers.
+- It orbits you 34 to 50 m out and 26 to 44 m up, a lap every 40 s, over the roofs and never
+  through them, several spread round the circle and never closer than 14 m to each other. A
+  searchlight follows you, strong at night and faint by day.
+- While GTPD knows where you are a helicopter with line of sight within 240 m counts as GTPD
+  seeing you, and smoke blocks it. Once you are lost it has no view from above: it flies to where
+  the search is and finds you only if you are inside the 20 m pool of its searchlight with nothing
+  in between. A tall building, a bridge deck or a smoke cloud still breaks contact.
+- A marksman in the door fires bean-bag rounds (a net at your drone) through the same aim line,
+  lock and visible round as the officers', about every 6 s a helicopter and never more at once than
+  the stars allow. Not at a car, the Wreck, a bus passenger or someone already down.
+- A roof is no longer safe. Stay down or stand still for 2 s on a roof at three stars or more
+  with a helicopter watching and it comes to a hover 13 m over the roof, drops a rope, and an
+  officer slides down and comes for the cuffs. Leave the roof and the officer is winched back up.
+  Two ropes at most at once.
+- A web sticks to a helicopter's skids. It carries you and the web swings from it as it flies; the
+  pilot sags, then climbs, then after 4 s throws the helicopter from side to side to shake you
+  off, and its own marksman cannot shoot you while you hang there. The web-zip works on it too,
+  and the first swing is the Get to the Chopper achievement.
+- You are told: a toast when one takes off ("GTPD has a helicopter up", or "Up on a roof? GTPD has
+  a helicopter up." at three stars, then "Another GTPD helicopter is up: 3 now"), "A GTPD
+  helicopter is on you" when it first sees you, a rotor sound that grows as it closes, a line in
+  the pursuit readout ("Helicopter" or "3 helicopters", with "on you" or "searching"; it takes the
+  place of the tip line so the readout stays the same height) and white markers on the minimap and
+  the big map.
+
+**GTPD and the Stinger**
+
+- Riding a Stinger as a passenger used to make you untouchable at any number of stars: nothing
+  stopped the bus and no officer could get on. Now, while GTPD knows where you are, a cruiser
+  within 25 m of the bus with sight of it for 1.5 s has the driver pull over to the kerb and wait
+  ("GTPD is pulling the bus over"). An officer who stands at the door of the stopped bus for a
+  second boards: at one star the ticket is written aboard and the bus carries on; at two stars and
+  up you are taken off and cuffed beside the bus, and the bus goes back to its route.
+- Until the officer is at the door you can still get off with `E` ("Get off before GTPD boards"),
+  hop off onto a ride or take the wheel with `R`.
+- Riding is still a way to lie low: a passenger GTPD has lost track of is only noticed from within
+  30 m, so a bus nobody saw you board carries you out of the search.
+
+**Cruisers**
+
+- Ramming a GTPD cruiser with no stars always counts now. A cruiser driving away after a pursuit,
+  a ticket or a blue-light call was exempt, and one that had gone back into traffic afterwards
+  stayed exempt for good, so the cop cars a player was most likely to meet at no stars could be
+  rammed for free. Any cruiser you hit gives two stars and that cruiser joins the chase itself.
+- The `E` prompt is hidden while you are being cuffed (it used to offer "Hijack the bus" during an
+  arrest beside one).
+
+**Parked cars**
+
+- The invisible walls in parking lots were parked cars. Their collision was where it should be,
+  but only the cars within about 420 m of where the game started were ever sent to the graphics
+  card (the upload was limited to the moving cars' part of the buffer), so everywhere else a lot
+  looked empty and still knocked you off a bike or dented a car. All of them are drawn now. The
+  same fault made a car you left far from the start invisible but solid.
+
+## What the round before changed
+
 **Doors and what stands round them**
 
 - Every building that can have a door has one: about 1,450. They come from the entrance nodes
@@ -118,7 +188,7 @@ Live: https://georgiatech-simulator.vercel.app
   it survives an arrest and a reload.
 - The controls panel says what `F` does ("Switch view: first / third person") in every mode.
 
-## What the round before changed
+## Earlier
 
 **Buildings**
 
@@ -246,8 +316,35 @@ Headless play-tests against a production build served with the production header
   it. Screenshots show the bat at the batter's shoulder, the racket in hand and the see-through
   volleyball net. At phone width (390 × 844, touch controls) the big button reads Play in a game
   and the pursuit readout, which used to run off the screen over the speedometer, sits beside it.
+- Helicopters, the Stinger, cruisers and parked cars (scripts against production builds, each
+  fix first on its own and then all four together in one run with no page errors). On the roof
+  of the Coca-Cola USA Building, 79 m up: no helicopter after 12 s at two stars; at three stars
+  one leaves headquarters, is overhead 23 s after the third star, and a player who stands still is
+  roped down to and arrested at 30 s. Headquarters to the middle of campus takes it 13.5 s and to
+  the far corner of the map 29.5 s. At four stars the first was up within 2 s and the second at
+  42 s; at five stars they took off at 1, 28, 68 and 128 s. Eight flew between six towers for
+  160 s without one inside a building or closer than 12.9 m to another. A web held on a
+  helicopter's skids for 10 s while it carried the player 45 m, and a screenshot shows the player
+  hanging from one. A frame has 84 draw calls in the test view with none up, 98 with one and 102
+  with eight.
+  A passenger on a Red route bus at four stars: the bus is pulled over and the arrest made beside
+  it 24 s after the stars were given, with a helicopter overhead that never fired at the
+  passenger; at one star the ticket is written aboard and the bus drives on; a passenger nobody
+  saw board rides out of the search. A cruiser driving away and one that had gone back into
+  traffic were rammed at no stars: no stars either time before the fix; two stars and that
+  cruiser in pursuit after, for those two and for one on patrol. Parked cars: 42 of 261 reached
+  the graphics card before and all 261 after; one 1,633 m from the start is in a screenshot.
 
 ## Known gaps
+
+- At four and five stars the ground units that park where they last saw you can keep you in
+  sight under a bridge for minutes, so hiding there does not lose them (150 s without an escape
+  in one test). It is the cruisers, not the helicopters: with the ground units held back the same
+  spot lost the helicopters in 18 s.
+- The helicopters, the bus arrest and the cruiser fix were checked by scripts in software
+  rendering, not by a person at the keys. The rotor sound has not been listened to. A fresh
+  three-star roof call straight after an arrest once took longer than 8 s to send the helicopter
+  (about 5 s on the rerun). The hidden `E` prompt during an arrest was not tested on its own.
 
 - Doors do not open and there are no interiors. A rule-made front door faces the nearest walk,
   which is not always the side the real entrance is on; an authored `entrance` or `door` in the

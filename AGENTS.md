@@ -84,7 +84,8 @@ src/player             player, camera rig, character, modes (walk, scooter, bike
 src/traffic            road network, signals, cars, parked cars, Stinger buses, and GTPD: police.js
                        (wanted level, crimes, fines), units.js (cruisers), officers.js (on foot),
                        weapons.js (taser, bean-bag, net, jammer), pathing.js (routes for both),
-                       overland.js (grid paths for officers through gaps the footpaths miss)
+                       overland.js (grid paths for officers through gaps the footpaths miss),
+                       helicopters.js (the air unit), passenger.js (a wanted bus passenger)
 src/npc                the campus crowd, and the people playing on courts and fields (sports.js)
 src/game               missions, collectibles, achievements, info cards, audio, settings, resume,
                        pickup games (pickup.js), the president's photo stall (president.js)

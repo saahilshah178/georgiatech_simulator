@@ -42,7 +42,8 @@ Square, or fly a drone over all of it.
   with handbrake drifts and the ah-OO-gah horn), web-swinging with real pendulum physics (pump,
   reel in, release on the upswing, wall-run, web-zip, glide) and a camera drone that flies
   anywhere. Webs go where you look: aim the camera at a building and the web latches onto it; aim
-  at open sky and your companion drone flies out there to carry the line. Any parked or stopped
+  at open sky and your companion drone flies out there to carry the line; aim at a GTPD helicopter
+  and you hang from its skids until the pilot shakes you off. Any parked or stopped
   car can be taken with `E`, every ride has a first-person view (`F`), and the keys for whatever
   you are doing stay on screen.
 - **Stinger buses on the real routes** (Red, Blue, Gold, Clough, Weekend Midtown, from GT's
@@ -79,7 +80,13 @@ Square, or fly a drone over all of it.
   Buzz over with a car and it is five stars on the spot. Run an officer over and they go flying
   like anyone else, but it is a star more (three at least) and a fine over three times a
   civilian's. From three stars GTPD jams drone
-  take-off and fast travel is off until you lose some. The blue-light emergency phones work:
+  take-off and fast travel is off until you lose some. Helicopters take off from GTPD
+  headquarters: at three stars one comes for you if you stand on a roof where the officers can't
+  reach, at four and five they come whatever you do and more join the longer you hold out. They
+  light you up, fire bean-bags from the door and rope an officer down onto your roof, and under
+  cover or in smoke you can still lose them. Hiding on a Stinger no longer works while GTPD knows
+  where you are: a cruiser pulls the bus over and an officer boards to ticket you or take you off
+  in cuffs, unless you get off first. The blue-light emergency phones work:
   press one and a cruiser comes to check on you (press them for fun and that is a charge; press
   one while wanted and you have told them where you are).
 - **Things to do.** Seven timed missions (Late for Class, the Waffle House Run…), 70 hidden
