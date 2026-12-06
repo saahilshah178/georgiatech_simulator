@@ -7,6 +7,49 @@ Live: https://georgiatech-simulator.vercel.app
 
 ## What the last round changed
 
+**Missiles**
+
+- `Z` fires a missile, and it is only good against GTPD's helicopters (`src/player/missiles.js`).
+  It works while one is up, from any ride except the drone and a bus seat. Hold the crosshair on
+  a helicopter within 260 m (inside about 3°, or its own width when it is close, with nothing in
+  between) for 0.55 s and the sight locks: red brackets, a beep, "Locked · 47 m · Z". A locked
+  missile steers at where its helicopter is going at 85 m/s; one fired without a lock flies dead
+  straight along the crosshair. It goes off against a wall, a roof or the ground and burns out
+  after 4 s, and none of that hurts anybody. You carry three; each comes back 14 s later.
+- A helicopter that is hit spins down trailing black smoke and blows up where it lands (stand
+  under it and you are knocked over). A web on its skids lets go, an officer on its rope goes with
+  it, one already on the roof carries on alone.
+- It is a crime of its own: four stars at least and $20,000 on the arrest report. Nothing takes
+  off for 30 s afterwards, and the clock that brings more helicopters goes back to what the ones
+  still flying had earned, so with one of three shot down the third is a full minute away again.
+- The sight shows whenever a helicopter is up (a white ring, "Z · Missile"), a chip beside the
+  smoke chip counts the missiles, the controls panel shows `X / Z` on the smoke line while there is
+  something to shoot at, and phones get a red Missile button.
+
+**Losing a helicopter**
+
+- Under the crown of a tree nobody is seen from the air: no sight, no bean-bags. The helicopter
+  goes to searching and you are told once ("Under the trees a helicopter can't see you").
+  Officers and cruisers on the ground see under trees as before.
+- A smoke bomb that bursts beside you blinds every helicopter for 5 s, on top of hiding you in
+  the cloud. After that they are searching, and a searching helicopter only finds what its
+  searchlight is on.
+
+**Smoke bombs**
+
+- The cloud is 10 m across at full size instead of 7, stands taller (it hides you from above as
+  well as from the side), fills in 1 s and lasts 22 s before it thins instead of 14. A bomb comes
+  back every 14 s instead of 20.
+- Officers caught in it stay dazed for 4 s after they get out instead of 2.5, and a dazed
+  officer no longer notices you just for being close.
+
+**The door gun**
+
+- A helicopter fires about every 4.2 s instead of every 5.9, reaches 80 m instead of 62 and its
+  round flies at 62 m/s instead of 52. The aim line, the lock and the dodge are the same.
+
+## What the round before changed
+
 **GTPD helicopters**
 
 - GTPD has an air unit (`src/traffic/helicopters.js`). None at no, one or two stars. At three stars
@@ -75,7 +118,7 @@ Live: https://georgiatech-simulator.vercel.app
   looked empty and still knocked you off a bike or dented a car. All of them are drawn now. The
   same fault made a car you left far from the start invisible but solid.
 
-## What the round before changed
+## Earlier
 
 **Doors and what stands round them**
 
@@ -187,8 +230,6 @@ Live: https://georgiatech-simulator.vercel.app
   off the clock goes to mid-afternoon. The time-of-day slider and `T` still set the held hour, and
   it survives an arrest and a reload.
 - The controls panel says what `F` does ("Switch view: first / third person") in every mode.
-
-## Earlier
 
 **Buildings**
 
@@ -335,8 +376,31 @@ Headless play-tests against a production build served with the production header
   cruiser in pursuit after, for those two and for one on patrol. Parked cars: 42 of 261 reached
   the graphics card before and all 261 after; one 1,633 m from the start is in a screenshot.
 
+- Missiles, cover and smoke (scripts against a production build, helicopters only unless said,
+  no page errors). With no helicopter up `Z` says so and keeps the missile. With one overhead
+  at four stars: the sight locks 0.6 s after the crosshair is put on it, the missile hits 0.6 s
+  after launch from 47 m, the helicopter is on the ground 2.5 s later, and the next one takes off
+  30 s after the hit; the arrest report lists it at $20,000. A missile fired at empty sky hits
+  nothing and is gone in 4 s. With three up and one shot down, two are left, the clock reads
+  40 s and nothing takes off for 30 s. Hanging from a helicopter and shooting it lets the web go.
+  A smoke bomb thrown with a helicopter on the player at three stars: lost 0.7 s later, never
+  seen again while running out of the cloud, and clear 11 s after the throw (the search runs
+  twice as fast with no cruiser near; 22 s otherwise). Stepping under an oak: unseen within
+  0.2 s, lost 9.6 s later, clear after 20.6 s. Standing in the open for 45 s one helicopter
+  fired 8 bean-bags. A minute of full pursuit at four stars with smoke and a missile in it ran
+  clean. Screenshots show the lock brackets on a helicopter, the missile's trail, the fireball,
+  the black smoke of one going down, the cloud from inside, and on a phone held sideways the
+  red Missile button with the pursuit readout moved up beside the minimap.
+
 ## Known gaps
 
+- Missiles do nothing to anything but a helicopter: one that goes off on the ground or a wall
+  is a flash and smoke. A helicopter coming down knocks over only the player, and only within 7 m.
+- Any tree hides you from every helicopter whatever side it looks from; it is a rule, not a
+  sight line through the leaves.
+- The missile was aimed by a script that turns the view straight at the helicopter. Nobody has
+  tried to hold the crosshair on one with a mouse or a thumb, and the launch and explosion sounds
+  have not been listened to.
 - At four and five stars the ground units that park where they last saw you can keep you in
   sight under a bridge for minutes, so hiding there does not lose them (150 s without an escape
   in one test). It is the cruisers, not the helicopters: with the ground units held back the same
