@@ -86,7 +86,7 @@ const FLAT_SPEED = 10; // m/s: the most a ride on shredded tyres does
 const LIMP_SPEED = 8; // m/s: a wrecked engine
 const RIMS_SPEED = 1.4; // m/s: a second strip on tyres already flat: a crawl, too slow to knock anyone down (cars plough above 1.5)
 
-const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150, heli: 20000, helijack: 25000 };
+const FINE = { red: 125, jaywalk: 40, ped: 450, officer: 1500, ram: 300, cruiser: 800, carjack: 1200, busjack: 2500, grandtheft: 5000, flee: 350, evade: 500, spikes: 250, buzz: 8000, phone: 150, heli: 20000, helijack: 25000, blast: 12000 };
 const RED_TEXT = [
   (n) => `Ran a red on ${n}!`,
   (n) => `That light on ${n} was very, very red`,
@@ -339,6 +339,9 @@ export class Enforcement {
         floor = 4;
         add = 1;
         break;
+      case 'blast':
+        floor = 4;
+        break;
       default:
     }
     const next = Math.min(5, Math.max(floor, Math.min(cap, s + add)));
@@ -405,6 +408,7 @@ export class Enforcement {
         case 'buzz': text = `Running over Buzz with your ${ride}${n > 1 ? ` (${n} times)` : ''}`; break;
         case 'heli': text = n === 1 ? 'Shooting down a GTPD helicopter (the budget office would like a word)' : `Shooting down ${n} GTPD helicopters`; break;
         case 'helijack': text = n === 1 ? 'Grand theft helicopter (the pilot wants his thermos back)' : `Grand theft helicopter, ${n} times over`; break;
+        case 'blast': text = n === 1 ? 'Blowing up a GTPD cruiser (the crew got out, the radar gun did not)' : `Blowing up ${n} GTPD cruisers`; break;
         default: text = kind;
       }
       out.push({ text, fine: FINE[kind] * (kind === 'flee' || kind === 'grandtheft' || kind === 'spikes' ? 1 : n) });
@@ -454,7 +458,7 @@ export class Enforcement {
     }
     // only the player's own driving counts (being rear-ended by a cruiser is not an offence)
     const into = impact - carToward;
-    if (v.type === T_POLICE && into > 3) {
+    if (v.type === T_POLICE && !v.wreck && into > 3) {
       // on patrol, in traffic or driving away after a pursuit, a ticket or a call: it comes after you
       this.offence('cruiser', { seen: true });
       this.units.recall(v);

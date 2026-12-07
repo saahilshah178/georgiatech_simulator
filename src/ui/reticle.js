@@ -6,9 +6,10 @@
 // The small diamond on the right is the web-zip (Q): white = a ledge / wall, blue = the drone.
 // Reads mode.reticle() (only Swing has one).
 //
-// While a GTPD helicopter is up it is also the missile sight (world.missiles.reticle()), in any mode
-// that can fire: a plain white ring ('aim') outside Swing, and red corner brackets that blink while the
-// lock builds on a helicopter under the crosshair and hold once it is locked. Hidden otherwise.
+// While a GTPD helicopter is up, or the player is flying a stolen one, it is also the missile sight
+// (world.missiles.reticle()), in any mode that can fire: a plain white ring ('aim') outside Swing, and red
+// corner brackets that blink while the lock builds on a helicopter or cruiser under the crosshair and hold
+// once it is locked. Hidden otherwise.
 
 const KIND = { roof: 'Roof', wall: 'Wall', tree: 'Tree', heli: 'Helicopter' };
 
@@ -66,7 +67,7 @@ export class Reticle {
     const touch = world.isMobile || world.params?.has?.('touch');
     if (lock === 'on') text = ms.ammo ? `Locked · ${fmt(ms.dist)}${touch ? '' : ' · Z'}` : 'Locked · no missiles';
     else if (lock === 'seek') text = 'Locking';
-    else if (!web) text = ms.ammo ? (touch ? 'Missile' : 'Z · Missile') : 'No missiles';
+    else if (!web) text = ms.note || (ms.ammo ? (touch ? 'Missile' : 'Z · Missile') : 'No missiles');
     else if (r.web === 'solid') text = `${KIND[r.webKind] || 'Anchor'} · ${fmt(r.dist)}`;
     else if (r.web === 'drone') text = r.reason === 'far' ? `Drone · ${fmt(r.dist)} is too far` : 'Drone';
     else text = r.reason === 'high' ? 'Out of range · too high' : 'Out of range';

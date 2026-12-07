@@ -179,7 +179,7 @@ export const CONTROLS = {
       ['C', 'Descend'],
       ['Shift', 'Boost'],
       ['E', player.onGround ? 'Get out' : 'Bail out (land first to keep it)'],
-      tools(world),
+      ['X / Z', 'Smoke · missile (fly low for cruisers)'],
       VIEW,
     ]),
   busride: [

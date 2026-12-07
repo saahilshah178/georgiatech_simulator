@@ -82,7 +82,8 @@ src/world/landmarks    hand-built one-offs (Campanile, stadium bowl, skyline, st
 src/player             player, camera rig, character, modes (walk, scooter, bike, wreck, car,
                        swing, drone, bus ride, a stolen GTPD helicopter: modes/heli.js),
                        swing physics and aiming, smoke bombs (smoke.js),
-                       missiles for GTPD helicopters and the fire and smoke they make (missiles.js)
+                       missiles for GTPD helicopters, and for cruisers from a stolen one flown
+                       low, and the fire and smoke they make (missiles.js)
 src/traffic            road network, signals, cars, parked cars, Stinger buses, and GTPD: police.js
                        (wanted level, crimes, fines), units.js (cruisers), officers.js (on foot),
                        weapons.js (taser, bean-bag, net, jammer), pathing.js (routes for both),

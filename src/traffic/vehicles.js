@@ -3,6 +3,7 @@
 // player, Stinger bus loops and instanced rendering.
 // Cars hit hard by the player come off their lane and slide / spin as free bodies ("loose"), then
 // either rejoin the nearest lane or sit with hazards on until they can be quietly removed.
+// A cruiser blown up by a missile (wreck()) is a loose body too: burnt black, lights out, cleared away later.
 import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { TYPES, T_BUS, T_POLICE, lampGeometry, lightbarGeometry, typeGeometry } from './models.js';
@@ -23,6 +24,8 @@ const TYPE_MIX = [0.46, 0.28, 0.13, 0.13]; // sedan, suv, pickup, van
 const DYN_CAP = [70, 46, 26, 26, 16, 9]; // moving instances per type (buses: the Stinger fleet; police: 6 units + patrol + 2 leaving)
 const PARKED_CAP = [140, 140, 140, 140, 4, 8]; // instances reserved for parked cars per type (buses: ones the player stole and left)
 const LOOSE_FRICTION = 6.5; // m/s² of sliding friction for a knocked car
+const WRECK_T = 18; // s a burnt-out wreck stays at least; after that it goes once nobody is looking
+const WRECK_MAX = 50; // s: or anyway by then
 export const BUS_V = 11; // m/s: a Stinger's cruising cap
 export const BUS_RIDE_V = 21; // m/s: the bus the player rides runs a good deal brisker
 const A_RIDE = 4.0; // m/s²: and pulls away harder
@@ -105,6 +108,8 @@ export class Vehicle {
     this.hitT = 0;
     this.lampCode = -1;
     this.acc_dt = 0;
+    this.wreck = false; // blown up: a burnt shell that only slides to a stop
+    this.wreckT = 0;
     // bus
     this.route = null;
     this.ri = 0;
@@ -336,7 +341,7 @@ export class VehicleSim {
     const vs = this.vehicles;
     for (let i = 0; i < vs.length; i++) {
       const v = vs[i];
-      if (v.route || v.type === T_BUS || v.v > 1.5 || (v.loose && Math.hypot(v.lvx, v.lvz) > 1.5)) continue;
+      if (v.route || v.type === T_BUS || v.wreck || v.v > 1.5 || (v.loose && Math.hypot(v.lvx, v.lvz) > 1.5)) continue;
       const d = boxDist(x, z, v.x, v.z, v.yaw, v.hw, v.hz);
       if (d < best) {
         best = d;
@@ -402,7 +407,8 @@ export class VehicleSim {
     const T = TYPES[v.type];
     const m = this.meshes[v.type];
     writeMatrix(m.instanceMatrix.array, v.slot * 16, v.x, v.y, v.z, v.yaw, v.pitch, 1, 1, 1);
-    writeMatrix(this.heads.instanceMatrix.array, v.lamp * 16, v.x, v.y, v.z, v.yaw, v.pitch, T.hw, T.lampY, T.hz);
+    if (v.wreck) this.heads.instanceMatrix.array.fill(0, v.lamp * 16, v.lamp * 16 + 16);
+    else writeMatrix(this.heads.instanceMatrix.array, v.lamp * 16, v.x, v.y, v.z, v.yaw, v.pitch, T.hw, T.lampY, T.hz);
     writeMatrix(this.tails.instanceMatrix.array, v.lamp * 16, v.x, v.y, v.z, v.yaw, v.pitch, T.hw, T.lampY, T.hz);
     if (v.type === T_POLICE) writeMatrix(this.lightbar.instanceMatrix.array, v.slot * 16, v.x, v.y, v.z, v.yaw, v.pitch, 1, 1, 1);
   }
@@ -440,7 +446,7 @@ export class VehicleSim {
     let dirty = false;
     for (let i = 0; i < this.vehicles.length; i++) {
       const v = this.vehicles[i];
-      const code = v.hitT > 0 ? (blink ? 2 : 3) : v.acc < -1.2 || (v.v < 0.2 && v.cleared === false) ? 1 : 0;
+      const code = v.wreck ? 3 : v.hitT > 0 ? (blink ? 2 : 3) : v.acc < -1.2 || (v.v < 0.2 && v.cleared === false) ? 1 : 0;
       if (code === v.lampCode && !nightChanged) continue;
       v.lampCode = code;
       if (code === 2) _col.setRGB(1, 0.55, 0.05);
@@ -560,6 +566,8 @@ export class VehicleSim {
     v.fleeT = 0;
     v.yieldT = 0;
     v.stunT = 0;
+    v.wreck = false;
+    v.wreckT = 0;
     v._lbCode = -1;
     v.speedF = opts.speedF ?? 0.88 + Math.random() * 0.22;
     v.aggressive = opts.aggressive ?? Math.random() < 0.12;
@@ -1357,7 +1365,7 @@ export class VehicleSim {
    * change in rad/s. Small knocks nudge the car within its lane; big ones knock it loose.
    */
   onHit(v, jx = 0, jz = 0, spin = 0) {
-    if (v.hitT <= 0) bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 1 });
+    if (v.hitT <= 0 && !v.wreck) bus.emit('sfx', { name: 'honk', x: v.x, z: v.z, volume: 1 });
     v.hitT = 3;
     if (v.pursuit) return;
     if (v.route && !v.loose) {
@@ -1391,6 +1399,32 @@ export class VehicleSim {
     v.latBump = 0;
   }
 
+  /**
+   * Blown up (a missile): thrown off its lane by (jx, jz) m/s spinning at `spin` rad/s, burnt black, lights
+   * out. It slides to a stop as a loose body, stays in the way for WRECK_T s and is then cleared away.
+   */
+  wreck(v, jx, jz, spin) {
+    this.detach(v);
+    v.pursuit = false;
+    v.siren = false;
+    v.leaving = false;
+    v.loose = true;
+    v.looseT = 0;
+    v.ryaw = null;
+    v.lvx = Math.sin(v.yaw) * v.v * 0.5 + jx;
+    v.lvz = Math.cos(v.yaw) * v.v * 0.5 + jz;
+    v.lw = spin;
+    v.v = 0;
+    v.acc = 0;
+    v.latBump = 0;
+    v.hitT = 0;
+    v.wreck = true;
+    v.wreckT = 0;
+    const m = this.meshes[v.type];
+    m.setColorAt(v.slot, _col.setRGB(0.045, 0.043, 0.04));
+    m.instanceColor.needsUpdate = true;
+  }
+
   /** Free sliding body: friction, spin damping, walls; once settled, rejoin a lane or wait to be removed. */
   _stepLoose(v, dt) {
     const sp = Math.hypot(v.lvx, v.lvz);
@@ -1420,7 +1454,7 @@ export class VehicleSim {
     v.y = col.groundAt(v.x, v.z, v.y + 1.2, 1.2) + 0.05;
     v.yaw += v.lw * dt;
     v.pitch *= Math.max(0, 1 - dt * 4);
-    v.hitT = Math.max(v.hitT, 1); // hazards stay on
+    if (!v.wreck) v.hitT = Math.max(v.hitT, 1); // hazards stay on
     const d = v.dyn;
     d.x = v.x;
     d.z = v.z;
@@ -1428,6 +1462,13 @@ export class VehicleSim {
     d.yaw = v.yaw;
     d.vx = v.lvx;
     d.vz = v.lvz;
+    if (v.wreck) {
+      // nobody drives it back onto a lane
+      v.wreckT += dt;
+      const pp = this.world.player.pos;
+      if (v.wreckT > WRECK_MAX || (v.wreckT > WRECK_T && Math.hypot(v.x - pp.x, v.z - pp.z) > 40 && !this.inView(v.x, v.z))) v._kill = true;
+      return;
+    }
     if (sp > 0.4 || Math.abs(v.lw) > 0.1) {
       v.looseT = 0;
       return;

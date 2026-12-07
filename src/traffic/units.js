@@ -13,6 +13,9 @@
 // DIRECT_R (feeling for walls), let officers out when the player is on foot / down / stopped / out of
 // reach, fire bean-bags or nets from the passenger seat at a player in the air, and run the drone jammer.
 // Stuck units back out, skip ahead on their route and are recycled out of sight.
+// A cruiser hit by a missile from the player's stolen helicopter (blast(), called by player/missiles.js)
+// becomes a burning wreck (VehicleSim.wreck): its crew gets out and carries on on foot, and the next
+// reinforcement is held back for a while.
 import { bus } from '../core/events.js';
 import { T_POLICE } from './models.js';
 import { routeInto, predictAlongRoads, advancePath } from './pathing.js';
@@ -26,6 +29,10 @@ const DIRECT_R = 110;
 const ERRAND_V = 20; // m/s: a call-out with the lights on (traffic pulls over)
 const START_COST = 260; // m of road (service roads count triple): a call-out starts at least this far out
 const ROAD_RIDES = new Set(['car', 'wreck', 'scooter', 'bike']);
+const BLAST_GAP = 12; // s a blown-up cruiser holds back the next reinforcement
+const BLAST_MAX = 36; // ... however many are blown up in a row
+const BURN_T = 7; // s a wreck burns
+const SMOKE_T = 16; // s it smokes
 const _pt = { x: 0, z: 0 };
 const _a = { x: 0, y: 0, z: 0 };
 const _b = { x: 0, y: 0, z: 0 };
@@ -46,6 +53,8 @@ export class Units {
     this._offroadT = 0;
     /** Cruisers on a call-out (a blue-light phone): not in the pursuit, see errand(). */
     this.errands = [];
+    /** Blown-up cruisers still burning or smoking: { v, id, t, puff }. */
+    this.wrecks = [];
   }
 
   get count() {
@@ -156,7 +165,7 @@ export class Units {
 
   /** The player hit this cruiser: on patrol, in traffic or on its way out, it joins the pursuit. */
   recall(v) {
-    if (!v.active) return;
+    if (!v.active || v.wreck) return;
     if (this.errands.includes(v)) {
       // one still at its phone is brought in by the blue-light code when it sees the stars
       if (v.leaving) this.enlist(v);
@@ -188,6 +197,61 @@ export class Units {
 
   clear() {
     for (let i = this.list.length - 1; i >= 0; i--) this.despawn(this.list[i]);
+    for (const k of this.wrecks) if (k.v.active && k.v.id === k.id && k.v.wreck) this.sim.despawn(k.v);
+    this.wrecks.length = 0;
+  }
+
+  /** Every GTPD cruiser a missile could go for: in the pursuit, on patrol or back in traffic (not one on a blue-light call). */
+  targets(out) {
+    out.length = 0;
+    const vs = this.sim.vehicles;
+    for (let i = 0; i < vs.length; i++) {
+      const v = vs[i];
+      if (v.type === T_POLICE && v.active && !v.wreck && !this.errands.includes(v)) out.push(v);
+    }
+    return out;
+  }
+
+  /**
+   * A missile hit this cruiser, flying along (dx, dz). The crew gets out and carries on on foot, the car is
+   * thrown aside burning, and it is a crime of its own. True if it was a cruiser that could be hit.
+   */
+  blast(v, dx, dz) {
+    if (!v.active || v.wreck || v.type !== T_POLICE || this.errands.includes(v)) return false;
+    const police = this.police;
+    const officers = police.officers;
+    const first = !police.charges.get('blast')?.n;
+    police.offence('blast', { seen: true });
+    if (!police.seq) for (let k = officers.forUnit(v); k < 2 && officers.active < police.maxOfficers(); k++) officers.spawn(v, 'arrest', k);
+    police.dropUnit(v);
+    const l = Math.hypot(dx, dz) || 1;
+    this.sim.wreck(v, (dx / l) * 8, (dz / l) * 8, (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 3));
+    this.wrecks.push({ v, id: v.id, t: 0, puff: 0 });
+    this._spawnT = Math.min(BLAST_MAX, Math.max(this._spawnT, 0) + BLAST_GAP);
+    bus.emit('toast', { text: first ? 'Cruiser destroyed. The crew got out, and they are not happy.' : 'Another cruiser destroyed', icon: '💥', bad: true, time: first ? 3 : 2 });
+    bus.emit('achievement', { id: 'cruiser-down', title: 'Air to Ground', text: 'Blew up a GTPD cruiser from a stolen helicopter', icon: '💥' });
+    return true;
+  }
+
+  /** Flames for the first seconds, then black smoke, from every wreck that is still there. */
+  _burn(dt) {
+    for (let i = this.wrecks.length - 1; i >= 0; i--) {
+      const k = this.wrecks[i];
+      const v = k.v;
+      if (!v.active || v.id !== k.id || !v.wreck) {
+        this.wrecks.splice(i, 1);
+        continue;
+      }
+      k.t += dt;
+      if (k.t > SMOKE_T) continue;
+      k.puff -= dt;
+      if (k.puff > 0) continue;
+      const fire = k.t < BURN_T;
+      k.puff = fire ? 0.09 : 0.22;
+      const ox = (Math.random() - 0.5) * 1.6, oz = (Math.random() - 0.5) * 1.6;
+      if (fire) bus.emit('fx:fire', { x: v.x + ox, y: v.y + 1.1, z: v.z + oz, size: 1.5 });
+      if (!fire || Math.random() < 0.5) bus.emit('fx:smoke', { x: v.x + ox, y: v.y + 1.6, z: v.z + oz, size: fire ? 2 : 1.5 });
+    }
   }
 
   // ---------------------------------------------------------------- per frame
@@ -195,6 +259,7 @@ export class Units {
     const police = this.police;
     const stars = police.wanted.stars;
     const pl = this.world.player;
+    if (this.wrecks.length) this._burn(dt);
     // reinforcements
     if (stars > 0 && !police.seq && this.count < UNITS[stars]) {
       this._spawnT -= dt;

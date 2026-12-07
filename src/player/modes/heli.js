@@ -20,7 +20,9 @@ const HARD_WALL = 14; // m/s into a wall that costs a point of hull
 const HARD_LAND = 11; // m/s onto the ground that does
 const BAIL_AGL = 8; // m: lower than this E means "get out", and that needs a landing
 const CAM_CLIMB = { dist: 8.5, height: 1.1, eye: { y: 1.62, z: 0.1 } };
-const CAM_FLY = { dist: 15, height: 2.7, eye: { y: 1.9, z: 2.95 } }; // first person: from the nose
+// looks over the top of the helicopter, so the crosshair is on what is beyond it and not on the rotor;
+// first person: from the nose
+const CAM_FLY = { dist: 15, height: 6.2, eye: { y: 1.9, z: 2.95 } };
 
 const _dir = { x: 0, z: 0 };
 

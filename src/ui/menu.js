@@ -49,7 +49,7 @@ export const MODE_HELP = {
   ],
   drone: ['<kbd>WASD</kbd> fly', '<kbd>Space</kbd> climb · <kbd>C</kbd> descend', '<kbd>Shift</kbd> boost · <kbd>F</kbd> gimbal camera', '<kbd>1</kbd> or <kbd>Tab</kbd> to land and walk', 'GTPD jams take-off at three stars or more'],
   car: ['<kbd>W</kbd>/<kbd>S</kbd> gas / brake, then reverse', '<kbd>A</kbd>/<kbd>D</kbd> steer', '<kbd>Shift</kbd> boost · <kbd>Space</kbd> handbrake', '<kbd>E</kbd> get out · <kbd>H</kbd> horn'],
-  heli: ['A stolen GTPD helicopter: <kbd>WASD</kbd> fly · <kbd>Space</kbd> climb · <kbd>C</kbd> descend · <kbd>Shift</kbd> boost', '<kbd>E</kbd> in the air: bail out · landed: get out (<kbd>E</kbd> beside it flies it again)', 'GTPD shoots at it; every hit and every hard knock costs hull, and with none left it goes down', '<kbd>X</kbd> smoke and <kbd>Z</kbd> missiles work from the cabin'],
+  heli: ['A stolen GTPD helicopter: <kbd>WASD</kbd> fly · <kbd>Space</kbd> climb · <kbd>C</kbd> descend · <kbd>Shift</kbd> boost', '<kbd>E</kbd> in the air: bail out · landed: get out (<kbd>E</kbd> beside it flies it again)', 'GTPD shoots at it; every hit and every hard knock costs hull, and with none left it goes down', '<kbd>Z</kbd> missiles lock onto helicopters, and onto cruisers when you fly low · <kbd>X</kbd> smoke'],
   busride: ['Ride a Stinger along its real route', '<kbd>B</kbd> tracker: next stops and arrival times', '<kbd>E</kbd> get off at a stop'],
 };
 

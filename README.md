@@ -96,7 +96,10 @@ Square, or fly a drone over all of it.
   anyone else knocks you off. Then you fly it (`W A S D`, `Space` up, `C` down, `Shift`
   faster), and GTPD keeps shooting: its hull takes six hits or hard knocks before it goes down
   and throws you out. `E` in the air bails out, `E` once landed gets out and leaves it waiting
-  for you. Stealing one is a star more (four at least) and $25,000. Hiding on a Stinger no longer works while GTPD knows
+  for you. Stealing one is a star more (four at least) and $25,000. From its seat the missiles
+  take cruisers too, if you fly within 40 m of the street and hold the crosshair on one until
+  it locks: the cruiser is left burning, its crew gets out and comes after you on foot, and that
+  is $12,000 more a cruiser. Hiding on a Stinger no longer works while GTPD knows
   where you are: a cruiser pulls the bus over and an officer boards to ticket you or take you off
   in cuffs, unless you get off first. The blue-light emergency phones work:
   press one and a cruiser comes to check on you (press them for fun and that is a charge; press
@@ -129,7 +132,7 @@ Square, or fly a drone over all of it.
 | `B` | Live bus tracker |
 | `P` | Photo mode (freezes the moment) |
 | `X` | Throw a smoke bomb (five, one back every 14 s) |
-| `Z` | Fire a missile at a GTPD helicopter (three, one back every 14 s) |
+| `Z` | Fire a missile at a GTPD helicopter, or from a stolen one flown low at a cruiser (three, one back every 14 s) |
 | `T` | Time of day |
 | `N` | Mute |
 | `Backspace` | Abandon mission |

@@ -42,6 +42,28 @@ Live: https://georgiatech-simulator.vercel.app
 - Phones: the stick flies it, the jump button climbs, Down descends, Use grabs, bails out and
   gets out.
 - GTPD's own helicopters banked away from their turns. They lean into them now.
+- The camera behind a stolen helicopter looks over its roof instead of through its rotor, so
+  the crosshair is on what is in front of it.
+
+**Missiles at cruisers**
+
+- From the seat of a stolen helicopter the launcher is always live, and flown within 40 m of
+  the street it takes GTPD's cruisers as well (`src/player/missiles.js`, `Units.blast` in
+  `src/traffic/units.js`). Hold the crosshair on a cruiser within 170 m, inside about 2° (a
+  helicopter gets 3°) with nothing in between, for 0.55 s and it locks; a locked missile steers
+  at where the car is going. One fired without a lock goes to the spot on the ground the
+  crosshair is on. Higher than 40 m the sight reads "Too high for cruisers", nothing locks, and
+  a missile fired anyway does nothing to a car. On foot and from every other ride missiles are
+  still for helicopters only.
+- A cruiser that is hit is thrown off the road burnt black with its lights out, burns for 7 s
+  and smokes for 16. Its crew gets out and comes after you on foot. The wreck stays in the way
+  for at least 18 s and is cleared away once nobody is looking (50 s at most). It cannot be
+  taken with `E`, and running into it is not a charge.
+- It is a crime of its own: four stars at least and $12,000 a cruiser on the report ("Blowing
+  up a GTPD cruiser (the crew got out, the radar gun did not)"), and the Air to Ground
+  achievement. Each one holds the next reinforcement back 12 s, 36 s at most.
+- Any cruiser counts, in the pursuit, on patrol or back in traffic, except one on a blue-light
+  call.
 
 ## What the round before changed
 
@@ -451,6 +473,21 @@ Headless play-tests against a production build served with the production header
   prompt, the controls panel reading "Under a helicopter" with the skids in reach, and on a
   phone held sideways the "Grab the skid" prompt clear of the buttons and, flying one, Boost,
   Use and Down beside the jump button.
+- Missiles at cruisers (scripts against a production build, the stolen helicopter put in a
+  hover with a clear line to a cruiser, no page errors). 65 m up with the crosshair on a
+  cruiser 95 m away: "Too high for cruisers", no lock, and a missile fired at it left it
+  driving. 28 m up: locked 0.7 s after the crosshair was on one 78 m away, hit 0.9 s after
+  launch; the cruiser slid to a stop as a wreck with its siren off, two officers were on foot
+  beside it, the report gained the $12,000 charge and the next reinforcement was 12.6 s away
+  instead of 0.6. A missile fired after a third of a second on a stopped cruiser, before any
+  lock, hit it 0.9 s later: "Blowing up 2 GTPD cruisers", $24,000. The first wreck was still
+  in view and was cleared away at 50 s. On foot `Z` still answers that missiles are for
+  helicopters. From the stolen helicopter a missile locked on the next GTPD helicopter 45 m
+  away brought it down 0.5 s after launch; one fired at 205 m at a helicopter still flying in
+  missed. Screenshots show the lock brackets on a cruiser on the road ahead with the
+  helicopter low in the frame, the "Too high for cruisers" sight, the fireball on a cruiser
+  with the "Air to Ground" toast, the fire under a column of black smoke a few seconds on,
+  and the charred wreck with its lamps out and its crew on foot beside it.
 
 ## Known gaps
 
@@ -459,9 +496,13 @@ Headless play-tests against a production build served with the production header
   numbers. The climb, the flying and the alarm have not been listened to.
 - A stolen helicopter stops against buildings, roofs, bridge decks and the ground, but flies
   through tree crowns, poles and other helicopters, and a parked one can be walked through.
-  Firing missiles from its seat at the others is allowed and was not tried.
-- Missiles do nothing to anything but a helicopter: one that goes off on the ground or a wall
-  is a flash and smoke. A helicopter coming down knocks over only the player, and only within 7 m.
+- Missiles do nothing to anything but a helicopter, and a cruiser when fired from a stolen
+  helicopter flown low: one that goes off on the ground or a wall is a flash and smoke, and an
+  ordinary car or a bus is not touched. A helicopter coming down knocks over only the player,
+  and only within 7 m.
+- The cruisers were hit from a hover a script put the helicopter in, with the view turned
+  straight at the car. Nobody has flown down a street and held the crosshair on a moving
+  cruiser by hand. A wreck blocks its lane until it is cleared, and traffic waits behind it.
 - Any tree hides you from every helicopter whatever side it looks from; it is a rule, not a
   sight line through the leaves.
 - The missile was aimed by a script that turns the view straight at the helicopter. Nobody has
