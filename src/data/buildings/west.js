@@ -9,6 +9,8 @@
 // 9th St z -538 (N), 8th St z -436 (S). Footprint about 83 x 63 m, x -990..-907, z -511..-448.
 // Two 8-storey towers, each two offset E-W bars round a core; double-height glass lobby link
 // between them; the S-East bar is lifted over a "front porch".
+// Heights, window sizes, colours and the end-wall cladding come from a phone LiDAR/photo survey
+// (Dec 2026); the plan is kept where the survey was not clearly better (see the note on PETERSON).
 const PX = 0.078;
 const pt = (px, py) => [-990 + (px - 130) * PX, -511 + (py - 120) * PX];
 /** axis-aligned rectangle in floor-plan pixels -> world ring */
@@ -22,76 +24,130 @@ const poly = (...xy) => {
   return out;
 };
 
-const PT_G = 4.5; // ground storey
-const PT_F = 3.1; // typical storey
-const PT_H = PT_G + 7 * PT_F; // 26.2 m to roof, + parapet
-const PT_LIFT = PT_G + PT_F; // underside of the lifted S-East bar (level 3)
+const PT_G = 3.25; // ground storey (survey 3.1-3.5)
+const PT_F = 2.94; // typical storey (survey 2.90-3.00, over seven storeys)
+const PT_H = PT_G + 7 * PT_F; // 23.83 m to the roof; with the 0.17 m parapet the top is 24.0 m
+const PT_LIFT = PT_G + PT_F; // 6.19 m: underside of the lifted S-East bar (level 3; survey 6.25)
+const PT_BAY = 3.3; // dominant window spacing along the bars
+const PT_CEDAR = '#c08a5a';
+const PT_STEEL = '#2a2c2f';
 
-// residential bars: grey panel rainscreen, each window in a full-height charcoal strip
-// (sill + lintel in the trim colour), light-grey panels flanking the windows (shutter slots),
-// charcoal brick ground storey
+// residential bars: storey-high rainscreen panels in three greys (each window in a dark strip,
+// light panels between some of them), charcoal-brown brick ground storey
 const PT_BAR = {
   style: 'dorm',
-  mat: 'panel', wall: '#62676b', jointTone: 0.18, jointK: 0.7,
-  trim: '#2a2f34', trimMat: 'panel',
-  accent: '#9c9fa2',
-  shutters: 1,
-  base: '#2c3135', baseMat: 'brick', baseH: PT_G,
-  frame: '#1f2327', glass: '#2b3b38', reflect: 0.55,
-  bay: 3.7, floorH: PT_F, groundH: PT_G,
-  winW: 1.15, winH: 1.3, sill: 0.9, sillH: 0.9, lintel: 0.9, mullX: 1, mullY: 2,
-  band: 0, cornice: 0.2, parapet: 0.8, lit: 0.55, blinds: 0.5,
+  mat: 'panel', wall: '#807f7d', jointTone: 0.3, jointK: 0.35,
+  trim: '#6e6966', trimMat: 'panel',
+  accent: '#b8ada6', pierEvery: 2, pierW: 1.1, shutters: 0,
+  base: '#504b44', baseMat: 'brick', baseH: PT_G,
+  frame: '#2e2f31', glass: '#2f3b3a', reflect: 0.55,
+  bay: PT_BAY, floorH: PT_F, groundH: PT_G,
+  // 1.02 x 1.57 m windows in two lites; sill and lintel strips fill the storey so each window sits
+  // in a full-height dark panel 1.16 m wide
+  winW: 1.02, winH: 1.57, sill: 0.8, sillH: 0.8, lintel: PT_F - 0.8 - 1.57, mullX: 1, mullY: 2,
+  band: 0, cornice: 0, parapet: 0.17, lit: 0.55, blinds: 0.5,
   roof: { type: 'flat', mat: 'membrane', color: '#9b9d9e' }, roofPlant: false,
 };
-// weathering-steel cladding, no windows
+// weathering-steel cladding, no windows; caps stand 0.8 m above the parapet. The survey's #6b4a3a is a
+// sunlit photo value and the panel shader darkens it again, so the wall is lifted a step.
 const PT_CORTEN = {
-  style: 'blank', mat: 'panel', wall: '#5c4738', jointTone: 0.3, jointK: 0.5, trim: '#3e2f27', trimMat: 'panel',
-  baseH: 0, bay: 99, winW: 0.01, winH: 0.01, cornice: 0.15, parapet: 0.6, lit: 0,
+  style: 'blank', mat: 'panel', wall: '#7e5642', jointTone: 0.3, jointK: 0.15, trim: '#6b4a3a', trimMat: 'panel',
+  baseH: 0, bay: 99, winW: 0.01, winH: 0.01, pierEvery: 0, cornice: 0.15, parapet: 0.6, lit: 0,
   roof: { type: 'flat', mat: 'membrane', color: '#8f9192' }, roofPlant: false,
 };
-// floor-to-ceiling lounge glass (timber-look mullions inside, dark frames)
+const PT_CAP = PT_H + 0.17 + 0.8 - 0.6; // corten height under its 0.6 m parapet: top 0.8 m over the bars
+// floor-to-ceiling lounge and stair glass (dark frames)
 const PT_GLASS = {
   style: 'curtain', mat: 'panel', wall: '#2a2e33', trim: '#2a2e33', trimMat: 'panel', frame: '#25292d',
-  glass: '#33505a', reflect: 0.75, accent: '#2c3034', spandrel: 2,
+  glass: '#33505a', reflect: 0.75, accent: '#2c3034', spandrel: 2, pierEvery: 0,
   bay: 1.55, floorH: PT_F, groundH: PT_G, winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 1,
-  baseH: 0, cornice: 0.3, parapet: 0.8, lit: 0.7, blinds: 0,
+  baseH: 0, cornice: 0.3, parapet: 0.17, lit: 0.7, blinds: 0,
   roof: { type: 'flat', mat: 'membrane', color: '#8f9192' }, roofPlant: false,
 };
 // ground-floor commons: storefront glazing under a black fascia
 const PT_STORE = {
   style: 'curtain', mat: 'panel', wall: '#1f2328', trim: '#1c2025', trimMat: 'panel', frame: '#1b1e22',
   glass: '#2c4048', reflect: 0.7, bay: 2.2, floorH: PT_G, groundH: 0, winW: 9, winH: 3.5, sill: 0.15, mullX: 1, mullY: 2,
-  spandrel: 0, accent: '#1f2328', baseH: 0, cornice: 1.0, parapet: 0.3, lit: 0.8, blinds: 0,
+  spandrel: 0, accent: '#1f2328', pierEvery: 0, baseH: 0, cornice: 1.0, parapet: 0.3, lit: 0.8, blinds: 0,
   roof: { type: 'flat', mat: 'membrane', color: '#8c8e90' }, roofPlant: false,
 };
+// concrete plinth of a porch column
+const PT_PLINTH = {
+  style: 'blank', mat: 'concrete', wall: '#b9b5ac', trim: '#b9b5ac', trimMat: 'concrete', baseH: 0, bay: 99,
+  winW: 0.01, winH: 0.01, pierEvery: 0, cornice: 0, parapet: 0, lit: 0, doors: false,
+  roof: { type: 'flat', mat: 'concrete', color: '#bdb9b0' }, roofPlant: false,
+};
 
+// The windows step sideways from floor to floor (one per room; survey: period 3.3 m, mean 3.5 m).
+// The facade shader keeps one window per bay in a fixed grid, so most storeys of each long wall get a
+// one-storey patch of the same face, trimmed at one end and with one bay fewer or the same number:
+// its windows, and the light panels between them, land somewhere else on every floor.
+const STAGGER = [null, [1.0, 'L', -1], [0.6, 'R', 0], [0.3, 'L', -1], null, [1.0, 'R', -1], [0.6, 'L', 0]];
+function stagger([x0, z0, x1, , , z1], { floors, y0 = PT_G, look = {}, ground = true }) {
+  const L = x1 - x0, nb = Math.floor(L / PT_BAY + 0.4);
+  const out = [];
+  [z0, z1].forEach((z, side) => {
+    // the ground storey's windows in the brick are smaller (survey 1.05 x 1.17 m)
+    if (ground) {
+      out.push({ type: 'patch', at: [x0 + L / 2, z], w: L, y: 0, h: PT_G, d: 0.03, bay: 3.5,
+        winW: 1.05, winH: 1.17, sill: 0.85, sillH: 0, lintel: 0, pierEvery: 0, mullY: 1 });
+    }
+    for (let k = 0; k < floors; k++) {
+      const s = STAGGER[(k + side * 3) % STAGGER.length];
+      if (!s) continue;
+      const [trim, end, dn] = s;
+      const w = L - trim;
+      out.push({ type: 'patch', at: [end === 'L' ? x0 + trim + w / 2 : x0 + w / 2, z], w, y: Math.max(0.01, y0 + k * PT_F),
+        h: PT_F, d: 0.03, bay: w / (nb + dn), ...look });
+    }
+  });
+  return out;
+}
+const bar = (ring, opts = {}) => ({ ring, height: PT_H, ...PT_BAR, features: stagger(ring, { floors: 7, ...opts }) });
+// the N-West bar's south-east corner stops at the lobby link's north wall instead of overlapping it
+const PT_NW_RING = [-986.1, -497.35, -952.56, -497.35, -952.56, -485.1, -953.96, -485.1, -953.96, -483.93, -986.1, -483.93];
+// a porch column: a concrete plinth carrying two raking dark-steel legs that open into a V
+// (the porch paving stands 0.7-1.1 m above the hall's floor line, so each plinth gets its own height)
+const vColumn = (at, h) => ({
+  box: { at, w: 0.9, d: 0.9 }, height: h, ...PT_PLINTH,
+  features: [{ type: 'lattice', y: 0, w: 0.3, d: 0.02, h: PT_LIFT - h, top: 10, ribs: 0, rings: 1, th: 0.15, color: PT_STEEL }],
+});
+
+const PT_NE = rect(640, 120, 1078, 295);
+const PT_SW = rect(180, 760, 610, 932), PT_SE = rect(722, 615, 1140, 790);
 const PETERSON_PARTS = [
   // ---------------- North tower
   // N-East bar along 9th St (rooms N_30-N_49)
-  { ring: rect(640, 120, 1078, 295), height: PT_H, ...PT_BAR },
-  // its east end on Curran St: weathering-steel stair cap with a full-height glass slot on the north
-  { ring: rect(1078, 150, 1118, 295), height: PT_H + 0.8, ...PT_CORTEN },
-  { ring: rect(1078, 122, 1112, 150), height: PT_H + 0.4, ...PT_GLASS },
+  bar(PT_NE),
+  // its east end on Curran St (survey: 13.1 m deep end, 5.4 m of weathering steel with a 1.2 m
+  // full-height glass slot on its north edge, panels with a narrow window stack on the south part)
+  { ring: [-916.06, -509.86, -913.4, -509.86, -913.4, -508.66, -916.06, -508.66], height: PT_H, ...PT_GLASS, cornice: 0 },
+  { ring: [-916.06, -508.66, -912.94, -508.66, -912.94, -503.26, -916.06, -503.26], height: PT_CAP, ...PT_CORTEN },
+  { ring: [-916.06, -503.26, -912.94, -503.26, -912.94, -497.35, -916.06, -497.35], height: PT_H, ...PT_BAR,
+    bay: 5.9, winW: 0.8, pierEvery: 0 },
   // N core (lifts, stairs) clad in weathering steel, glazed corner lounge N_28 on its north
-  { ring: rect(515, 215, 640, 295), height: PT_H + 0.4, ...PT_CORTEN },
+  { ring: rect(515, 215, 640, 295), height: PT_CAP, ...PT_CORTEN },
   { ring: poly(545, 135, 640, 135, 640, 215, 515, 215, 515, 165), height: PT_H, ...PT_GLASS },
   // N-West bar (rooms N_01-N_19), one bar depth further south
-  { ring: rect(180, 295, 610, 467), height: PT_H, ...PT_BAR },
-  // west end on Northside Dr: weathering-steel end wall, glass stair slot on its north side
-  { ring: rect(132, 332, 180, 467), height: PT_H + 1.2, ...PT_CORTEN },
-  { ring: rect(138, 297, 180, 332), height: PT_H + 0.4, ...PT_GLASS },
+  // (its patches stop at the notch; the core hides the north wall's last metres)
+  { ...bar(rect(180, 295, 592, 467)), ring: PT_NW_RING },
+  // west end on Northside Dr: weathering-steel end wall, full-height glass stair 3.5 m wide at its
+  // north corner (survey)
+  { ring: rect(132, 332, 180, 467), height: PT_CAP, ...PT_CORTEN },
+  { ring: [-989.6, -497.35, -986.1, -497.35, -986.1, -494.46, -989.6, -494.46], height: PT_H, ...PT_GLASS, cornice: 0 },
   // lounge stack N_23 facing the link: glass, weathering-steel flank on its north
   { ring: rect(610, 318, 690, 452), height: PT_H, ...PT_GLASS },
-  { ring: rect(606, 295, 694, 318), height: PT_H + 0.8, ...PT_CORTEN },
+  { ring: rect(606, 295, 694, 318), height: PT_CAP, ...PT_CORTEN },
 
-  // ---------------- lobby link: double-height glass, black fascia, roof terrace with glass guard
+  // ---------------- lobby link: double-height glass (a warm wood-slat ceiling shows through it),
+  // black fascia, a roof terrace at level 3 behind a frameless glass guard
   {
-    ring: rect(592, 452, 698, 615), height: 7.2, ...PT_STORE, winH: 5.6, mullY: 2, cornice: 1.3, parapet: 0.25,
+    ring: rect(592, 452, 698, 615), height: PT_LIFT, ...PT_STORE, floorH: 6, bay: 1.5, winH: 6, sill: 0.85, mullY: 3,
+    glass: '#5a4636', lit: 0.95, cornice: 0.6, parapet: 0.25,
     roof: { type: 'flat', mat: 'concrete', color: '#b9b7b1' },
     features: [
-      // frameless glass guard round the level-3 roof terrace
-      { type: 'box', at: [-946.1, -478.8], w: 0.08, d: 12.2, h: 1.1, mat: 'glass' },
-      { type: 'box', at: [-953.6, -478.8], w: 0.08, d: 12.2, h: 1.1, mat: 'glass' },
+      { type: 'box', at: [-946.1, -478.8], w: 0.08, d: 12.2, h: 1.1, yaw: 0, mat: 'glass' },
+      { type: 'box', at: [-953.6, -478.8], w: 0.08, d: 12.2, h: 1.1, yaw: 0, mat: 'glass' },
       { type: 'entrance', at: [-945.7, -478.8], w: 3.2, h: 2.8, canopy: { d: 2.2, color: '#1c1f23' } },
       { type: 'entrance', at: [-954, -478.8], w: 3.0, h: 2.8 },
     ],
@@ -99,31 +155,40 @@ const PETERSON_PARTS = [
 
   // ---------------- South tower
   // core + lounge stacks S_28 (north, faces the courtyards) and S_21 (south)
-  { ring: rect(670, 615, 722, 830), height: PT_H + 0.4, ...PT_CORTEN },
+  { ring: rect(670, 615, 722, 830), height: PT_CAP, ...PT_CORTEN },
   { ring: poly(605, 615, 670, 615, 670, 760, 585, 760, 585, 650), height: PT_H, ...PT_GLASS },
   { ring: rect(610, 790, 716, 916), height: PT_H, ...PT_GLASS },
   // S-West bar along 8th St (rooms S_01-S_19)
-  { ring: rect(180, 760, 610, 932), height: PT_H, ...PT_BAR },
-  { ring: rect(132, 797, 180, 932), height: PT_H + 1.2, ...PT_CORTEN },
-  { ring: rect(138, 762, 180, 797), height: PT_H + 0.4, ...PT_GLASS },
-  // ground floor of the S tower: kitchen S128 (glass to the west court), gym/laundry/market base
+  bar(PT_SW),
+  { ring: rect(132, 797, 180, 932), height: PT_CAP, ...PT_CORTEN },
+  { ring: [-989.6, -461.08, -986.1, -461.08, -986.1, -458.19, -989.6, -458.19], height: PT_H, ...PT_GLASS, cornice: 0 },
+  // ground floor of the S tower: kitchen S128 (glass to the west court), and on 8th St a
+  // double-height glass lobby with a wood-slat ceiling. Its door opens at grade (1.6 m above the
+  // floor line here) onto a red-brick paver plaza under a deep steel louvre canopy.
   { ring: rect(515, 615, 600, 748), height: PT_G, ...PT_STORE },
-  { ring: rect(600, 760, 705, 921), height: PT_G, ...PT_STORE },
-  // S-East bar (rooms S_31-S_49), floors 3-8 lifted over the double-height front porch
   {
-    ring: rect(722, 615, 1140, 790), minHeight: PT_LIFT, height: PT_H, ...PT_BAR,
-    baseH: 0.4, base: '#2a2f34', baseMat: 'panel',
+    ring: rect(600, 760, 705, 921), height: PT_LIFT, ...PT_STORE, floorH: 6, bay: 1.5, winH: 6, sill: 1.9, mullY: 2,
+    cornice: 0.5, glass: '#5a4636', lit: 0.95,
+    features: [
+      { type: 'door', at: [-949.2, -448.52], kind: 'main', family: 'glass', w: 3.0, h: 2.8, canopy: false },
+      { type: 'trellis', on: 'ground', at: [-946.5, -446.3], w: 13, d: 4.6, yaw: 0, y: 4.9, every: 0.42, slat: 0.08, th: 0.42, color: '#34373b', beam: PT_STEEL },
+    ],
+  },
+  // S-East bar (rooms S_31-S_49), floors 3-8 lifted over the double-height front porch; the porch
+  // ceiling is cedar slats
+  {
+    ring: PT_SE, minHeight: PT_LIFT, height: PT_H, ...PT_BAR, baseH: 0.4, base: '#2a2f34', baseMat: 'panel',
+    features: [
+      ...stagger(PT_SE, { floors: 6, y0: 0, look: { groundH: 0, baseH: 0 }, ground: false }),
+      { type: 'box', on: 'ground', at: [-935.5, -465.57], w: 16.4, d: 13.4, h: 0.06, y: -0.07, yaw: 0, color: PT_CEDAR, mat: 'timber' },
+    ],
   },
   // its east end on Curran St: weathering-steel upper floors, glass corner, dark recessed ground storey
-  { ring: rect(1140, 650, 1188, 790), minHeight: PT_G, height: PT_H + 0.8, ...PT_CORTEN },
-  { ring: rect(1140, 617, 1182, 650), minHeight: PT_G, height: PT_H + 0.4, ...PT_GLASS },
+  { ring: rect(1140, 650, 1188, 790), minHeight: PT_G, height: PT_CAP, ...PT_CORTEN },
+  { ring: rect(1140, 617, 1182, 650), minHeight: PT_G, height: PT_H, ...PT_GLASS },
   { ring: rect(1145, 625, 1182, 785), height: PT_G, ...PT_STORE, cornice: 0.3, glass: '#25333a' },
-  // multipurpose room S144 under the east half of the lifted bar
-  { ring: rect(935, 633, 1145, 760), height: PT_LIFT - 0.3, ...PT_STORE, winH: 5.4, cornice: 0.6 },
-  // porch columns (V-shaped in reality; drawn as raked pairs are not possible: straight steel posts)
-  ...[760, 850].flatMap((x) => [622, 783].map((y) => ({
-    box: { at: pt(x, y), w: 0.5, d: 0.5 }, height: PT_LIFT, ...PT_CORTEN, wall: '#2a2d31', cornice: 0, parapet: 0,
-  }))),
+  // porch columns: V pairs of raking dark steel on concrete plinths (survey: plinths ~10.5 m apart N-S)
+  vColumn([-940.2, -471.1], 1.3), vColumn([-940.2, -460.0], 1.67), vColumn([-932.2, -471.1], 1.43), vColumn([-932.2, -460.0], 1.73),
 ];
 
 const PETERSON = {
@@ -132,8 +197,119 @@ const PETERSON = {
   parts: PETERSON_PARTS,
   note: 'Rebuilt from official floor plans (floors 1 and 5), the GT parking map and housing/news photos (Aug 2026): '
     + 'two 8-storey towers of offset E-W bars, glass lobby link with roof terrace, lifted S-East bar over the porch. '
-    + 'Footprint position +-6 m, heights estimated (4.5 m ground, 3.1 m typical). Google imagery predates the building. '
-    + 'The real panels are a staggered three-grey checker; approximated by light panels flanking each charcoal window strip.',
+    + 'Survey (phone LiDAR + photos, Dec 2026): 8 storeys, 3.25 m brick ground storey + 7 x 2.94 m, parapet 24.0 m, '
+    + 'corten caps +0.8 m, lifted bar underside 6.25 m; windows 1.02 x 1.57 m staggered floor to floor (patches); '
+    + 'panels #6e6966 / #807f7d / #b8ada6 (light panels as piers on every other bay line), brick #504b44, corten '
+    + 'rendered warmer (#6b4a3a) than the overcast survey read it. Plan vs survey: the survey puts the N-West bar\'s '
+    + 'north face 16.1 m south of the N-East bar\'s (plans 13.65 m, survey med confidence) and the west end ~4 m '
+    + 'further east (med-low). Both kept from the plans: the overall N-S depth and bar depth agree with the survey, '
+    + 'the 2.5 m is within its error over a 50 m walk, and moving the N-West wing would push it into the lobby link. '
+    + 'The NE-bar east end cladding (5.4 m corten, 1.2 m glass slot, panels to the south) and the 3.5 m west stair '
+    + 'glass are from the survey. The real porch columns rake; the south entrance is drawn on the S tower base, '
+    + 'where the survey walked past it (the plan has no doors on the lobby link\'s south end).',
+};
+
+// ---------------------------------------------------------------------------------------------
+// West Village Dining Commons (2018). Two map footprints: the glass dining hall (#2066864460, 38 x 48 m)
+// and the lower service block to its east (#2066864456, 30 x 18 m). Heights, the 1.0 m mullion module,
+// colours and the service side are from a phone LiDAR/photo survey (Dec 2026).
+// The storefront and its covered terrace face EAST, onto the lawn at the 8th St / McMillan St corner:
+// the survey walk ran along the lawn path (OSM footway at z -395.6), then north along the terrace
+// 1.8 m in front of the glass, which is the OSM footway at x -751.9 beside the hall's east wall, and
+// came out on 8th St at the north end. The service side (corrugated box, tan brick, loading door,
+// 2.1 m higher grade) is the service block's south wall on the lane by Folk Hall.
+// Both footprints hang off the service block: its floor line (24.8 m, the mean ground under it) is the
+// terrace level, about 1 m above the lawn path; the hall's own mean ground is 1.5 m higher, which
+// would have lifted its storefront off the terrace. So the hall is hidden and rebuilt as a part.
+const WV_F = 24.82; // floor line of both blocks (the service block's mean ground)
+const WV_WHITE = '#e4e1dd', WV_DECK = '#b0b6c2', WV_FRAME = '#353d32', WV_CONC = '#c9c6bc';
+const WV_METAL = '#b0b2b1', WV_TAN = '#c7a990';
+const WV_HALL_RING = [-784.2, -426.2, -784.3, -424.0, -791.1, -424.0, -791.4, -419.6, -791.9, -389.5, -787.0, -389.3,
+  -787.0, -378.7, -757.9, -378.0, -757.8, -380.0, -754.3, -380.1, -754.1, -388.7, -753.1, -425.1];
+const WV_PLAIN = {
+  style: 'blank', mat: 'concrete', wall: WV_CONC, trim: WV_CONC, trimMat: 'concrete', baseH: 0, bay: 99, winW: 0.01, winH: 0.01,
+  pierEvery: 0, cornice: 0, parapet: 0, lit: 0, doors: false, roofPlant: false, roofScreen: null,
+  roof: { type: 'flat', mat: 'concrete', color: WV_CONC },
+};
+// corrugated metal over a tan brick base, a strip of windows high up (the service side, both blocks)
+const WV_SERVICE = {
+  mat: 'ribbed', wall: WV_METAL, jointK: 0.3, base: WV_TAN, baseMat: 'brick', baseH: 1.2, frame: WV_FRAME, glass: '#3a454c',
+  winW: 9, winH: 0.8, sill: 9.0, mullX: 3, mullY: 1, spandrel: 0, band: 0, pierEvery: 0,
+};
+// the covered terrace in front of the storefront, at the hall's floor, with three 0.27 m steps down
+// to the lawn on its open sides (collidable, so you can walk up them)
+const wvTerrace = (grow, drop) => ({
+  ring: [-753.5 + (grow ? 0 : 0), -425.3 - grow, -746.4 + grow, -425.3 - grow, -746.4 + grow, -395.6 + Math.min(grow, 1.0),
+    -754.3, -395.6 + Math.min(grow, 1.0)],
+  height: 0.01 - drop, ...WV_PLAIN,
+});
+
+const WEST_VILLAGE = {
+  style: 'metal', height: 12.2, ...WV_SERVICE, trim: WV_CONC, trimMat: 'concrete',
+  bay: 3.0, floorH: 12.2, groundH: 0, ground: 'same', cornice: 0.3, parapet: 0.3, lit: 0.3,
+  roof: { type: 'flat', mat: 'membrane', color: '#c8c7cd' }, roofPlant: false,
+  features: [
+    // service side on the lane: a 21 m corrugated box between tan brick piers, the lower tan brick
+    // service block with louvres and a white door to the west of it
+    ...[[-745.6, -377.0], [-724.6, -376.4]].map((at) => ({ type: 'patch', at, w: 1.2, y: 0, d: 0.15, style: 'blank', mat: 'brick', wall: WV_TAN, baseH: 0, cornice: 0 })),
+    { type: 'patch', at: [-748.7, -377.15], w: 5.0, y: 0, h: 4.1, d: 0.3, style: 'blank', mat: 'brick', wall: WV_TAN, baseH: 0, cornice: 0 },
+    { type: 'louvres', at: [-749.6, -377.15], w: 2.2, y: 1.6, h: 1.6, d: 0.35, every: 0.12, color: '#c9c9c4', frame: '#bdbdb8' },
+    { type: 'panel', at: [-747.2, -377.15], w: 1.0, y: 1.45, h: 2.15, d: 0.33, color: '#ecebe6', frame: true },
+    { type: 'patch', at: [-721.5, -380.8], w: 1.2, y: 0, d: 0.15, style: 'blank', mat: 'brick', wall: WV_TAN, baseH: 0, cornice: 0 },
+    // a glazed corner toward the lawn, beside the hall
+    { type: 'patch', at: [-746.8, -393.9], w: 8, y: 0, d: 0.05, style: 'curtain', bay: 1.0, winW: 9, winH: 20, sill: 0, mullX: 1, mullY: 4,
+      spandrel: 0, frame: WV_FRAME, glass: '#3d4a52', reflect: 0.6, baseH: 0.3, base: WV_CONC, baseMat: 'concrete', floorH: 12.2 },
+  ],
+  parts: [
+    // the dining hall: a glass ground storey to the second-floor slab (30.0-30.4 m above sea level here,
+    // 5.2-5.6 m over the terrace; survey 5.0-5.4) under a tall glazed upper storey to 13.9 m, 1.0 m
+    // mullions on both, transoms near 9.9 and 11.9 m. The dining room floor inside is 25.0 m, a
+    // 0.18 m threshold above the terrace.
+    {
+      ring: WV_HALL_RING, height: 13.9,
+      style: 'curtain', mat: 'panel', wall: '#d6d4cf', trim: WV_WHITE, trimMat: 'panel', frame: WV_FRAME,
+      glass: '#3b4a51', reflect: 0.55, spandrel: 0, accent: '#d6d4cf', pierEvery: 0,
+      bay: 1.0, groundH: 5.18, floorH: 8.72, ground: 'same', winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 4,
+      base: WV_CONC, baseMat: 'concrete', baseH: 0.3, band: 0.4, cornice: 0, parapet: 0, lit: 0.75, blinds: 0,
+      roof: { type: 'flat', mat: 'membrane', color: '#d9d8d4' }, roofPlant: false,
+      nameplate: 'WEST VILLAGE',
+      // the parking (W) and lane (S) sides are the service skin: corrugated metal on tan brick
+      sides: {
+        W: { ...WV_SERVICE, baseH: 3.0, winH: 1.4, sill: 1.0, mullX: 3, bay: 3.0 },
+        S: { ...WV_SERVICE, baseH: 3.0, winH: 1.4, sill: 1.0, mullX: 3, bay: 3.0 },
+      },
+      features: [
+        // main doors, a 1.8 x 2.45 m pair in the storefront, opening onto the terrace
+        { type: 'entrance', at: [-753.66, -404.55], w: 1.8, h: 2.45 },
+        // second-floor slab carried out over the terrace as a balcony with a glass guard
+        { type: 'ledge', side: 'E', y: 5.58, th: 0.4, d: 3.2, color: WV_WHITE, mat: 'concrete' },
+        { type: 'ledge', side: 'N', y: 5.58, th: 0.4, d: 2.0, color: WV_WHITE, mat: 'concrete' },
+        { type: 'box', on: 'ground', at: [-750.35, -410.0], w: 0.05, d: 29, h: 1.0, y: 5.58, yaw: -1.57, mat: 'glass' },
+        // slender round white posts at the terrace edge and along 8th St carry the roof plane
+        { type: 'colonnade', at: [-753.6, -410.5], w: 29, d: 7.0, h: 13.95, spacing: 9.5, colR: 0.17, color: WV_WHITE, beam: 0.05, roof: false },
+        { type: 'colonnade', at: [-768.6, -425.7], w: 30, d: 4.6, h: 13.95, spacing: 9.5, colR: 0.17, color: WV_WHITE, beam: 0.05, roof: false },
+      ],
+    },
+    // the thin white roof plane oversailing the hall (top 14.5 m), its underside a grey-blue metal deck
+    {
+      ring: [-792.9, -431.0, -745.9, -431.0, -745.9, -395.0, -753.0, -395.0, -753.0, -377.0, -792.9, -377.0],
+      minHeight: 13.95, height: 14.5, ...WV_PLAIN, mat: 'plain', wall: WV_WHITE, trim: WV_WHITE,
+      roof: { type: 'flat', mat: 'membrane', color: '#dcdbd7' },
+      features: [
+        { type: 'box', on: 'ground', at: [-772.95, -404.0], w: 39.9, d: 53.9, h: 0.02, y: -0.03, yaw: 0, color: WV_DECK, mat: 'ribbed' },
+        { type: 'box', on: 'ground', at: [-749.45, -413.0], w: 7.0, d: 35.9, h: 0.02, y: -0.03, yaw: 0, color: WV_DECK, mat: 'ribbed' },
+      ],
+    },
+    // the terrace and its steps
+    wvTerrace(0, 0), wvTerrace(0.6, 0.27), wvTerrace(1.2, 0.54), wvTerrace(1.8, 0.81),
+  ],
+  note: 'Survey (phone LiDAR + photos, Dec 2026), heights above the terrace: storefront glass 4.9, slab underside 5.0, '
+    + 'second floor 5.4, upper glazing 13.9 (transoms 9.9 / 11.9), roof plane ~14.5 (low conf.); 1.0 m mullions; door '
+    + 'pair 1.8 x 2.45 m; posts / slab #e4e1dd, deck #b0b6c2, frames #353d32, concrete #c9c6bc. Service side: corrugated '
+    + '#b0b2b1 box ~21 m x 10.4 m over the 2.1 m higher back grade, strip windows 7.2-8.0 m, tan brick #c7a990 piers and '
+    + 'a 2.7 m service block. Entrance moved from the 8th St (N) side to the east storefront: the survey magnetometer said '
+    + 'east (low-med) and its walk matches the OSM footways along the east wall and the lawn exactly; the N side keeps '
+    + 'glass and posts (street view) but no door. Terrace depth 7 m and post spacing 9.5 m are visual guesses.',
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -484,23 +660,6 @@ export default {
       + 'windows, raised basement and a long stair up to an arched entrance on the E; the N recital hall has tall '
       + 'round-arched windows (patch on the N wall)',
   },
-  'West Village Dining Commons': {
-    style: 'curtain', height: 13.5, mat: 'panel', wall: '#c9cbc8', trim: '#f1f1ee', trimMat: 'panel', accent: '#8f5a3c',
-    frame: '#3a3f44', glass: '#41555f', reflect: 0.45, bay: 3.2, floorH: 4.4, groundH: 4.6, ground: 'storefront',
-    winW: 2.6, winH: 3.0, sill: 0.5, mullX: 2, mullY: 2, pierEvery: 4, pierW: 1.2, cornice: 0.2, parapet: 0.3,
-    roof: { type: 'flat', mat: 'membrane', color: '#e4e4e0' },
-    features: [
-      // the thin white roof plane that oversails the whole building, and the wrap-round floor slabs
-      { type: 'ledge', y: 13.6, top: 13.7, d: 3.6, th: 0.45, color: '#f2f2ef', mat: 'concrete' },
-      { type: 'ledge', y: 4.6, top: 9.2, every: 4.5, d: 2.4, th: 0.3, color: '#ecece8', mat: 'concrete' },
-      { type: 'colonnade', side: 'N', w: 26, d: 3.3, h: 13.5, spacing: 6.5, color: '#f2f2ef' },
-      { type: 'colonnade', side: 'E', w: 30, d: 3.3, h: 13.5, spacing: 6.5, color: '#f2f2ef' },
-      { type: 'entrance', side: 'N', t: 0.5, w: 5, h: 3.4 },
-    ],
-    note: 'street views N/E/W (2025): 3-storey glass and grey-panel hall, wrap-round floor slabs and a thin white roof '
-      + 'plane on slender white posts; satellite: two white flat-roofed blocks. Both footprints share this look; the '
-      + 'brick service side (W) is not modelled separately',
-  },
   'Structural Engineering and Materials Research Lab': {
     style: 'warehouse', height: 13, mat: 'ribbed', wall: '#d8cfaa', accent: '#ecebe4', trim: '#d0c79f', trimMat: 'ribbed',
     frame: '#4a4a48', glass: '#3a4248', bay: 6, floorH: 13, groundH: 0, ground: 'blank', winW: 0.01, winH: 0.01,
@@ -666,18 +825,21 @@ export default {
       + 'plaza on the W, brick stair towers; tower positions approximate',
   },
   '#-4': PETERSON,
+  '#2066864456': WEST_VILLAGE,
+  '#2066864460': { hidden: true, note: 'West Village dining hall: rebuilt as a part of the service block (#2066864456) so both stand on the terrace level' },
   '#-8': { hidden: true, note: 'second placeholder footprint of Peterson; the whole building hangs off #-4' },
 };
 
 /** Free-standing structures in this zone that are not in the map data. */
 export const additions = [
-  // Peterson: the herringbone brick walk from Curran St through the east courtyard to the lobby doors.
-  // It carries the building's name so the campus name sign stands on Curran St (the parts of a
-  // hidden footprint get no sign), where the real monument sign is.
+  // Peterson: multipurpose room S144, the glass box under the east half of the lifted S-East bar. It
+  // carries the building's name (the parts of a hidden footprint carry none), so Peterson has a name
+  // sign, an info card and a place on the map; the walks round it are paths in the map data. As a
+  // footprint of its own it stands on the ground under it (about 0.75 m above the hall's floor line),
+  // so its roof is kept just under the lifted bar.
   {
     name: 'Bud and Val Peterson Residence Hall', kind: 'dormitory',
-    box: { at: [-918.5, -478.8], w: 54, d: 4.2 }, height: 0.12,
-    style: 'blank', mat: 'brick', wall: '#9a4e3c', parapet: 0, cornice: 0, roofPlant: false,
-    roof: { type: 'flat', mat: 'concrete', color: '#a2563f' },
+    ring: rect(935, 633, 1145, 760), height: 5.4, ...PT_STORE, winH: 5, sill: 0.5, cornice: 0.6,
+    doors: false, nameplate: false,
   },
 ];

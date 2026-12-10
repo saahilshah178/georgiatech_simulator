@@ -9,6 +9,7 @@ import { Dynamics } from '../world/dynamics.js';
 import { createGroundMaterial } from '../world/ground.js';
 import { createBuildings } from '../world/buildings.js';
 import { assignDoors, loadDoorData } from '../world/doors.js';
+import { loadSurfaceData } from '../world/surfaces.js';
 import { applyAuthoredMassing, authoredFor } from '../world/facade/authored.js';
 import { createLandmarks } from '../world/landmarks/index.js';
 import { Sky } from '../world/sky.js';
@@ -43,6 +44,8 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').tr
 
 async function boot() {
   const data = await loadCampusData(() => {});
+  // path paving (brick, concrete) as the game has it
+  await loadSurfaceData(data);
   await loadDoorData(data);
   const terrain = new Terrain(data.meta, data.heights);
   applyAuthoredMassing(data, terrain);
@@ -145,10 +148,12 @@ async function boot() {
       const hits = find(spec.name);
       if (!hits.length) return { error: `no building matching "${spec.name}"` };
       const all = hits.concat(data.buildings.filter((b) => b.partOf && hits.includes(b.partOf)));
+      // frame what is drawn: a footprint rebuilt from parts keeps its hidden placeholder outline
+      const seen = all.filter((b) => !b.hidden);
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       top = -Infinity;
       ground = Infinity;
-      for (const b of all) {
+      for (const b of seen.length ? seen : all) {
         minX = Math.min(minX, b.minX); maxX = Math.max(maxX, b.maxX);
         minZ = Math.min(minZ, b.minZ); maxZ = Math.max(maxZ, b.maxZ);
         top = Math.max(top, b.top + (b.roofApex || 0));
