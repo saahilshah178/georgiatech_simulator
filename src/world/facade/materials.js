@@ -32,6 +32,10 @@ const DEFS = [
   ['tile', 1.6, drawClayTile],
   ['sedum', 5, drawSedum],
   ['plain', 4, drawPlain],
+  // floors of the walkable interiors (src/world/interiors)
+  ['terrazzo', 2.4, drawTerrazzo],
+  ['floortile', 2.4, drawFloorTile],
+  ['carpet', 2.0, drawCarpet],
 ];
 
 /** Tileable value noise: `period` lattice cells across the tile, bilinear with smooth fade. */
@@ -242,6 +246,43 @@ function drawPlain(S) {
   S.fill(0.5, 0);
   S.addNoise(fbm(S.N, S.rng, 3, 4), 0.05);
   S.grain(0.02);
+}
+
+function drawTerrazzo(S, px) {
+  const N = S.N, r = S.rng;
+  S.fill(0.5, 0);
+  S.addNoise(fbm(N, r, 3, 4), 0.06);
+  // chips of stone in the polished cement, a few dark and a few light
+  const chips = Math.round(N * N * 0.006);
+  for (let i = 0; i < chips; i++) {
+    const d = Math.max(1, (0.006 + r() * 0.012) * px);
+    S.rect(r() * N, r() * N, d, d * (0.6 + r() * 0.8), r() < 0.5 ? 0.3 + r() * 0.12 : 0.62 + r() * 0.12, (r() - 0.5) * 0.2);
+  }
+  // brass divider strips on a 1.2 m grid
+  const j = Math.max(1, 0.006 * px);
+  for (let c = 0; c < 2; c++) {
+    S.rect(c * N / 2 - j / 2, 0, j, N, 0.62, 0.25, 0.6);
+    S.rect(0, c * N / 2 - j / 2, N, j, 0.62, 0.25, 0.6);
+  }
+  S.grain(0.02);
+}
+
+function drawFloorTile(S, px) {
+  const N = S.N, r = S.rng;
+  // 0.6 m porcelain tiles in thin grout, each a little different
+  const n = 4;
+  const j = Math.max(1, 0.006 * px);
+  S.fill(0.45, 1);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) S.rect(x * N / n + j / 2, y * N / n + j / 2, N / n - j, N / n - j, 0.5 + (r() - 0.5) * 0.06, (r() - 0.5) * 0.04, 0);
+  S.addNoise(fbm(N, r, 6, 4), 0.05, true);
+  S.grain(0.015);
+}
+
+function drawCarpet(S) {
+  const N = S.N, r = S.rng;
+  S.fill(0.5, 0);
+  S.addNoise(fbm(N, r, 8, 3), 0.08);
+  S.grain(0.12);
 }
 
 function drawMetalPanel(S, px) {

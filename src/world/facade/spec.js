@@ -419,7 +419,7 @@ export class FacadeTable {
   row(f) {
     const j = JOINTS[f.mat] || JOINTS.plain;
     const v = [
-      materialIndex(f.mat), f.jointTone ?? j[0], f.jointK ?? j[1], 0,
+      materialIndex(f.mat), f.jointTone ?? j[0], f.jointK ?? j[1], f.interiorSlot || 0,
       ...rgb(f.trim), materialIndex(f.trimMat),
       ...rgb(f.frame), f.glassType,
       ...rgb(f.glass), f.reflect,

@@ -194,6 +194,11 @@ export class Hud {
     bus.on('poi:show', (p) => this.showCard(p));
     bus.on('poi:hide', () => this.hideCard());
     bus.on('player:mode', () => this.refreshModes());
+    // rides grey out indoors; the place label changes at once
+    bus.on('player:interior', () => {
+      this.refreshModes();
+      this._whereT = 0;
+    });
     bus.on('map:marker', (m) => this.markers.push(m));
     bus.on('map:clear', (m) => {
       this.markers = this.markers.filter((k) => k.group !== m.group);
@@ -322,7 +327,7 @@ export class Hud {
     this.modebar.innerHTML = '';
     for (const m of p.modeList) {
       if (!m.selectable) continue;
-      const s = h('button', `slot${shown === m ? ' active' : ''}${m !== cur && m.blocked() ? ' blocked' : ''}`, `<span class="k">${m.key.replace('Digit', '')}</span>${modeIcon(m)}<span class="l">${m.label}</span>`);
+      const s = h('button', `slot${shown === m ? ' active' : ''}${m !== cur && p.blockedReason(m) ? ' blocked' : ''}`, `<span class="k">${m.key.replace('Digit', '')}</span>${modeIcon(m)}<span class="l">${m.label}</span>`);
       s.title = `${m.label} (${m.key.replace('Digit', '')})`;
       s.dataset.mode = m.name;
       s.addEventListener('click', () => {
@@ -549,7 +554,7 @@ export class Hud {
     const p = world.player;
     for (const s of this.modebar.querySelectorAll('.slot[data-mode]')) {
       const m = p.modes[s.dataset.mode];
-      s.classList.toggle('blocked', !!m && m !== p.mode && !!m.blocked());
+      s.classList.toggle('blocked', !!m && m !== p.mode && !!p.blockedReason(m));
     }
     const on = stars > 0;
     this.wanted.classList.toggle('on', on);
@@ -669,8 +674,8 @@ export class Hud {
 
   updateWhere(world) {
     const p = world.player;
-    let label = '';
-    const b = world.collision.buildingAt(p.pos.x, p.pos.z);
+    let label = world.interiors?.name || '';
+    const b = label ? null : world.collision.buildingAt(p.pos.x, p.pos.z);
     if (b && b.name && p.pos.y >= b.top - 1) label = `Roof · ${b.name}`;
     if (!label && world.graph) {
       const e = world.graph.road.nearestEdge(p.pos.x, p.pos.z, 26, (ed) => !!ed.name);
@@ -699,7 +704,7 @@ export class Hud {
       }
     }
     // the named building you are standing next to, so the label places you on campus
-    if (!label.startsWith('Roof')) {
+    if (!label.startsWith('Roof') && !world.interiors?.current) {
       if (!this._named) this._named = world.data.buildings.filter((o) => o.name && !o.hidden && !o.partOf && o.area >= 110);
       let near = null, nd = 38;
       for (const o of this._named) {

@@ -28,7 +28,7 @@ function offTie(x) {
  * one. `gnd(x, z)` gives the ground height at a point: walls carry it so storeys and the plinth can
  * follow a falling site (long walls are cut into pieces so it stays close to the real ground).
  */
-function addWalls(cb, ring, flip, yBot, yEave, parapet, vBase, hTrue, rowFor, prof, gnd, overrides) {
+function addWalls(cb, ring, flip, yBot, yEave, parapet, vBase, hTrue, rowFor, prof, gnd, overrides, portals = null) {
   const { runs, outward } = wallRuns(ring, flip);
   let H = hTrue;
   // authored per-wall overrides claim the run nearest their `at` point
@@ -45,7 +45,7 @@ function addWalls(cb, ring, flip, yBot, yEave, parapet, vBase, hTrue, rowFor, pr
   }
   const yTop = yEave + parapet;
   for (const run of runs) {
-    const { row, f } = rowFor(run);
+    const { row, f } = rowFor(run, 0);
     const color = new THREE.Color(f.wall); // a side or a single wall may have its own colour
     const E = run.edges;
     // the shader counts bays and storeys from these two numbers; keep them off the rounding edge so
@@ -62,23 +62,54 @@ function addWalls(cb, ring, flip, yBot, yEave, parapet, vBase, hTrue, rowFor, pr
         if (q) { n1x += q.nx; n1z += q.nz; const l = Math.hypot(n1x, n1z) || 1; n1x /= l; n1z /= l; }
       }
       const pieces = gnd ? Math.max(1, Math.ceil(e.len / 14)) : 1;
+      // doorways cut into this wall, and stretches whose glass shows an interior behind it
+      const spans = portals ? portalSpans(e, portals) : null;
+      const ts = [];
+      for (let s = 0; s <= pieces; s++) ts.push(s / pieces);
+      if (spans) {
+        for (const sp of spans) ts.push(sp.t0, sp.t1);
+        ts.sort((p, q) => p - q);
+      }
+      let tPrev = 0;
       let gA = gnd ? gnd(e.ax, e.az) - vBase : 0;
-      for (let s = 0; s < pieces; s++) {
-        const t0 = s / pieces, t1 = (s + 1) / pieces;
+      for (let i = 1; i < ts.length; i++) {
+        const t0 = tPrev, t1 = ts[i];
+        if (t1 - t0 < 1e-4) continue;
+        tPrev = t1;
         const xa = e.ax + (e.bx - e.ax) * t0, za = e.az + (e.bz - e.az) * t0;
         const xb = e.ax + (e.bx - e.ax) * t1, zb = e.az + (e.bz - e.az) * t1;
         const gB = gnd ? gnd(xb, zb) - vBase : 0;
         const u0 = e.u0 + e.len * t0, u1 = e.u0 + e.len * t1;
         const na = [n0x + (n1x - n0x) * t0, n0z + (n1z - n0z) * t0], nb = [n0x + (n1x - n0x) * t1, n0z + (n1z - n0z) * t1];
         cb.gs = (gB - gA) / (u1 - u0);
-        cb.g = gA;
-        const a0 = cb.vert(xa, yBot, za, na[0], 0, na[1], color, u0, yBot - vBase, KIND.FACADE, row, run.len, H);
-        const a1 = cb.vert(xa, yTop, za, na[0], 0, na[1], color, u0, yTop - vBase, KIND.FACADE, row, run.len, H);
-        cb.g = gB;
-        const b0 = cb.vert(xb, yBot, zb, nb[0], 0, nb[1], color, u1, yBot - vBase, KIND.FACADE, row, run.len, H);
-        const b1 = cb.vert(xb, yTop, zb, nb[0], 0, nb[1], color, u1, yTop - vBase, KIND.FACADE, row, run.len, H);
-        if (outward) cb.idx.push(a0, b1, b0, a0, a1, b1);
-        else cb.idx.push(a0, b0, b1, a0, b1, a1);
+        const tm = (t0 + t1) / 2;
+        let cut = null, see = null;
+        if (spans) {
+          for (const sp of spans) {
+            if (tm < sp.t0 || tm > sp.t1) continue;
+            if (sp.p.kind === 'cut') cut = sp.p;
+            else see = sp.p;
+          }
+        }
+        const pr = see ? rowFor(run, see.slot + (see.full ? 4 : 0)).row : row;
+        const bands = cut ? [[yBot, cut.y0], [cut.y1, yTop]] : [[yBot, yTop]];
+        for (const [y0, y1] of bands) {
+          if (y1 - y0 < 0.01) continue;
+          const quad = (off, sgn) => {
+            const ox = -na[0] * off, oz = -na[1] * off, px = -nb[0] * off, pz = -nb[1] * off;
+            cb.g = gA;
+            const a0 = cb.vert(xa + ox, y0, za + oz, na[0] * sgn, 0, na[1] * sgn, color, u0, y0 - vBase, KIND.FACADE, pr, run.len, H);
+            const a1 = cb.vert(xa + ox, y1, za + oz, na[0] * sgn, 0, na[1] * sgn, color, u0, y1 - vBase, KIND.FACADE, pr, run.len, H);
+            cb.g = gB;
+            const b0 = cb.vert(xb + px, y0, zb + pz, nb[0] * sgn, 0, nb[1] * sgn, color, u1, y0 - vBase, KIND.FACADE, pr, run.len, H);
+            const b1 = cb.vert(xb + px, y1, zb + pz, nb[0] * sgn, 0, nb[1] * sgn, color, u1, y1 - vBase, KIND.FACADE, pr, run.len, H);
+            if (outward === sgn > 0) cb.idx.push(a0, b1, b0, a0, a1, b1);
+            else cb.idx.push(a0, b0, b1, a0, b1, a1);
+          };
+          quad(0, 1);
+          // the same wall seen from the room: mullions and frames line up, the panes open together
+          if (see && !see.full) quad(0.03, -1);
+        }
         gA = gB;
       }
       // under a pitched roof the wall climbs to meet it (gable ends, notched plans)
@@ -107,6 +138,25 @@ function addWalls(cb, ring, flip, yBot, yEave, parapet, vBase, hTrue, rowFor, pr
   }
   cb.g = 0;
   cb.gs = 0;
+}
+
+/**
+ * Where portals (`b.portals`, see src/world/interiors/prepare.js) lie along one wall edge: a doorway
+ * cut through it (`cut`) or a stretch of glass with a room behind it (`see`). [{t0, t1, p}] along the edge.
+ */
+function portalSpans(e, portals) {
+  let out = null;
+  for (const p of portals) {
+    const da = (p.ax - e.ax) * -e.dz + (p.az - e.az) * e.dx;
+    const db = (p.bx - e.ax) * -e.dz + (p.bz - e.az) * e.dx;
+    if (Math.abs(da) > 0.25 || Math.abs(db) > 0.25) continue;
+    const ta = ((p.ax - e.ax) * e.dx + (p.az - e.az) * e.dz) / e.len;
+    const tb = ((p.bx - e.ax) * e.dx + (p.bz - e.az) * e.dz) / e.len;
+    const t0 = Math.max(0, Math.min(ta, tb)), t1 = Math.min(1, Math.max(ta, tb));
+    if (t1 - t0 < 1e-3) continue;
+    (out ||= []).push({ t0, t1, p });
+  }
+  return out;
 }
 
 /** The inside face and top of a parapet: a ring inset from the wall line, standing on the roof. */
@@ -247,24 +297,25 @@ export function createBuildings(data, { lowres = false, anisotropy = 8, terrain 
     const prof = tiny ? null : roofProfile(b, f.roof);
     const parapet = prof || tiny || floating ? 0 : Math.min(f.parapet, 1.6);
     const rowCache = new Map();
-    const rowFor = (run) => {
+    // `slot`: the interior whose room shows through this wall's glass (0 = none)
+    const rowFor = (run, slot) => {
       const side = run.curved || run.closed ? '*' : sideOf(run.nx, run.nz);
       if (run.over) {
         const { at, style, ...o } = run.over;
         const sf = { ...(side === '*' ? fb : sideFacade(fb, side)), ...(style && STYLES[style] ? STYLES[style] : {}), ...o };
-        return { row: table.row({ ...sf, parapet }), f: sf };
+        return { row: table.row({ ...sf, parapet, interiorSlot: slot }), f: sf };
       }
-      let r = rowCache.get(side);
+      let r = rowCache.get(side + slot);
       if (r === undefined) {
         const sf = side === '*' ? fb : sideFacade(fb, side);
-        r = { row: table.row({ ...sf, parapet }), f: sf };
-        rowCache.set(side, r);
+        r = { row: table.row({ ...sf, parapet, interiorSlot: slot }), f: sf };
+        rowCache.set(side + slot, r);
       }
       return r;
     };
     // where the ground is along each wall; anything floating has none under it
     const gnd = floating ? null : terrain ? (x, z) => terrain.heightAt(x, z) : () => b.groundMin;
-    addWalls(cb, b.ring, false, yBot, yEave, parapet, yFloor, H, rowFor, prof, gnd, f.walls);
+    addWalls(cb, b.ring, false, yBot, yEave, parapet, yFloor, H, rowFor, prof, gnd, f.walls, b.portals);
     for (const h of b.holes) addWalls(cb, h, true, yBot, yEave, parapet, yFloor, H, rowFor, prof, gnd, f.walls);
     if (floating) cb.cap(b.ring, b.holes, yBot, wallColor.clone().multiplyScalar(0.7), plain, false, KIND.SOLID);
 

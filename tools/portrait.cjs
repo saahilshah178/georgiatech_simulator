@@ -8,9 +8,12 @@
  *   node tools/portrait.cjs --out /tmp/p --views S,SE,aerial "Skiles"  # choose views (N E S W NE SE SW NW aerial top)
  *   node tools/portrait.cjs --out /tmp/p --eye "-200,1.7,80>-150,8,40" "Skiles"   # extra street-level view: cam x,h,z > target x,h,z
  *   node tools/portrait.cjs --list core                                # names of buildings matching a word
+ *   node tools/portrait.cjs --out /tmp/p --views plan,SE --interior 1 --at -949.8,-478.8 --r 20   # walkable interior: plan cutaway, shown
  *
  * Options: --port 5173 (a running `npx vite`), --hour 15.5, --elev 16 (camera elevation, degrees),
- * --dist 1 (distance multiplier), --context 220 (metres of surroundings), --tw 640 --th 440 (tile size).
+ * --dist 1 (distance multiplier), --context 220 (metres of surroundings), --tw 640 --th 440 (tile size),
+ * --interior 1|0 (show / hide walkable interiors; default: as in the game, by camera distance; the
+ * `plan` view always shows the nearest one, cut away under its ceiling).
  * Each sheet is <out>/<slug>.jpg; facts about the building (centre, bbox, height, style) print as JSON.
  * Shares the play-test slot limit (software WebGL is heavy): at most 3 browsers at once.
  */
@@ -59,7 +62,7 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
   let failed = false;
   try {
     const page = await browser.newPage({ viewport: { width: +opt.tw, height: +opt.th } });
-    page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && m.text().includes('[buildings]'))) console.error('[page]', m.text().slice(0, 1500)); });
+    page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && (m.text().includes('[buildings]') || m.text().includes('[interiors]')))) console.error('[page]', m.text().slice(0, 1500)); });
     page.on('pageerror', (e) => console.error('[pageerror]', String(e).slice(0, 1500)));
     await page.goto(`http://localhost:${opt.port}/viewer.html?tw=${opt.tw}&th=${opt.th}${opt.landmarks === '0' ? '&landmarks=0' : ''}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__viewer, null, { timeout: 180000 });
@@ -95,6 +98,7 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
       if (opt.dist) job.dist = +opt.dist;
       if (opt.context) job.context = +opt.context;
       if (opt.cols) job.cols = +opt.cols;
+      if (opt.interior !== undefined) job.interior = opt.interior !== '0';
       if (opt.eye) {
         job.custom = opt.eye.split(';').map((e, i) => {
           const [c, t] = e.split('>').map((p) => p.split(',').map(Number));

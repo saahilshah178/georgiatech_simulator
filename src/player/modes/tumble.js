@@ -17,6 +17,7 @@ export class TumbleMode extends Mode {
     this.name = 'tumble';
     this.label = 'Ouch';
     this.selectable = false;
+    this.indoor = true; // walks through open doors into interiors
     this.camera = { dist: 7.5, height: 1.2, fov: 66, pitch: 0.4, fovSpeed: 0.2, firstPerson: false };
     this.t = 0;
     this.rest = 0;

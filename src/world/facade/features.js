@@ -68,7 +68,8 @@ function wallOnSide(b, side, t = 0.5) {
   return best;
 }
 
-function anchor(b, ft) {
+/** Where a feature stands: a point on the wall, its outward normal (nx, nz), tangent (tx, tz) and yaw. */
+export function anchor(b, ft) {
   let a = null;
   if (ft.at) a = snapToWall(b, ft.at[0], ft.at[1]);
   else if (ft.side) a = wallOnSide(b, ft.side, ft.t ?? 0.5);
@@ -89,7 +90,7 @@ function anchor(b, ft) {
 }
 
 export function buildFeatures(cb, b, f, ctx) {
-  const list = withDoors(b, f, f.features || []);
+  const list = withDoors(b, f, b.extraFeatures ? [...(f.features || []), ...b.extraFeatures] : f.features || []).map((ft) => openDoor(b, ft, ctx));
   for (const ft of list) {
     const fn = TYPES[ft.type];
     if (!fn) {
@@ -97,13 +98,30 @@ export function buildFeatures(cb, b, f, ctx) {
       continue;
     }
     try {
+      cb.gate = 0;
       fn(cb, b, f, ft, ctx);
     } catch (err) {
       console.warn(`[buildings] feature ${ft.type} on ${b.name} failed`, err);
     }
   }
+  cb.gate = 0;
   if (f.roofScreen && !ctx.prof) screen(cb, b, f, f.roofScreen, ctx);
   nameplate(cb, b, f, list, ctx);
+}
+
+/**
+ * A door that leads into a walkable interior (src/world/interiors/prepare.js puts `b.doorways` on
+ * the building): its sill moves to the interior's floor (`lift`, metres) and its glass is drawn
+ * gated by the interior's slot, so it stands open while the room is shown.
+ */
+function openDoor(b, ft, ctx) {
+  if (!b.doorways || (ft.type !== 'entrance' && ft.type !== 'door')) return ft;
+  const a = anchor(b, ft);
+  const dw = b.doorways.find((d) => Math.hypot(d.x - a.x, d.z - a.z) < 1.5);
+  if (!dw) return ft;
+  dw.matched = true;
+  if (ft.type === 'door') return { ...ft, y: dw.floorY - ctx.yFloor, gate: dw.slot };
+  return { ...ft, lift: dw.floorY - ctx.yFloor - (ft.y ?? 0), gate: dw.slot };
 }
 
 // Georgia Tech's own ground: names over doors and banner posts belong here, not in Midtown.
@@ -136,7 +154,7 @@ function nameplate(cb, b, f, list, ctx) {
   const y = door.type === 'canopy'
     ? (door.y ?? 3.2) + (door.th ?? 0.28) + 0.35
     : door.type === 'door' ? doorHead(b, f, door, ctx) - ctx.yFloor + 0.4
-      : (door.h ?? 2.7) + (door.canopy ? 1.05 : 0.5);
+      : (door.h ?? 2.7) + (door.canopy ? 1.05 : 0.5) + (door.lift || 0);
   const c = _c.set(f.wall || '#888888');
   const glassy = f.style === 'curtain';
   const dark = glassy || c.r * 0.3 + c.g * 0.59 + c.b * 0.11 < 0.3;
@@ -230,20 +248,24 @@ function canopy(cb, b, f, ft, { yFloor }) {
 function entrance(cb, b, f, ft, { yFloor }) {
   const a = anchor(b, ft);
   const w = ft.w ?? 3.6, h = ft.h ?? 2.7;
-  const y0 = yFloor + (ft.y ?? 0);
+  const lift = ft.lift || 0;
+  const y0 = yFloor + (ft.y ?? 0) + lift;
   const frame = col(ft.frame || '#2b2f34');
   const plain = materialIndex('plain');
   const ox = a.x + a.nx * 0.08, oz = a.z + a.nz * 0.08;
+  // the glass, its stiles and transom: gated when the door leads into an interior (it stands open)
+  cb.gate = ft.gate || 0;
   cb.box(ox, y0, oz, w, h, 0.06, col(ft.glass || '#2a3a45'), 0, a.yaw, KIND.GLASS, 1);
-  // frame, transom bar and door stiles
-  cb.box(ox, y0 + h, oz, w + 0.3, 0.16, 0.22, frame, plain, a.yaw);
-  for (const s of [-1, 1]) cb.box(ox + a.tx * s * (w / 2 + 0.07), y0, oz + a.tz * s * (w / 2 + 0.07), 0.14, h, 0.22, frame, plain, a.yaw);
   const leaves = Math.max(2, Math.round(w / 1.0));
   for (let i = 1; i < leaves; i++) {
     const t = (i / leaves - 0.5) * w;
     cb.box(ox + a.tx * t, y0, oz + a.tz * t, 0.07, h, 0.12, frame, plain, a.yaw);
   }
   cb.box(ox, y0 + 2.15, oz, w, 0.07, 0.12, frame, plain, a.yaw);
+  cb.gate = 0;
+  // frame and head
+  cb.box(ox, y0 + h, oz, w + 0.3, 0.16, 0.22, frame, plain, a.yaw);
+  for (const s of [-1, 1]) cb.box(ox + a.tx * s * (w / 2 + 0.07), y0, oz + a.tz * s * (w / 2 + 0.07), 0.14, h, 0.22, frame, plain, a.yaw);
   if (ft.surround) {
     const sc = col(ft.surround === true ? f.trim : ft.surround);
     const sw = ft.surroundW ?? 0.5;
@@ -251,7 +273,7 @@ function entrance(cb, b, f, ft, { yFloor }) {
     cb.box(ox, y0 + h + 0.16, oz, w + 2 * sw + 0.3, sw, 0.3, sc, stone, a.yaw);
     for (const s of [-1, 1]) cb.box(ox + a.tx * s * (w / 2 + 0.14 + sw / 2), y0, oz + a.tz * s * (w / 2 + 0.14 + sw / 2), sw, h + 0.16, 0.3, sc, stone, a.yaw);
   }
-  if (ft.canopy) canopy(cb, b, f, { at: ft.at, side: ft.side, t: ft.t, face: ft.face, w: w + 1.6, d: 2.2, y: h + 0.35, ...(ft.canopy === true ? {} : ft.canopy) }, { yFloor });
+  if (ft.canopy) canopy(cb, b, f, { at: ft.at, side: ft.side, t: ft.t, face: ft.face, w: w + 1.6, d: 2.2, y: h + 0.35, ...(ft.canopy === true ? {} : ft.canopy) }, { yFloor: yFloor + lift });
 }
 
 // ---- a door at grade: glazed or solid leaves, and what stands round it (stoop, canopy or surround,
@@ -402,6 +424,8 @@ function door(cb, b, f, ft, ctx) {
 
   // ---- casing, then the leaves as panels on it
   const cw = 0.12;
+  // casing and leaves vanish while the interior this door leads into is shown
+  cb.gate = ft.gate || 0;
   box(0, 0.07, y0, w + 2 * cw, h + cw, 0.14, frame, 'flrt');
   if (solid) {
     const paint = col(ft.color || (fam === 'house' ? DOOR_PAINT[(rng() * DOOR_PAINT.length) | 0] : fam === 'classic' ? '#3b2a20' : '#6b7075'));
@@ -426,6 +450,7 @@ function door(cb, b, f, ft, ctx) {
     flat(0, 0.18, y0, w, 0.16, frame);
     flat(0, 0.2, y0 + 0.98, w - 0.24, 0.05, col('#b9bcc0'));
   }
+  cb.gate = 0;
 
   // ---- what frames it: a stone surround, a canopy, a porch
   let top = y0 + h + cw;

@@ -54,14 +54,19 @@ export class ChunkBuilder {
     // facade vertices: ground height relative to the floor line here, and its slope along the wall
     this.g = 0;
     this.gs = 0;
+    // anything else drawn while this is set vanishes when that interior slot is shown (door glass)
+    this.gate = 0;
   }
-  /** One vertex. c = THREE.Color (linear), (u, v) metres, surf = (kind, row/layer, a, b). */
+  /**
+   * One vertex. c = THREE.Color (linear), (u, v) metres, surf = (kind, row/layer, a, b). For every kind
+   * but a facade, b is the interior slot (1-4) that hides it, or 0.
+   */
   vert(x, y, z, nx, ny, nz, c, u, v, kind, row, sa, sb) {
     this.pos.push3(x, y, z);
     this.nor.push3(nx, ny, nz);
     this.col.push3(c.r, c.g, c.b);
     this.uv.push2(u, v);
-    this.surf.push4(kind, row, sa, sb);
+    this.surf.push4(kind, row, sa, kind === KIND.FACADE ? sb : sb || this.gate);
     this.gnd.push2(this.g, this.gs);
     return this.n++;
   }

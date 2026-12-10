@@ -13,6 +13,7 @@ export class WalkMode extends Mode {
     this.label = 'Walk';
     this.icon = '🚶';
     this.key = 'Digit1';
+    this.indoor = true; // walks through open doors into interiors
     this.camera = { dist: 5.6, height: 1.75, fov: 62, pitch: 0.24, fovSpeed: 0.45, maxFov: 76 };
     this.walkSpeed = 6.6;
     this.sprintSpeed = 15;

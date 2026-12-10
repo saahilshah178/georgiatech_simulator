@@ -29,6 +29,8 @@ export class Mode {
     this.topSpeed = 5; // m/s, for the HUD gauge
     /** Offsets (m, along the heading) of the circles that touch moving obstacles; long vehicles use several. */
     this.dynOffsets = DYN_CENTRE;
+    /** True for ways of getting around that fit through a door: on foot (see src/world/interiors). */
+    this.indoor = false;
   }
   /**
    * True if this mode drives straight through `obj` (a pedestrian / NPC rider) instead of being
@@ -116,10 +118,16 @@ export class Player {
     return mode;
   }
 
+  /** Why the player cannot switch to mode m right now ('' when they can). */
+  blockedReason(m) {
+    if (!m.indoor && this.world.interiors?.current) return 'Not indoors · step outside first';
+    return m.blocked();
+  }
+
   setMode(name, opts = {}) {
     const next = this.modes[name];
     if (!next || next === this.mode) return false;
-    const why = opts.force ? '' : next.blocked();
+    const why = opts.force ? '' : this.blockedReason(next);
     if (why) {
       bus.emit('toast', { text: why, icon: '🚫', bad: true, time: 2.2 });
       return false;
@@ -156,9 +164,10 @@ export class Player {
 
   /**
    * Move by vel*dt, collide with walls / thin obstacles, follow or fall to the ground.
-   * opts: { gravity, stepUp, snapDown, radius, height, circles }
+   * opts: { gravity, stepUp, snapDown, radius, height, circles, walkIn }
    *   circles: true (default) = thin obstacles are solid, false = ignored, or a function(circle) that
    *   returns false for obstacles to smash through (reported once in res.smashed).
+   *   walkIn: may go through open doors into interiors (default: the mode's `indoor`).
    * Fast movement is split into sub-steps no longer than ~0.8 radius so nothing tunnels through walls.
    * Returns a shared result {hit, nx, nz, impact, landed, landSpeed, building, circle, smashed}.
    */
@@ -171,6 +180,7 @@ export class Player {
     const height = opts.height ?? this.height;
     const filter = typeof opts.circles === 'function' ? opts.circles : null;
     const circles = filter ? false : opts.circles !== false;
+    const walkIn = opts.walkIn ?? !!this.mode?.indoor;
     const pos = this.pos;
     const vel = this.vel;
     const res = _res;
@@ -188,7 +198,7 @@ export class Player {
     for (let i = 0; i < n; i++) {
       pos.x += vel.x * h;
       pos.z += vel.z * h;
-      const hit = col.resolveCircle(pos, radius, height, this.onGround ? stepUp : 0.15, circles);
+      const hit = col.resolveCircle(pos, radius, height, this.onGround ? stepUp : 0.15, circles, walkIn);
       if (hit.hit) this._contact(hit.nx, hit.nz, hit.building, hit.circle);
       if (filter) this._filteredCircles(pos, radius, filter);
     }
@@ -284,7 +294,7 @@ export class Player {
         }
       }
       if (input.pressed('Tab')) {
-        const sel = this.modeList.filter((m) => m.selectable && (m === this.mode || !m.blocked()));
+        const sel = this.modeList.filter((m) => m.selectable && (m === this.mode || !this.blockedReason(m)));
         const i = sel.indexOf(this.mode);
         this.setMode(sel[(i + 1) % sel.length].name);
       }

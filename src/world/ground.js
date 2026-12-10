@@ -758,6 +758,16 @@ function diamond(ctx, ring, toPx, scale, pick, softball) {
  * Build the terrain material: painted ground + material classes + world-space procedural detail.
  * Returns { material, texture, canvas }.
  */
+/**
+ * Ground cut away inside walkable interiors (src/world/interiors), where the terrain would poke up
+ * through the room's floor: per slot, uCutA = (centre x, z, long axis x, z), uCutB = (half length,
+ * half width, floor y, on). The ground is not drawn inside a cut above the floor.
+ */
+export const groundCuts = {
+  uCutA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+  uCutB: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+};
+
 export function createGroundMaterial(data, terrain, renderer, lowRes = false) {
   setLowQuality(lowRes);
   detailUniforms.uDetail.value = detailTexture(renderer, lowRes);
@@ -798,7 +808,7 @@ export function createGroundMaterial(data, terrain, renderer, lowRes = false) {
   const material = new THREE.MeshLambertMaterial({ map: texture });
   material.defines = lowRes ? { GROUND_LOW: '' } : {};
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, skyEnv, detailUniforms);
+    Object.assign(shader.uniforms, skyEnv, detailUniforms, groundCuts);
     shader.uniforms.uClassMap = { value: classTex };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPosG;')
@@ -810,12 +820,19 @@ export function createGroundMaterial(data, terrain, renderer, lowRes = false) {
         varying vec3 vWorldPosG;
         uniform sampler2D uClassMap;
         uniform vec3 uSkyZenith; uniform vec3 uSkyHorizon; uniform vec3 uSunDirW; uniform vec3 uSunTint;
+        uniform vec4 uCutA[4]; uniform vec4 uCutB[4];
         ${detailGlsl()}
         vec3 gWater = vec3(0.0);`
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
+        for (int i = 0; i < 4; i++) {
+          vec4 ca = uCutA[i], cb = uCutB[i];
+          if (cb.w < 0.5) continue;
+          vec2 d = vWorldPosG.xz - ca.xy;
+          if (abs(dot(d, ca.zw)) < cb.x && abs(dot(d, vec2(-ca.w, ca.z))) < cb.y && vWorldPosG.y > cb.z - 0.02) discard;
+        }
         {
           vec2 wp = vWorldPosG.xz;
           dtlDx = dFdx(wp);

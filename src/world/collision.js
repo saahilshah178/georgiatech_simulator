@@ -9,6 +9,9 @@ const CELL = 40;
  *  - Decks are bridge surfaces (quads) you can stand on / pass under.
  *  - Circles are thin vertical obstacles (tree trunks, poles).
  *  - The terrain height field is the floor everywhere else.
+ *  - Walkable interiors (src/world/interiors) hang off the building they are in. They change nothing
+ *    unless a caller opts in with `walkIn` (the player on foot, officers on foot): then the room's
+ *    floor, walls, doorways and furniture replace the solid footprint there.
  *
  * Everything is in a uniform grid so queries only look at nearby geometry.
  */
@@ -27,6 +30,8 @@ export class Collision {
     this.buildings = [];
     this.decks = [];
     this.circles = [];
+    this.interiors = [];
+    this._claimed = [];
     this._stamp = 1;
     this._hit = { hit: false, nx: 0, nz: 0, building: null, circle: null, depth: 0 };
     this._ray = { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, dist: 0, building: null, type: '' };
@@ -46,6 +51,25 @@ export class Collision {
     this.buildings.push(b);
     const [c0, r0, c1, r1] = this._cellRange(b.minX, b.minZ, b.maxX, b.maxZ);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) this.bCells[r * this.cols + c].push(b);
+  }
+
+  /** A walkable interior (InteriorCollider) inside building record `b`. */
+  addInterior(I, b) {
+    b.interior = I;
+    if (!this.interiors.includes(I)) this.interiors.push(I);
+  }
+
+  /** The interior whose room holds a body with its feet at y at (x, z), or null. */
+  interiorAt(x, z, y) {
+    for (let i = 0; i < this.interiors.length; i++) if (this.interiors[i].inRoom(x, z, y)) return this.interiors[i];
+    return null;
+  }
+
+  /** Like buildingAt, for a body with its feet at y that may walk into interiors: null inside a room or doorway. */
+  solidAt(x, z, y) {
+    const b = this.buildingAt(x, z);
+    if (b && b.interior && b.interior.claims(x, z, y)) return null;
+    return b;
   }
 
   /**
@@ -100,13 +124,20 @@ export class Collision {
     return best;
   }
 
-  /** True if something with its feet at y and this tall, centred on (x,z), would be inside a building. */
-  blockedAt(x, z, y, height = 1.8, stepUp = 0.45) {
+  /**
+   * True if something with its feet at y and this tall, centred on (x,z), would be inside a building.
+   * `walkIn`: rooms and doorways of walkable interiors are open (their walls and furniture are not).
+   */
+  blockedAt(x, z, y, height = 1.8, stepUp = 0.45, walkIn = false) {
     const ci = this._cellAt(x, z);
     if (ci < 0) return true;
     const list = this.bCells[ci];
     for (let i = 0; i < list.length; i++) {
       const b = list[i];
+      if (walkIn && b.interior && b.interior.claims(x, z, y)) {
+        if (b.interior.blockedAt(x, z, y, height, stepUp)) return true;
+        continue;
+      }
       if (y < b.top - stepUp && y + height > b.bottom && Collision.insideBuilding(b, x, z)) return true;
     }
     return false;
@@ -132,6 +163,18 @@ export class Collision {
     if (ci < 0) return h;
     const limit = y + stepUp;
     const bl = this.bCells[ci];
+    // inside a walkable interior (below its ceiling) the room's floor replaces the terrain
+    if (y !== Infinity) {
+      for (let i = 0; i < bl.length; i++) {
+        const I = bl[i].interior;
+        if (!I) continue;
+        const f = I.floorAt(x, z, y, limit);
+        if (f === f) {
+          h = f;
+          break;
+        }
+      }
+    }
     for (let i = 0; i < bl.length; i++) {
       const b = bl[i];
       if (b.top <= limit && (b.top > h || b.roofApex) && Collision.insideBuilding(b, x, z)) {
@@ -180,11 +223,17 @@ export class Collision {
     return b.roofApex * (k > 1 ? 1 : k);
   }
 
-  /** Lowest ceiling above y at (x,z) (underside of decks / floating building parts), or Infinity. */
+  /** Lowest ceiling above y at (x,z) (underside of decks / floating building parts, interior ceilings), or Infinity. */
   ceilingAt(x, z, y) {
     let c = Infinity;
     const ci = this._cellAt(x, z);
     if (ci < 0) return c;
+    for (let i = 0; i < this.interiors.length; i++) {
+      const I = this.interiors[i];
+      if (y < I.floorY - 1.5 || !I.inRing(x, z)) continue;
+      const ic = I.ceilAt(x, z);
+      if (ic > y && ic < c) c = ic;
+    }
     const dl = this.dCells[ci];
     for (let i = 0; i < dl.length; i++) {
       const dh = this._deckHeight(dl[i], x, z) - dl[i].thickness;
@@ -202,8 +251,10 @@ export class Collision {
    * Push a vertical cylinder (centre x/z of `pos`, feet at pos.y, given radius/height) out of
    * building walls and thin obstacles. Mutates pos.x / pos.z.
    * Returns a shared result object {hit, nx, nz, building, circle, depth} (normal points away from the wall).
+   * `walkIn`: a body that may walk into interiors (on foot): inside a room or doorway the building's
+   * footprint lets it be and the interior's own walls and furniture push instead.
    */
-  resolveCircle(pos, radius, height = 1.8, stepUp = 0.45, includeCircles = true) {
+  resolveCircle(pos, radius, height = 1.8, stepUp = 0.45, includeCircles = true, walkIn = false) {
     const res = this._hit;
     res.hit = false;
     res.building = null;
@@ -214,6 +265,8 @@ export class Collision {
     const feet = pos.y;
     const head = pos.y + height;
     const stamp = ++this._stamp;
+    const claimed = this._claimed;
+    claimed.length = 0;
     const [c0, r0, c1, r1] = this._cellRange(pos.x - radius, pos.z - radius, pos.x + radius, pos.z + radius);
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
@@ -223,6 +276,10 @@ export class Collision {
           const b = list[i];
           if (b._stamp === stamp) continue;
           b._stamp = stamp;
+          if (walkIn && b.interior && b.interior.claims(pos.x, pos.z, feet)) {
+            if (!claimed.includes(b.interior)) claimed.push(b.interior);
+            continue;
+          }
           if (feet >= b.top - stepUp || head <= b.bottom) continue;
           if (pos.x < b.minX - radius || pos.x > b.maxX + radius || pos.z < b.minZ - radius || pos.z > b.maxZ + radius) continue;
           this._pushOutOfBuilding(pos, radius, b, res);
@@ -254,6 +311,7 @@ export class Collision {
         }
       }
     }
+    for (let i = 0; i < claimed.length; i++) claimed[i].resolve(pos, radius, feet, head, stepUp, res);
     return res;
   }
 
@@ -357,6 +415,20 @@ export class Collision {
     const out = this._ray;
     let best = maxDist;
     let found = false;
+    // from inside a room: its walls, ceiling and floor first; the terrain is under its floor
+    let room = null;
+    for (let i = 0; i < this.interiors.length; i++) {
+      const I = this.interiors[i];
+      if (origin.y > I.floorY - 0.3 && I.inRing(origin.x, origin.z) && origin.y < I.ceilAt(origin.x, origin.z)) room = I;
+    }
+    if (room) {
+      const d = room.raycast(origin, dir, best, out);
+      if (d < best) {
+        best = d;
+        found = true;
+      }
+      includeTerrain = false;
+    }
     const stamp = ++this._stamp;
     const hl = Math.hypot(dir.x, dir.z);
     // walk the grid cells under the ray
@@ -381,6 +453,8 @@ export class Collision {
             const b = list[i];
             if (b._stamp === stamp) continue;
             b._stamp = stamp;
+            // the room's own walls stand in for the buildings it is in
+            if (room && b.interior === room) continue;
             const d = this._rayBuilding(origin, dir, best, b, out);
             if (d < best) {
               best = d;

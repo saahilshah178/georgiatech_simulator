@@ -9,6 +9,7 @@ import { Dynamics } from './world/dynamics.js';
 import { createGroundMaterial } from './world/ground.js';
 import { loadSurfaceData } from './world/surfaces.js'; // ground surfaces: OSM surface / bike-lane tags
 import { createBuildings } from './world/buildings.js';
+import { prepareInteriors } from './world/interiors/prepare.js';
 import { assignDoors, loadDoorData } from './world/doors.js';
 import { applyAuthoredMassing } from './world/facade/authored.js';
 import { createRoads } from './world/roads.js';
@@ -56,6 +57,9 @@ async function boot() {
   const collision = new Collision(terrain, data.bounds);
   const dynamics = new Dynamics();
   for (const b of data.buildings) collision.addBuilding(b);
+  // walkable interiors: their rooms, doorways and furniture go into collision; their doors and glass
+  // into the buildings meshed below
+  data.interiors = prepareInteriors(data, terrain, collision, { lowres: isMobile || params.has('lowres') });
 
   /** The shared world object handed to every system. */
   const world = {

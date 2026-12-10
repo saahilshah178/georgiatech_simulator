@@ -13,9 +13,13 @@ const DX = [1, -1, 0, 0, 1, 1, -1, -1];
 const DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 
 export class Overland {
-  /** `fit`: m clear all round a cell centre to pass; `height` / `stepUp` as for Collision.blockedAt. */
-  constructor(world, { fit = 0.42, height = 1.8, stepUp = 0.65 } = {}) {
+  /**
+   * `fit`: m clear all round a cell centre to pass; `height` / `stepUp` / `walkIn` as for
+   * Collision.blockedAt (walkIn: through open doors into walkable interiors, on their floors).
+   */
+  constructor(world, { fit = 0.42, height = 1.8, stepUp = 0.65, walkIn = false } = {}) {
     this.world = world;
+    this.walkIn = walkIn;
     this.fit = fit;
     this.height = height;
     this.stepUp = stepUp;
@@ -52,12 +56,14 @@ export class Overland {
     if (f & KNOWN) return (f & OPEN) !== 0;
     const col = this.world.collision;
     const x = this.x0 + (c % N) + 0.5, z = this.z0 + ((c / N) | 0) + 0.5;
-    const y = this.world.terrain.heightAt(x, z);
+    let y = this.world.terrain.heightAt(x, z);
+    const walkIn = this.walkIn;
+    if (walkIn && col.interiors.length) y = col.groundAt(x, z, y);
     const fit = this.fit, h = this.height, up = this.stepUp;
-    let open = !col.blockedAt(x, z, y, h, up);
+    let open = !col.blockedAt(x, z, y, h, up, walkIn);
     for (let k = 0; k < 8 && open; k++) {
       const s = k < 4 ? fit : fit * 0.7071;
-      open = !col.blockedAt(x + DX[k] * s, z + DZ[k] * s, y, h, up);
+      open = !col.blockedAt(x + DX[k] * s, z + DZ[k] * s, y, h, up, walkIn);
     }
     this.flags[c] = f | KNOWN | (open ? OPEN : 0);
     return open;

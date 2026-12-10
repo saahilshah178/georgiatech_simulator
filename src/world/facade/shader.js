@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { skyEnv } from '../sky.js';
 import { injectNightLight } from '../nightlights.js';
 
@@ -14,6 +15,14 @@ import { injectNightLight } from '../nightlights.js';
 //             kind 1  roof     — `row` is a material layer; uv is in metres
 //             kind 2  solid    — trim, columns, canopies: material layer, mapped by world position
 //             kind 3  glazing  — a sheet of glass (doors, skylights, canopies)
+//             kind 4  self-lit (signs, lamps)
+//           for every kind but a facade the 4th value is an interior slot (1-4): while that interior
+//           is shown the surface is not drawn (the glass of a door that stands open)
+//
+// Walkable interiors (src/world/interiors): `uInterior[slot - 1]` = (shown, floor y, ceiling y, 0).
+// A facade row carrying a slot (p0.w) loses its window panes between those heights while the
+// interior is shown, so the room behind the glass can be seen; far away it stays painted. With
+// slot + 4 it loses the whole wall there: the interior draws that glass wall itself.
 //
 // A facade is laid out analytically from its row of parameters: bays along the wall, floors up it,
 // an opening per bay (punched windows, pairs, arches, ribbons or a full curtain wall), frames and
@@ -22,6 +31,9 @@ import { injectNightLight } from '../nightlights.js';
 // footprint so distant facades settle to their average colour instead of shimmering.
 
 export const FACADE_TEXELS = 12;
+
+/** Interior slots shared by every material drawn with this shader (set by src/world/interiors). */
+export const interiorSlots = [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()];
 
 const VERT_DECL = /* glsl */ `
   attribute vec4 aSurf;
@@ -47,6 +59,7 @@ const FRAG_DECL = /* glsl */ `
   uniform float uNight;
   uniform float uTime;
   uniform vec3 uSkyZenith; uniform vec3 uSkyHorizon; uniform vec3 uSunDirW; uniform vec3 uSunTint;
+  uniform vec4 uInterior[4];
   varying vec4 vSurf;
   varying vec2 vGnd;
   varying vec2 vFuv;
@@ -92,6 +105,7 @@ const FRAG_DECL = /* glsl */ `
 const FRAG_BODY = /* glsl */ `
   {
     float kind = floor(vSurf.x + 0.5);
+    if (kind > 0.5 && vSurf.w > 0.5 && uInterior[int(vSurf.w + 0.5) - 1].x > 0.5) discard;
     vec3 nW = normalize(vWNrm);
     vec3 vW = normalize(cameraPosition - vWPos);
     vec3 tint = diffuseColor.rgb;
@@ -282,6 +296,12 @@ const FRAG_BODY = /* glsl */ `
       vec3 avgRoom = mix(glassTint * 0.9, vec3(0.012), isVoid);
       vec3 flatCol = mix(col, mix(avgRoom, p2.rgb, 0.18 * (1.0 - isVoid)), areaFrac * (1.0 - pier));
       float far = clamp(max(aa.x / max(lw, 0.3), aa.y / max(winH, 0.3)) * 1.6 - 0.35, 0.0, 1.0);
+      if (p0.w > 0.5) {
+        // slots 1-4: only the panes open; 5-8: the whole wall between floor and ceiling (the room draws its own glazing)
+        float full = step(4.5, p0.w);
+        vec4 seen = uInterior[int(p0.w + 0.5) - 1 - int(full) * 4];
+        if (seen.x > 0.5 && vWPos.y > seen.y && vWPos.y < seen.z && (full > 0.5 || (open * (1.0 - frameC) * (1.0 - blind) > 0.5 && far < 0.5))) discard;
+      }
       float glassAmt = mix(open * (1.0 - frameC) * (1.0 - blind * 0.8), areaFrac * 0.8, far) * (1.0 - isVoid) * (1.0 - pier);
       diffuseColor.rgb = mix(detailed, flatCol, far);
 
@@ -343,7 +363,7 @@ const FRAG_BODY = /* glsl */ `
 
 /** Patch a MeshLambertMaterial's shader into the building shader. */
 export function patchFacadeShader(shader, uniforms) {
-  Object.assign(shader.uniforms, uniforms, skyEnv);
+  Object.assign(shader.uniforms, { uInterior: { value: interiorSlots } }, uniforms, skyEnv);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${VERT_DECL}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BODY}`);

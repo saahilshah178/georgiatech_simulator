@@ -6,6 +6,7 @@
 //  player:knockdown      {cause, impact, mode}                player thrown off / knocked over
 //  player:recovered      {}                                   player got back up
 //  player:bump           {hit, impact}                        player touched a moving obstacle
+//  player:interior       {id, name, inside}                   player walked into / out of a walkable interior, or between its rooms
 //  player:horn           {x, z, kind}                         player honked / rang a bell
 //  traffic:redlight      {x, z, speed, mode}                  player ran a red light
 //  traffic:crash         {x, z, impact, with}                 player vehicle hit traffic

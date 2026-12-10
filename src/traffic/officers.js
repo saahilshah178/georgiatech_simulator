@@ -67,7 +67,7 @@ export class Officers {
     this.offRoad = false; // the player is out of a cruiser's reach (no road nearby)
     this._roadT = 0;
     this._stripT = 0;
-    this.ground = new Overland(world);
+    this.ground = new Overland(world, { walkIn: true });
     this._F = Array.from({ length: 11 }, newFrame);
     this._build();
   }
@@ -97,7 +97,7 @@ export class Officers {
     o.x = v.x + rx * sgn * (v.hw + 0.55);
     o.z = v.z + rz * sgn * (v.hw + 0.55);
     // out of a wall: step back to the car's centreline
-    if (this.world.collision.buildingAt(o.x, o.z)) {
+    if (this.world.collision.solidAt(o.x, o.z, v.y)) {
       o.x = v.x + Math.sin(v.yaw) * (v.hz + 0.6);
       o.z = v.z + Math.cos(v.yaw) * (v.hz + 0.6);
     }
@@ -401,7 +401,7 @@ export class Officers {
     o.seenT = 0;
     if (o.air) {
       const nx = o.x + o.vx * dt, nz = o.z + o.vz * dt;
-      if (col.buildingAt(nx, nz)) o.vx = o.vz = 0;
+      if (col.solidAt(nx, nz, o.y)) o.vx = o.vz = 0;
       else {
         o.x = nx;
         o.z = nz;
@@ -630,8 +630,8 @@ export class Officers {
     pos.x = o.x + o.vx * dt;
     pos.z = o.z + o.vz * dt;
     pos.y = o.y;
-    // walls stop them; benches, bins, bollards and trees are hopped or squeezed past
-    const hit = col.resolveCircle(pos, 0.34, 1.8, 0.65, false);
+    // walls stop them; benches, bins, bollards and trees are hopped or squeezed past; open doors let them in
+    const hit = col.resolveCircle(pos, 0.34, 1.8, 0.65, false, true);
     if (hit.hit) {
       const vn = o.vx * hit.nx + o.vz * hit.nz;
       if (vn < 0) {
@@ -685,7 +685,7 @@ export class Officers {
         const c = Math.cos(turn), s = Math.sin(turn);
         const ux = (dx / d) * c - (dz / d) * s, uz = (dx / d) * s + (dz / d) * c;
         const x = o.x + ux * k, z = o.z + uz * k;
-        if (col.buildingAt(x, z)) continue;
+        if (col.solidAt(x, z, o.y)) continue;
         const y = col.groundAt(x, z, o.y + 1.4, 1.4);
         if (Math.abs(y - o.y) > 1.5) continue;
         o.x = x;

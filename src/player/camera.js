@@ -13,8 +13,12 @@ import { bus } from '../core/events.js';
 //   eye        first-person eye offset in the player's local frame (default y 1.62, z 0.1; rides may add x)
 //   vehicle    true for rides: auto-centre may apply, and in first person the view turns with the ride
 //   firstPerson false = this mode always uses the third-person view (e.g. tumbling)
+//   pitchMax   how far the view may tip down (default PITCH_MAX)
+//
+// Indoors (world.interiors.room, on foot) a closer profile takes over so the camera stays in the room
+// and below its ceiling; a room's spec may adjust it with `camera: {dist, height, fov}`.
 
-const DEFAULT_PROFILE = { dist: 6.5, height: 1.9, fov: 62, pitch: 0.28, fovSpeed: 0.45, maxFov: 92, eye: null, vehicle: false, firstPerson: true };
+const DEFAULT_PROFILE = { dist: 6.5, height: 1.9, fov: 62, pitch: 0.28, fovSpeed: 0.45, maxFov: 92, eye: null, vehicle: false, firstPerson: true, pitchMax: undefined, maxZoom: undefined };
 const DEFAULT_EYE = { y: 1.62, z: 0.1 };
 const PITCH_MIN = -1.3; // third person: camera low, looking up past the player
 const PITCH_MAX = 1.48; // looking almost straight down
@@ -25,6 +29,8 @@ const ZOOM_MAX = 3;
 const AUTO_CENTER_WAIT = 3;
 const NEAR_TP = 0.3;
 const NEAR_FP = 0.1;
+const NEAR_IN = 0.2; // third person indoors: the camera may sit close to a wall
+const INDOOR = { height: 1.6, fov: 66, pitchMax: 0.85, maxZoom: 1.3 };
 const HIDDEN_LAYER = 1; // the player's own body in first person: a layer the camera does not render
 const STORE_KEY = 'gtsim.camera';
 
@@ -84,6 +90,9 @@ export class ChaseCamera {
 
   update(dt, player) {
     const prof = Object.assign(this._profile, DEFAULT_PROFILE, player.mode?.camera);
+    const room = player.mode?.indoor ? this.world.interiors?.room : null;
+    if (room) Object.assign(prof, INDOOR, { dist: clamp((this.world.interiors.area || room).minSide * 0.45, 2.6, 4) }, room.spec.camera);
+    this._room = room;
     const m = input.mouse;
     // F in every mode (also mid-swing / mid-zip); V is kept as an alias
     if (input.pressed('KeyF') || input.pressed('KeyV')) this.setFirstPerson(!this.firstPerson);
@@ -97,7 +106,7 @@ export class ChaseCamera {
       this.pitch += m.dy * this.sensitivity * (this.invertY ? -1 : 1);
       this.idle = 0;
     } else this.idle += dt;
-    this.pitch = fp ? clamp(this.pitch, -FP_PITCH, FP_PITCH) : clamp(this.pitch, PITCH_MIN, PITCH_MAX);
+    this.pitch = fp ? clamp(this.pitch, -FP_PITCH, FP_PITCH) : clamp(this.pitch, PITCH_MIN, prof.pitchMax ?? PITCH_MAX);
 
     // in first person you sit in the ride, so the view turns with it
     const dh = wrapAngle(player.heading - this._lastHeading);
@@ -129,7 +138,7 @@ export class ChaseCamera {
     this.height = snap ? prof.height : damp(this.height, prof.height, 4, dt);
     const targetFov = Math.min(prof.maxFov, prof.fov + speed * prof.fovSpeed) + (fp ? 6 : 0);
     this.fov = snap ? targetFov : damp(this.fov, targetFov, 3.5, dt);
-    const near = fp ? NEAR_FP : NEAR_TP;
+    const near = fp ? NEAR_FP : room ? NEAR_IN : NEAR_TP;
     if (Math.abs(this.camera.fov - this.fov) > 0.05 || this.camera.near !== near) {
       this.camera.fov = this.fov;
       this.camera.near = near;
@@ -159,18 +168,21 @@ export class ChaseCamera {
     // below LOW the orbit flattens and the camera slides in, so it ends up low behind the player looking up
     const pp = Math.max(this.pitch, LOW);
     const low = this.pitch < LOW ? (LOW - this.pitch) / (LOW - PITCH_MIN) : 0;
-    const d = this.dist * this.zoom * lerp(1, 0.4, low);
+    const room = this._room;
+    const d = this.dist * (room ? Math.min(this.zoom, this._profile.maxZoom ?? ZOOM_MAX) : this.zoom) * lerp(1, 0.4, low);
     const cp = Math.cos(pp);
     _dir.set(-Math.sin(this.yaw) * cp, Math.sin(pp), -Math.cos(this.yaw) * cp);
     // keep the camera out of buildings and the ground: pull in at once, ease back out
     let dd = d;
     const hit = col.raycast(_target, _dir, d + 0.4, true);
-    if (hit) dd = Math.max(0.4, hit.dist - 0.4);
+    if (hit) dd = Math.max(0.4, hit.dist - (room ? 0.5 : 0.4));
     if (snap || dd < this._clearDist) this._clearDist = dd;
     else this._clearDist = damp(this._clearDist, dd, 5, dt);
     _desired.copy(_target).addScaledVector(_dir, this._clearDist);
-    const floor = col.groundAt(_desired.x, _desired.z, _desired.y + 2) + 0.3;
+    // indoors, ask for the floor under the camera (higher up the query would find the roof)
+    const floor = col.groundAt(_desired.x, _desired.z, room ? _desired.y : _desired.y + 2) + 0.3;
     if (_desired.y < floor) _desired.y = floor;
+    if (room) _desired.y = Math.min(_desired.y, room.collider.ceilAt(_desired.x, _desired.z) - 0.25);
     this.camera.position.copy(_desired);
   }
 

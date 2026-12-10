@@ -13,6 +13,8 @@ import { applyAuthoredMassing, authoredFor } from '../world/facade/authored.js';
 import { createLandmarks } from '../world/landmarks/index.js';
 import { Sky } from '../world/sky.js';
 import { createBuildingSigns } from '../world/buildingSigns.js';
+import { prepareInteriors } from '../world/interiors/prepare.js';
+import { createInteriors } from '../world/interiors/index.js';
 
 const params = new URLSearchParams(location.search);
 const msg = document.getElementById('msg');
@@ -47,6 +49,7 @@ async function boot() {
   assignDoors(data);
   const collision = new Collision(terrain, data.bounds);
   for (const b of data.buildings) collision.addBuilding(b);
+  data.interiors = prepareInteriors(data, terrain, collision);
   const world = {
     data, meta: data.meta, bounds: data.bounds, buildings: data.buildings, terrain, collision, dynamics: new Dynamics(),
     scene, camera, renderer, canvas, params, isMobile: false,
@@ -68,6 +71,7 @@ async function boot() {
 
   let built = null;
   let landmarks = null;
+  let interiors = null;
   const build = (cx, cz, radius) => {
     if (built) {
       scene.remove(built.group);
@@ -78,6 +82,7 @@ async function boot() {
     built.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(built.group);
     world.buildingUniforms = built.uniforms;
+    interiors ||= createInteriors(world, data.interiors);
   };
   if (params.get('landmarks') !== '0') {
     try {
@@ -113,14 +118,20 @@ async function boot() {
     if (world.buildingUniforms) world.buildingUniforms.uNight.value = sky.night;
   };
 
-  const renderView = (cam, target, fov = 40) => {
+  // near: a cutaway (the plan view clips everything above the room's ceiling)
+  const renderView = (cam, target, fov = 40, near = 0.5) => {
     camera.fov = fov;
     camera.aspect = TW / TH;
+    camera.near = near;
     camera.position.set(cam[0], cam[1], cam[2]);
     camera.lookAt(target[0], target[1], target[2]);
     camera.updateProjectionMatrix();
     sky.update(0, new THREE.Vector3(target[0], target[1], target[2]), 0);
     if (world.buildingUniforms) world.buildingUniforms.uNight.value = sky.night;
+    if (interiors) {
+      interiors._t = 0;
+      interiors.update(0);
+    }
     renderer.render(scene, camera);
   };
 
@@ -160,6 +171,8 @@ async function boot() {
       label = `(${cx}, ${cz})`;
     }
     build(cx, cz, spec.context ?? 220);
+    // walkable interiors: shown as in the game (by distance), or forced on / off
+    interiors.forced = spec.interior === undefined ? null : !!spec.interior;
     if (spec.name && info) info.style = find(spec.name)[0].look?.style ?? null;
     setHour(spec.hour ?? 15.5);
     const H = top - ground;
@@ -178,10 +191,20 @@ async function boot() {
         views.push({ label: 'aerial from SW', cam: [cx - 0.707 * d * Math.cos(e), mid + d * Math.sin(e), cz + 0.707 * d * Math.cos(e)], target: [cx, mid, cz] });
       } else if (v === 'top') {
         views.push({ label: 'top (north up)', cam: [cx, top + dist * 1.05, cz + 0.01], target: [cx, ground, cz] });
+      } else if (v === 'plan') {
+        // the nearest interior from above, cut away just under its ceiling
+        let I = null;
+        for (const o of data.interiors) if (!I || Math.hypot(o.x - cx, o.z - cz) < Math.hypot(I.x - cx, I.z - cz)) I = o;
+        if (I) {
+          const h = (I.radius * 1.15) / Math.tan((40 * Math.PI) / 360);
+          views.push({ label: `plan · ${I.name}`, cam: [I.x, I.ceilY - 0.4 + h, I.z + 0.01], target: [I.x, I.floorY, I.z], near: h, interior: true });
+        }
       }
     }
     for (const c of spec.custom || []) {
-      const g0 = terrain.heightAt(c.cam[0], c.cam[2]), g1 = terrain.heightAt(c.target[0], c.target[2]);
+      // heights over the ground, or over the floor of a walkable interior
+      const gnd = (x, z) => data.interiors.find((I) => I.collider.inRing(x, z))?.floorY ?? terrain.heightAt(x, z);
+      const g0 = gnd(c.cam[0], c.cam[2]), g1 = gnd(c.target[0], c.target[2]);
       views.push({ label: c.label || 'custom', cam: [c.cam[0], g0 + c.cam[1], c.cam[2]], target: [c.target[0], g1 + c.target[1], c.target[2]], fov: c.fov });
     }
     const cols = spec.cols || Math.min(3, views.length);
@@ -191,7 +214,9 @@ async function boot() {
     out.height = rows * TH;
     const g = out.getContext('2d');
     views.forEach((v, i) => {
-      renderView(v.cam, v.target, v.fov || 40);
+      if (v.interior) interiors.forced = true;
+      renderView(v.cam, v.target, v.fov || 40, v.near || 0.5);
+      if (v.interior) interiors.forced = spec.interior === undefined ? null : !!spec.interior;
       const x = (i % cols) * TW, y = Math.floor(i / cols) * TH;
       g.drawImage(canvas, x, y);
       g.fillStyle = 'rgba(0,0,0,0.55)';
@@ -207,7 +232,7 @@ async function boot() {
     return { image: out.toDataURL('image/jpeg', spec.quality ?? 0.88), info, errors: errors.splice(0) };
   };
 
-  window.__viewer = { sheet, find, data, world, errors, build, renderView, setHour };
+  window.__viewer = { sheet, find, data, world, errors, build, renderView, setHour, interiors: () => interiors };
   msg.textContent = '';
   document.title = 'viewer ready';
 }

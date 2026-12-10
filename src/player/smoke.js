@@ -197,7 +197,8 @@ export class SmokeBombs {
       can.t += dt;
       can.vy -= GRAVITY * dt;
       const nx = can.x + can.vx * dt, nz = can.z + can.vz * dt;
-      if (col.buildingAt(nx, nz)) {
+      // a can thrown indoors flies in the room, bouncing off its walls rather than the building's
+      if (col.solidAt(nx, nz, can.y - 0.3) || (col.interiorAt(nx, nz, can.y - 0.3)?.blockedAt(nx, nz, can.y - 0.3, 0.6, 0.1, 0.1))) {
         can.vx *= -0.3;
         can.vz *= -0.3;
       } else {
