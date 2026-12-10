@@ -16,7 +16,9 @@ what each part touches, and how to add one.
   not tip as far down.
 - Rides stay outside: a scooter, bike, wreck or swing cannot get through a door (only modes with
   `indoor = true`, walking and tumbling, use the interiors), and switching to one indoors is refused
-  with a toast ("Not indoors · step outside first"); the mode bar greys them out.
+  with a toast ("No rides indoors · step outside first"; pressing more ride keys keeps the one toast
+  up rather than stacking copies); the mode bar greys them out, and the "hop on a ride" tip of the
+  tutorial waits until the player is outside.
 - GTPD officers on foot follow you in (their pathing and collision opt in, `src/traffic/officers.js`
   and `overland.js`). Cruisers, cars, buses, the crowd and the helicopters do not. A wanted level
   indoors works as outside.
@@ -48,13 +50,17 @@ At most four (`MAX_INTERIORS`: one shader slot each). One spec:
   glazing: { every, transoms: [y], frame, glass },  // optional: the room draws its glass walls itself
   finish: { floor: { color, mat }, walls: { color, mat, base }, ceiling: { color, slats: { color, every } },
             light: { day, night } },
-  pendants: { every: [x, z], margin, drop, size, color, shape: 'tube', len },
+  pendants: { every: [x, z], margin, drop, size, color, shape: 'tube' | 'drum', len, shade },
   columns: [{ grid: { from, every, n }, r, color }],
   furniture: [{ type, at: [lx, lz], face: 'N'|'E'|'S'|'W' or yaw, ... }],
   wings: [{ name, ring: [lx, lz, ...], open: [edge indices], ceiling, finish, doors, downlights, furniture }],
   note: 'where the numbers came from',
 }
 ```
+
+The building is found by place, not by id: the smallest visible footprint standing on the ground
+that holds the probe point. A footprint the exterior hides and rebuilds as a part (West Village's
+hall) or a part whose id moves when parts are added (Peterson's) is found all the same.
 
 Wall types: `shell` is the building's glass wall, seen through (its facade panes are dropped between
 floor and ceiling while the room is shown, and with `glazing` the whole wall there is, and the room
@@ -64,8 +70,11 @@ Local frame: x along the frame's yaw (0 = east), z 90° clockwise from it (0 = s
 `frame.at`. Furniture `face` is the local compass direction a piece faces (a sofa's seat, a desk's
 front). Furniture types are in `PIECES` in `src/world/interiors/furniture.js`: rug, sofa, chair,
 stool, table (`chairs` or `stools` round it), desk, counter (`guard` adds a sneeze guard and heat
-lamps), mailboxes, cooler, board, planter, bin, booth, column; `tables` lays a grid of tables. Solid
-pieces (sofas, tables, counters, columns...) are what you bump into; chairs and stools are not.
+lamps), mailboxes, cooler, board (`lines` and `title` make it a menu), panel (a plain block: wall
+cladding, a hood over a station; `solid` to bump into it), oven, planter, bin, booth, column; `tables`
+lays a grid of tables. Solid pieces (sofas, tables, counters, ovens, columns...) are what you bump
+into; chairs and stools are not. Pendants come as round lamps, `tube` (hanging light tubes) or `drum`
+(fabric drum shades).
 
 A wing is another outline on the same floor, in the local frame, with its own ceiling: a corridor off
 a lobby. The edges listed in `open` (index of the edge from point i to point i + 1) open onto the main
@@ -87,7 +96,8 @@ Mark them in the spec: `[measured]` from a survey, `[model]` from the game's mas
 stand-in. The Peterson corridor is measured; the lobby is the link footprint with a measured double
 height, measured glass framing colour and the slatted ceiling and hanging tube lights that can be seen
 through the glass; the West Village shell (5.0 m to the slab, a 1.0 m mullion module, frame colour, a
-1.8 x 2.45 m door pair) is measured from outside and its layout assumed. Photographs and scans are for
+1.8 x 2.45 m door pair in the east storefront, onto the terrace) is measured from outside and its
+layout and finishes assumed. Photographs and scans are for
 looking at only and never go in the repo.
 
 ## How it works
@@ -131,6 +141,10 @@ src/world/interiors/
 
 Measured with `tools/playtest.cjs`: the same draw calls as before at the Tech Green spawn, +2 with
 one interior shown near Peterson or West Village.
+
+Budget: an interior stays under 40,000 triangles on desktop (the West Village dining hall is about
+29,500, the Peterson lobby and corridor about 5,700) and about half that with `?lowres`, which drops
+chair legs, sneeze guards, menu lines, slats and pendant cords.
 
 ## Adding one
 

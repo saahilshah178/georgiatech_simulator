@@ -94,6 +94,13 @@ export function buildInterior(I, { lowres = false } = {}) {
           continue;
         }
         const y = H - drop;
+        if (pend.shape === 'drum') {
+          // a fabric drum shade with a glowing disc under it
+          if (!lowres) k.box(0, 0, y + 0.4, 0.015, drop - 0.4, 0.015, '#1b1c1e');
+          k.cyl(0, 0, y + 0.02, size / 2, 0.38, pend.shade || '#d9c4a3');
+          k.cyl(0, 0, y, size / 2 - 0.04, 0.03, pend.color || '#ffdcae', { glow: 1.0 });
+          continue;
+        }
         if (!lowres) {
           k.box(0, 0, y + 0.2, 0.015, drop - 0.2, 0.015, '#1b1c1e');
           k.cyl(0, 0, y + 0.05, size / 2, 0.16, '#1f2022', { prim: 'cyl8' });

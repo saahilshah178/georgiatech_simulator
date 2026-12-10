@@ -31,7 +31,8 @@ Square, or fly a drone over all of it.
   picnic tables stand where they really are.
 - **Two buildings you can walk into.** The double-height glass lobby of Peterson Hall (front desk,
   mailroom wall, lounge, hanging tube lights under a slatted wood ceiling) with a residence corridor
-  off it, and the West Village dining hall (servery counters, tables, booths along the glass). Walk
+  off it, and the West Village dining hall, in through its east doors off the terrace (servery stations
+  under menu boards and a pizza oven, rows of tables, long tables, booths along the glass). Walk
   through the open doors on foot; rides stay outside, and GTPD officers on foot follow you in. From
   outside you see into both through their glass. See [docs/INTERIORS.md](docs/INTERIORS.md).
 - **Ground you can read.** Streets have lane lines, bike lanes, stop bars, zebra crossings, curbs

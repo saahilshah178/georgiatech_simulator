@@ -94,68 +94,94 @@ const peterson = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// West Village Dining Commons: the dining hall in the north half of the main (west) block
-// (#2066864460), behind the glass front. Local frame: origin at the block's north-west corner on
-// 8th St (-784.2, -426.2), x along the north wall (2.03 deg south of east), z south.
+// West Village Dining Commons: the dining hall in the north part of the glass hall (the hall part of
+// the service block in src/data/buildings/west.js, found by the room's probe point, not by id),
+// behind the glass of its north (8th St) and east (terrace) sides. Local frame: origin at the hall's
+// north-west corner on 8th St (-784.2, -426.2), x along the north wall (2.03 deg south of east), z south.
 //
-// No survey footage from inside: the layout is [assumed]. The shell numbers are [measured] from the
-// outside: ground storey about 5.0 m to the slab, glass to 4.9 m in a 1.0 m curtain-wall module,
-// dark green-grey frames, the entrance a pair of doors 1.8 m wide and 2.45 m tall.
+// No survey footage from inside: the layout and finishes are [assumed]. The shell numbers are
+// [measured] from the outside: ground storey about 5.0 m to the slab, glass in a 1.0 m curtain-wall
+// module, dark green-grey frames #353d32, the entrance a pair of doors 1.8 m wide and 2.45 m tall.
 
-// The entrance, in one place. The game's massing has the glass front and entrance on the north
-// (8th St) side; the survey's compass suggests the storefront faces east. If the exterior moves
-// it, move this (local x along the north wall, z = 0; or x = 31.5 for the east wall) and `sides`.
-const WV_ENTRANCE = { at: [15.55, 0], w: 1.8, h: 2.45 };
+// The entrance [measured]: the door pair in the east storefront, onto the terrace (the exterior's
+// entrance feature at (-753.66, -404.55); the opening takes its place and size). Its axis runs west
+// through the hall to the servery.
+const WV_ENTRANCE = { at: [31.29, 20.55], w: 1.8, h: 2.45 };
+const WV_AXIS = WV_ENTRANCE.at[1];
+
+// the servery along the back (west) wall [assumed]: stations facing the room, each under a coloured
+// hood with its menu board on the wall, a stainless back counter behind; a pizza oven at the end of
+// the door's axis
+const STATIONS = [
+  { z: 4.6, w: 5.0, color: '#b5562f' },
+  { z: 11.2, w: 5.0, color: '#2f6b5a' },
+  { z: WV_AXIS, w: 4.2, color: '#c69a2b', oven: true },
+  { z: 27.4, w: 5.0, color: '#5d7a3a' },
+];
+const servery = [
+  // timber cladding on the back wall, under the menu boards
+  { type: 'panel', at: [0.03, 17], face: 'E', w: 33.6, h: 3.0, d: 0.03, color: '#8a5d3b', mat: 'timber' },
+];
+for (const st of STATIONS) {
+  servery.push(
+    { type: 'counter', at: [2.1, st.z], face: 'E', w: st.w, d: 0.9, h: 0.95, color: '#4a3a2e', top: '#d9d6cf', guard: !st.oven },
+    { type: 'panel', at: [1.25, st.z], face: 'E', y: 3.05, w: st.w + 0.2, h: 0.42, d: 2.5, color: st.color },
+    { type: 'board', at: [0.04, st.z], face: 'E', y: 3.62, w: st.w - 1.0, h: 0.95, color: '#f3ead8', glow: 0.6, lines: 6, title: st.color },
+  );
+  if (st.oven) servery.push({ type: 'oven', at: [0.85, st.z], face: 'E', r: 0.7, color: '#b5562f', flue: 2.4 });
+  else servery.push({ type: 'panel', at: [0.36, st.z], face: 'E', w: st.w, h: 0.92, d: 0.62, color: '#a9adb1', solid: true });
+}
+// a window bar along the north glass, stools facing out [assumed]
+const windowBar = [{ type: 'counter', at: [17.4, 0.5], face: 'N', w: 18, d: 0.5, h: 1.05, color: '#6e4b33', top: '#c9a57b' }];
+for (let x = 9.2; x < 26; x += 0.9) windowBar.push({ type: 'stool', at: [x, 1.15], h: 0.75, color: '#2a2b2d' });
 
 const westVillage = {
   id: 'west-village-dining',
   name: 'West Village · Dining Hall',
-  frame: { at: [-784.2, -426.2], yaw: 2.03, y: 25.0 }, // floor [model]: the 8th St walk plus a step
+  // floor: the terrace (the exterior's floor line 24.82, the terrace 1 cm above it) plus a 3 cm threshold
+  frame: { at: [-784.2, -426.2], yaw: 2.03, y: 24.86 },
   ceiling: 5.0, // [measured] slab underside about 5.0 m over the terrace
-  room: { inset: 0.06, clip: [0, 0, 31.6, 30], sides: { N: 'shell', E: 'shell', S: 'wall', W: 'wall' }, inner: 'wall' },
+  // the 31 x 36 m front of the hall: glass to the north and east, an inner wall to the west and south
+  room: { inset: 0.06, clip: [0, 0, 31.6, 36], sides: { N: 'shell', E: 'shell', S: 'wall', W: 'wall' }, inner: 'wall' },
   openings: [WV_ENTRANCE],
   // glass floor to ceiling [measured: 1.0 m module, frames #353d32], a transom at the door head
   glazing: { every: 1.0, transoms: [2.45], frame: '#353d32', glass: '#93abb6' },
   finish: {
-    floor: { color: '#9a8f80', mat: 'floortile' }, // [assumed]
-    walls: { color: '#dcd6cb', mat: 'plain', base: '#4a4440' }, // [assumed]
-    ceiling: { color: '#b0b6c2', slats: null }, // [measured] metal deck colour under the terrace roof, carried inside
-    light: { day: '#f4f2ec', night: '#ffd7a6' },
+    floor: { color: '#9c7754', mat: 'timber' }, // [assumed] wood-look plank floor
+    walls: { color: '#dccdb6', mat: 'plain', base: '#4e3d30' }, // [assumed]
+    // [assumed] timber slats under a dark acoustic ceiling
+    ceiling: { color: '#34302c', slats: { color: '#c19466', every: 0.4 } },
+    light: { day: '#f5ead8', night: '#ffcf96' },
   },
-  pendants: { every: [4.0, 4.0], margin: [2.0, 2.0], drop: 1.6, color: '#fff0d6', size: 0.7 }, // [assumed]
-  // the structural grid [assumed], between the table rows; white like the terrace posts [measured #e4e1dd]
-  columns: [{ grid: { from: [9.3, 8.95], every: [12.7, 9.9], n: [2, 2] }, r: 0.3, color: '#e4e1dd' }],
+  // fabric drum pendants over the tables [assumed]
+  pendants: { shape: 'drum', every: [4.4, 4.0], margin: [2.6, 2.0], drop: 1.5, size: 1.0, shade: '#e3cfae', color: '#fff0d2' },
+  // four columns framing the walk from the door to the servery; white like the terrace posts [measured #e4e1dd]
+  columns: [{ grid: { from: [11.3, WV_AXIS - 2.15], every: [9.9, 4.3], n: [2, 2] }, r: 0.3, color: '#e4e1dd' }],
   furniture: [
-    // servery along the back (south) wall: three stations with sneeze guards and menu boards [assumed]
-    { type: 'counter', at: [6.5, 28.4], face: 'N', w: 7, d: 1.0, h: 0.95, color: '#5a4636', top: '#d9d6cf', guard: true },
-    { type: 'counter', at: [15.8, 28.4], face: 'N', w: 7, d: 1.0, h: 0.95, color: '#5a4636', top: '#d9d6cf', guard: true },
-    { type: 'counter', at: [25.1, 28.4], face: 'N', w: 7, d: 1.0, h: 0.95, color: '#5a4636', top: '#d9d6cf', guard: true },
-    { type: 'board', at: [6.5, 29.92], face: 'N', y: 2.7, w: 4.2, h: 1.1, color: '#ffe2b0' },
-    { type: 'board', at: [15.8, 29.92], face: 'N', y: 2.7, w: 4.2, h: 1.1, color: '#ffe2b0' },
-    { type: 'board', at: [25.1, 29.92], face: 'N', y: 2.7, w: 4.2, h: 1.1, color: '#ffe2b0' },
-    { type: 'rug', at: [15.8, 26.4], w: 26, d: 2.4, color: '#6d665d' },
-    // drinks and the tray return along the west wall [assumed]
-    { type: 'cooler', at: [0.45, 11], face: 'E', w: 3.6, h: 2.1 },
-    { type: 'counter', at: [0.5, 16], face: 'E', w: 3.2, d: 0.9, h: 0.95, color: '#3c3f43', top: '#c8c6c0' },
-    { type: 'counter', at: [0.5, 21], face: 'E', w: 3.6, d: 0.9, h: 1.0, color: '#2f3134', top: '#9fa2a5' },
-    { type: 'bin', at: [0.5, 23.5] }, { type: 'bin', at: [0.5, 24.2] },
-    // four-person tables either side of the walk from the door to the servery [assumed]; grey
-    // stacking chairs like the terrace's [measured, colour only]
-    { type: 'tables', grid: { from: [4.2, 4.0], every: [3.4, 3.3], n: [3, 6] }, w: 1.2, d: 0.8, chairs: 4, top: '#c9a57b', chairColor: '#6f7478' },
-    { type: 'tables', grid: { from: [20.3, 4.0], every: [3.4, 3.3], n: [3, 6] }, w: 1.2, d: 0.8, chairs: 4, top: '#c9a57b', chairColor: '#6f7478' },
-    // booths along the east glass, a long communal table near the door [assumed]
-    { type: 'booth', at: [30.9, 5.0], face: 'W', w: 1.6, color: '#7a3a2e' },
-    { type: 'booth', at: [30.95, 9.2], face: 'W', w: 1.6, color: '#7a3a2e' },
-    { type: 'booth', at: [31.0, 13.4], face: 'W', w: 1.6, color: '#7a3a2e' },
-    { type: 'booth', at: [31.05, 17.6], face: 'W', w: 1.6, color: '#7a3a2e' },
-    { type: 'table', at: [15.8, 12], w: 1.0, d: 6.0, h: 0.95, top: '#8b6a48', stools: 6, chairColor: '#2a2b2d' },
-    // lime-green lounge chairs by the front glass, like the terrace's [measured, colour only]
-    { type: 'sofa', at: [10.4, 1.4], face: 'S', w: 0.9, color: '#a9c23f' },
-    { type: 'sofa', at: [21.2, 1.4], face: 'S', w: 0.9, color: '#a9c23f' },
-    { type: 'planter', at: [12.6, 2.0], r: 0.45, h: 0.6, plant: 1.8 },
-    { type: 'planter', at: [18.5, 2.0], r: 0.45, h: 0.6, plant: 1.8 },
+    ...servery,
+    // drinks: coolers on the back wall past the last station, a fountain counter on the south wall [assumed]
+    { type: 'cooler', at: [0.45, 33.4], face: 'E', w: 3.0, h: 2.1 },
+    { type: 'counter', at: [5.4, 35.5], face: 'N', w: 3.2, d: 0.8, h: 0.95, color: '#3c3f43', top: '#c8c6c0' },
+    // tray return and bins on the south wall, near the way out [assumed]
+    { type: 'counter', at: [25.6, 35.5], face: 'N', w: 3.6, d: 0.8, h: 1.0, color: '#2f3134', top: '#9fa2a5' },
+    { type: 'bin', at: [28.0, 35.5] }, { type: 'bin', at: [28.6, 35.5] },
+    ...windowBar,
+    // north of the walk: four-seat tables in rows [assumed]; grey chairs like the terrace's [measured, colour only]
+    { type: 'tables', grid: { from: [8.6, 4.4], every: [3.3, 3.0], n: [6, 5] }, w: 1.2, d: 0.8, chairs: 4, top: '#c9a57b', chairColor: '#6f7478' },
+    // south of it: two long communal tables, then round tables [assumed]
+    { type: 'table', at: [12.0, 25.6], w: 7.0, d: 1.0, chairs: 12, top: '#8b6a48', chairColor: '#6f7478' },
+    { type: 'table', at: [21.5, 25.6], w: 7.0, d: 1.0, chairs: 12, top: '#8b6a48', chairColor: '#6f7478' },
+    { type: 'tables', grid: { from: [8.6, 29.2], every: [3.3, 3.2], n: [6, 2] }, shape: 'round', r: 0.5, chairs: 4, top: '#c9a57b', chairColor: '#a9c23f' },
+    // booths along the east glass either side of the door [assumed], oxblood like the terrace umbrellas [assumed]
+    ...[3.0, 6.6, 10.2, 13.8].map((z) => ({ type: 'booth', at: [30.95 + z * 0.008, z], face: 'W', w: 1.6, color: '#7a3a2e' })),
+    ...[27.6, 31.2, 34.4].map((z) => ({ type: 'booth', at: [30.95 + z * 0.008, z], face: 'W', w: 1.6, color: '#7a3a2e' })),
+    // just inside the door: a card-swipe stand to the south of the walk, plants either side [assumed]
+    { type: 'desk', at: [27.8, WV_AXIS + 3.1], face: 'N', w: 1.6, d: 0.6, color: '#2d3034', top: '#d8d2c6', panel: '#8a5d3b' },
+    { type: 'planter', at: [30.75, WV_AXIS - 2.6], r: 0.4, h: 0.6, plant: 1.7 },
+    { type: 'planter', at: [30.75, WV_AXIS + 2.6], r: 0.4, h: 0.6, plant: 1.7 },
+    { type: 'rug', at: [27.4, WV_AXIS], w: 6.0, d: 2.6, color: '#5a4a3e' },
   ],
-  note: 'Shell heights, glazing module, frame colour and door size from the outside survey; the dining layout is assumed.',
+  note: 'Shell heights, glazing module, frame colour and door (east, onto the terrace) from the outside survey; the dining layout and finishes are assumed.',
 };
 
 export default [peterson, westVillage];

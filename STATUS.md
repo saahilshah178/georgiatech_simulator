@@ -15,12 +15,16 @@ Live: https://georgiatech-simulator.vercel.app
   names the room. Peterson's lobby is the double-height glass link between the towers: terrazzo,
   front desk, a mailroom wall, a lounge, tube lights hanging from a slatted wood ceiling, and in its
   north-west corner a 1.74 m residence corridor with oak doors in alcoves, running 24 m west down
-  the N-West bar to a stair door. West Village is a 31 x 30 m hall behind the glass front: three
-  servery stations, 36 four-seat tables, booths on the east glass, a long communal table.
+  the N-West bar to a stair door. West Village is a 31 x 36 m hall behind the glass of its 8th St
+  and terrace sides, entered through the east door pair off the terrace: the walk from the door
+  runs between four columns to a pizza oven, with three more servery stations under coloured hoods
+  and menu boards along the back wall, rows of four-seat tables, two long tables, round tables,
+  booths on the east glass, a window bar on the north glass, a timber-slat ceiling and drum lights.
 - From outside you see into both through the glass, by day and lit warm at night, from about 110 m
   (60 m on a phone); further away the buildings are as they were.
 - Rides stay outside: a ride cannot get through a door and switching to one indoors is refused
-  ("Not indoors · step outside first"). Officers on foot follow you in; nothing else does.
+  ("No rides indoors · step outside first", one toast however many keys are pressed), and the
+  tutorial's ride tip waits until you are outside. Officers on foot follow you in; nothing else does.
 - Indoors the camera comes in closer and stays under the ceiling and inside the walls.
 - Numbers: the corridor (width, ceiling, door heads, alcoves, colours), Peterson's double height
   and glass framing, and West Village's 5.0 m storey, 1.0 m mullion module, frame colour and door
@@ -538,9 +542,7 @@ Headless play-tests against a production build served with the production header
 ## Known gaps
 
 - Interiors: only two, and only the ground floor; the lobby fit-out and the whole dining-hall layout
-  are assumed (no survey footage from inside either). The West Village exterior has its glass front
-  and door on the 8th St side, and its storey line at 26.35 while the hall's floor is at 25.0; the
-  survey's compass suggests the storefront faces east. Peterson's corridor runs where the bar's
+  are assumed (no survey footage from inside either). Peterson's corridor runs where the bar's
   corridor should be by the massing, not by a plan. The corridor's room doors do not open.
 - Standing in a doorway, the camera behind the player is outside, looking in through the door.
 

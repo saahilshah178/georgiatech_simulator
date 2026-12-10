@@ -190,6 +190,30 @@ const PIECES = {
     const w = it.w ?? 2, h = it.h ?? 1, y = it.y ?? 2.5;
     k.box(0, 0.03, y - 0.04, w + 0.08, h + 0.08, 0.05, '#1e2022');
     k.box(0, 0.06, y, w, h, 0.01, it.color || '#ffe2b0', { glow: it.glow ?? 0.75 });
+    // a menu: a title band and rows of dishes (dark strips) with their prices
+    if (it.lines && !k.lowres) {
+      const ink = it.ink || '#2b2523';
+      if (it.title) k.box(0, 0.068, y + h - 0.2, w - 0.16, 0.14, 0.004, it.title);
+      const n = it.lines, step = (h - 0.36) / n;
+      for (let i = 0; i < n; i++) {
+        const yy = y + 0.1 + i * step, len = (w - 0.7) * (0.45 + 0.35 * (((i * 7) % 5) / 4));
+        k.box(-w / 2 + 0.12 + len / 2, 0.068, yy, len, 0.05, 0.004, ink);
+        k.box(w / 2 - 0.22, 0.068, yy, 0.2, 0.05, 0.004, ink);
+      }
+    }
+  },
+  panel(k, it) {
+    // a plain block: wall cladding, a hood over a station, a back counter (`solid` to bump into)
+    k.box(0, 0, it.y ?? 0, it.w ?? 1, it.h ?? 1, it.d ?? 0.05, it.color || '#9a6b45', { layer: it.mat, solid: !!it.solid });
+  },
+  oven(k, it) {
+    // a pizza oven: a tiled dome on a block plinth, the fire in its mouth, a flue to the ceiling
+    const r = it.r ?? 0.7, hex = it.color || '#b5562f';
+    k.box(0, 0, 0, r * 2 + 0.2, 1.0, r * 2 + 0.2, '#3b3633', { solid: true });
+    k.blob(0, 0, 1.0, r, r * 0.9, hex, 'dome');
+    k.box(0, r * 0.86, 1.0, 0.62, 0.4, 0.14, '#1c1512');
+    k.box(0, r * 0.86 + 0.08, 1.03, 0.46, 0.24, 0.01, '#ff9a3c', { glow: 1 });
+    if (it.flue) k.cyl(0, -r * 0.2, 1.0 + r * 0.8, 0.13, it.flue, '#8f9296');
   },
   planter(k, it) {
     const r = it.r ?? 0.35, h = it.h ?? 0.55;

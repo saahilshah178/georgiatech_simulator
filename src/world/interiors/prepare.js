@@ -155,7 +155,8 @@ function prepareOne(spec, slot, data, terrain, collision, lowres) {
     const sill = (cx - fe.ax) * fe.dx + (cz - fe.az) * fe.dz;
     const ux = fe.dx, uz = fe.dz, nx = fe.nx, nz = fe.nz;
     if (h < 2.1) console.warn(`[interiors] ${spec.id}: opening at ${op.at} is only ${h} m tall`);
-    const outside = terrain.heightAt(cx + nx, cz + nz);
+    // what you stand on outside the door: the ground, or a terrace or step that is a building of its own
+    const outside = collision.groundAt(cx + nx, cz + nz, floorY + 0.5);
     if (Math.abs(outside - floorY) > 0.45) console.warn(`[interiors] ${spec.id}: floor ${floorY.toFixed(2)} is ${(floorY - outside).toFixed(2)} m off the ground outside the door at ${op.at}`);
     if (sill < w / 2 - 0.05 || sill > fe.len - w / 2 + 0.05) console.warn(`[interiors] ${spec.id}: opening at ${op.at} runs past the end of its wall`);
     b.portals.push({ kind: 'cut', ax: cx - ux * w / 2, az: cz - uz * w / 2, bx: cx + ux * w / 2, bz: cz + uz * w / 2, y0: floorY, y1: floorY + h, slot });
