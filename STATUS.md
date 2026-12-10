@@ -301,8 +301,17 @@ Live: https://georgiatech-simulator.vercel.app
   Boggs, the Ferst Center, the CRC, Klaus, McCamish, Peterson, the Georgia Tech Hotel, George and
   Scheller Towers, Bank of America Plaza).
 - Peterson Residence Hall is there: two eight-storey grey towers with weathering-steel ends and a
-  glass link, built from the published floor plans. It was missing for players because the map data
-  was cached; map data URLs now carry a content hash.
+  glass link, built from the published floor plans and checked against a phone LiDAR survey: a
+  3.25 m ground storey under seven 2.94 m storeys, staggered two-lite windows in a three-grey panel
+  checker, a brick base, warm corten caps, glass stair slots, the lifted south-east bar over a paved
+  porch on raking steel V columns with a cedar soffit, a double-height glass lobby, and a brick walk
+  from Curran St, a brick plaza and a steel louvre canopy at the south door (real map paths, added in
+  `tools/build_campus.py`). It was missing for players because the map data was cached; map data
+  URLs now carry a content hash.
+- West Village Dining Commons faces east onto the lawn: a 5 m glass ground storey and a tall glazed
+  dining floor to 13.9 m on a 1 m mullion grid, a white second-floor slab with a glass guard over a
+  raised terrace with steps, slender white posts carrying a thin oversailing roof plane, and a
+  corrugated-metal and tan-brick service side on the lane, from the same survey.
 - Named campus buildings carry their name in raised letters over the front door, a name board
   stands beside the nearest walk, and the HUD chip names the building you are next to.
 - Unnamed buildings (houses, small commercial blocks, distant towers) get one of twenty archetypes
