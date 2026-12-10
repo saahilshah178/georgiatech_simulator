@@ -134,7 +134,6 @@ Live: https://georgiatech-simulator.vercel.app
 - A helicopter fires about every 4.2 s instead of every 5.9, reaches 80 m instead of 62 and its
   round flies at 62 m/s instead of 52. The aim line, the lock and the dodge are the same.
 
-
 **GTPD helicopters**
 
 - GTPD has an air unit (`src/traffic/helicopters.js`). None at no, one or two stars. At three stars
@@ -393,21 +392,30 @@ Live: https://georgiatech-simulator.vercel.app
 
 ## How it was checked
 
-Interiors (play-tests against the dev server, the `?lowres` default of the harness, and the viewer):
+Interiors (play-tests against the dev server and a production build with `?debug`, the `?lowres`
+default of the harness, and the viewer):
 
 - Walking in through Peterson's east door, round the lobby, into the corridor to its end and back,
-  and out of the west door: the floor stays at 31.56 (0.000 m off), the glass walls, the corridor
-  walls and its end wall stop the player at the radius, the camera never goes above the ceiling of
-  the room it is over and is outside the room only while the player is in a doorway (looking in
-  through it), the label reads Lobby / Corridor / the building outside. The same for West Village's
-  north door, its east glass and west wall (floor 25.00).
-- Keys 2, 3 and 4 indoors each give the toast and leave the player walking; three stars raised
-  indoors and twelve seconds of chase threw nothing (an earlier run had officers on foot come in
-  and make the arrest in the lobby). No crowd NPC was ever inside a room.
-- Draw calls: 213 at the Tech Green spawn on main and on this branch (same triangles); near
-  Peterson 104 on main, 106 here (104 with the interior hidden); near West Village 213 and 215.
-- Far views of both buildings and the views round the Campanile match main to within JPEG noise
-  (0.01 % of pixels).
+  and out of the west door: the floor stays at 31.56 (0.000 m off; the courtyard walks outside the
+  doors are at 31.50-31.52), the glass walls, the corridor walls and its end wall stop the player at
+  the radius, the camera never goes above the ceiling of the room it is over and is outside the room
+  only while it looks in through an open door, the label reads Lobby / Corridor / the building
+  outside. West Village: up the terrace steps (24.83) and in through the east door, along the door's
+  axis to the servery, to the north glass, to the drinks counter on the south wall, back, to the
+  east glass and out onto the terrace: the floor stays at 24.86, the counters, tables and glass
+  stop the player, no step or hole at the sill.
+- Keys 2, 3 and 4 indoors leave the player walking with one "No rides indoors" toast on screen.
+  A position saved indoors comes back on the room's floor. Three stars indoors and twelve seconds
+  of chase threw nothing; two officers set down 13 m (Peterson) and 20 m (West Village, up the
+  terrace steps) outside the door came in and made the arrest in 4 and 8 seconds. No crowd NPC was
+  ever inside a room.
+- Draw calls: 213 at the Tech Green spawn on main and on this branch; near Peterson 103 with the
+  interior shown and 101 without; near West Village 133 and 131. The dining hall is 29,500
+  triangles (14,900 with `?lowres`), Peterson's lobby and corridor 5,700.
+- Contact sheets of Tech Green, Tech Tower, Klaus, the Library and Folk match main apart from the
+  rebuilt West Village behind Folk and the viewer's own changes (it now paints path surfaces as the
+  game does and frames a building by its visible footprints); the game at the Tech Green spawn
+  matches main to 0.3 % of pixels.
 
 Headless play-tests against a production build served with the production headers:
 

@@ -8,8 +8,10 @@
 // ---------------------------------------------------------------------------------------------
 // Bud and Val Peterson Residence Hall: the double-height glass lobby link between the two towers
 // (the `PETERSON_PARTS` link in src/data/buildings/west.js, x -953.96..-945.70, z -485.10..-472.39),
-// and a residence corridor off it, west along the ground floor of the N-West bar (rooms N_01-N_19).
-// Local frame: origin at the link's north-west corner, x east, z south.
+// and a residence corridor off it, north through the corner of the N_23 lounge stack and west along
+// the ground floor of the N-West bar (rooms N_01-N_19). Nothing here names a building part: the
+// lobby is whatever holds its probe point, and the walls of the parts the corridor runs through are
+// found by where they cross it. Local frame: origin at the link's north-west corner, x east, z south.
 
 // the corridor [measured]: 1.74 m wall to wall, ceiling 2.27 m, oak doors with 2.13 m heads set in
 // 0.28 m alcoves, round downlights about every 3 m; its line down the middle of the bar [model]
@@ -21,7 +23,8 @@ for (let i = 0; i < 5; i++) ROOM_DOORS.push({ at: [-3.9 - i * 3.5, CORRIDOR.z1] 
 const peterson = {
   id: 'peterson-lobby',
   name: 'Peterson Hall · Lobby',
-  // floor [model]: the link's ground line plus a step up from the courtyard
+  // floor [model]: 4-6 cm over the courtyard walks at both doors (31.50-31.52). The link's floor line
+  // (31.12) is 0.38 m under the courtyard, so its entrance features' sills are lifted to this floor.
   frame: { at: [-953.96, -485.1], yaw: 0, y: 31.56 },
   // double height [measured ~6.2 m: 3.25 m ground storey + 2.94 m]: up to the link's roof slab, so
   // it follows the link's height in the exterior spec

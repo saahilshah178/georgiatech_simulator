@@ -755,10 +755,6 @@ function diamond(ctx, ring, toPx, scale, pick, softball) {
 }
 
 /**
- * Build the terrain material: painted ground + material classes + world-space procedural detail.
- * Returns { material, texture, canvas }.
- */
-/**
  * Ground cut away inside walkable interiors (src/world/interiors), where the terrain would poke up
  * through the room's floor: per slot, uCutA = (centre x, z, long axis x, z), uCutB = (half length,
  * half width, floor y, on). The ground is not drawn inside a cut above the floor.
@@ -768,6 +764,10 @@ export const groundCuts = {
   uCutB: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
 };
 
+/**
+ * Build the terrain material: painted ground + material classes + world-space procedural detail.
+ * Returns { material, texture, canvas }.
+ */
 export function createGroundMaterial(data, terrain, renderer, lowRes = false) {
   setLowQuality(lowRes);
   detailUniforms.uDetail.value = detailTexture(renderer, lowRes);
