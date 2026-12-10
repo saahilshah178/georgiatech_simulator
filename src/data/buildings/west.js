@@ -210,6 +210,109 @@ const PETERSON = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// West Village Dining Commons (2018). Two map footprints: the glass dining hall (#2066864460, 38 x 48 m)
+// and the lower service block to its east (#2066864456, 30 x 18 m). Heights, the 1.0 m mullion module,
+// colours and the service side are from a phone LiDAR/photo survey (Dec 2026).
+// The storefront and its covered terrace face EAST, onto the lawn at the 8th St / McMillan St corner:
+// the survey walk ran along the lawn path (OSM footway at z -395.6), then north along the terrace
+// 1.8 m in front of the glass, which is the OSM footway at x -751.9 beside the hall's east wall, and
+// came out on 8th St at the north end. The service side (corrugated box, tan brick, loading door,
+// 2.1 m higher grade) is the service block's south wall on the lane by Folk Hall.
+// Both footprints hang off the service block: its floor line (24.8 m, the mean ground under it) is the
+// terrace level, about 1 m above the lawn path; the hall's own mean ground is 1.5 m higher, which
+// would have lifted its storefront off the terrace. So the hall is hidden and rebuilt as a part.
+const WV_F = 24.82; // floor line of both blocks (the service block's mean ground)
+const WV_WHITE = '#e4e1dd', WV_DECK = '#b0b6c2', WV_FRAME = '#353d32', WV_CONC = '#c9c6bc';
+const WV_METAL = '#b0b2b1', WV_TAN = '#c7a990';
+const WV_HALL_RING = [-784.2, -426.2, -784.3, -424.0, -791.1, -424.0, -791.4, -419.6, -791.9, -389.5, -787.0, -389.3,
+  -787.0, -378.7, -757.9, -378.0, -757.8, -380.0, -754.3, -380.1, -754.1, -388.7, -753.1, -425.1];
+const WV_PLAIN = {
+  style: 'blank', mat: 'concrete', wall: WV_CONC, trim: WV_CONC, trimMat: 'concrete', baseH: 0, bay: 99, winW: 0.01, winH: 0.01,
+  pierEvery: 0, cornice: 0, parapet: 0, lit: 0, doors: false, roofPlant: false, roofScreen: null,
+  roof: { type: 'flat', mat: 'concrete', color: WV_CONC },
+};
+// corrugated metal over a tan brick base, a strip of windows high up (the service side, both blocks)
+const WV_SERVICE = {
+  mat: 'ribbed', wall: WV_METAL, jointK: 0.3, base: WV_TAN, baseMat: 'brick', baseH: 1.2, frame: WV_FRAME, glass: '#3a454c',
+  winW: 9, winH: 0.8, sill: 9.0, mullX: 3, mullY: 1, spandrel: 0, band: 0, pierEvery: 0,
+};
+// the covered terrace in front of the storefront, at the hall's floor, with three 0.27 m steps down
+// to the lawn on its open sides (collidable, so you can walk up them)
+const wvTerrace = (grow, drop) => ({
+  ring: [-753.5 + (grow ? 0 : 0), -425.3 - grow, -746.4 + grow, -425.3 - grow, -746.4 + grow, -395.6 + Math.min(grow, 1.0),
+    -754.3, -395.6 + Math.min(grow, 1.0)],
+  height: 0.01 - drop, ...WV_PLAIN,
+});
+
+const WEST_VILLAGE = {
+  style: 'metal', height: 12.2, ...WV_SERVICE, trim: WV_CONC, trimMat: 'concrete',
+  bay: 3.0, floorH: 12.2, groundH: 0, ground: 'same', cornice: 0.3, parapet: 0.3, lit: 0.3,
+  roof: { type: 'flat', mat: 'membrane', color: '#c8c7cd' }, roofPlant: false,
+  features: [
+    // service side on the lane: a 21 m corrugated box between tan brick piers, the lower tan brick
+    // service block with louvres and a white door to the west of it
+    ...[[-745.6, -377.0], [-724.6, -376.4]].map((at) => ({ type: 'patch', at, w: 1.2, y: 0, d: 0.15, style: 'blank', mat: 'brick', wall: WV_TAN, baseH: 0, cornice: 0 })),
+    { type: 'patch', at: [-748.7, -377.15], w: 5.0, y: 0, h: 4.1, d: 0.3, style: 'blank', mat: 'brick', wall: WV_TAN, baseH: 0, cornice: 0 },
+    { type: 'louvres', at: [-749.6, -377.15], w: 2.2, y: 1.6, h: 1.6, d: 0.35, every: 0.12, color: '#c9c9c4', frame: '#bdbdb8' },
+    { type: 'panel', at: [-747.2, -377.15], w: 1.0, y: 1.45, h: 2.15, d: 0.33, color: '#ecebe6', frame: true },
+    { type: 'patch', at: [-721.5, -380.8], w: 1.2, y: 0, d: 0.15, style: 'blank', mat: 'brick', wall: WV_TAN, baseH: 0, cornice: 0 },
+    // a glazed corner toward the lawn, beside the hall
+    { type: 'patch', at: [-746.8, -393.9], w: 8, y: 0, d: 0.05, style: 'curtain', bay: 1.0, winW: 9, winH: 20, sill: 0, mullX: 1, mullY: 4,
+      spandrel: 0, frame: WV_FRAME, glass: '#3d4a52', reflect: 0.6, baseH: 0.3, base: WV_CONC, baseMat: 'concrete', floorH: 12.2 },
+  ],
+  parts: [
+    // the dining hall: a glass ground storey to the second-floor slab (30.0-30.4 m above sea level here,
+    // 5.2-5.6 m over the terrace; survey 5.0-5.4) under a tall glazed upper storey to 13.9 m, 1.0 m
+    // mullions on both, transoms near 9.9 and 11.9 m. The dining room floor inside is 25.0 m, a
+    // 0.18 m threshold above the terrace.
+    {
+      ring: WV_HALL_RING, height: 13.9,
+      style: 'curtain', mat: 'panel', wall: '#d6d4cf', trim: WV_WHITE, trimMat: 'panel', frame: WV_FRAME,
+      glass: '#3b4a51', reflect: 0.55, spandrel: 0, accent: '#d6d4cf', pierEvery: 0,
+      bay: 1.0, groundH: 5.18, floorH: 8.72, ground: 'same', winW: 9, winH: 9, sill: 0, mullX: 1, mullY: 4,
+      base: WV_CONC, baseMat: 'concrete', baseH: 0.3, band: 0.4, cornice: 0, parapet: 0, lit: 0.75, blinds: 0,
+      roof: { type: 'flat', mat: 'membrane', color: '#d9d8d4' }, roofPlant: false,
+      nameplate: 'WEST VILLAGE',
+      // the parking (W) and lane (S) sides are the service skin: corrugated metal on tan brick
+      sides: {
+        W: { ...WV_SERVICE, baseH: 3.0, winH: 1.4, sill: 1.0, mullX: 3, bay: 3.0 },
+        S: { ...WV_SERVICE, baseH: 3.0, winH: 1.4, sill: 1.0, mullX: 3, bay: 3.0 },
+      },
+      features: [
+        // main doors, a 1.8 x 2.45 m pair in the storefront, opening onto the terrace
+        { type: 'entrance', at: [-753.66, -404.55], w: 1.8, h: 2.45 },
+        // second-floor slab carried out over the terrace as a balcony with a glass guard
+        { type: 'ledge', side: 'E', y: 5.58, th: 0.4, d: 3.2, color: WV_WHITE, mat: 'concrete' },
+        { type: 'ledge', side: 'N', y: 5.58, th: 0.4, d: 2.0, color: WV_WHITE, mat: 'concrete' },
+        { type: 'box', on: 'ground', at: [-750.35, -410.0], w: 0.05, d: 29, h: 1.0, y: 5.58, yaw: -1.57, mat: 'glass' },
+        // slender round white posts at the terrace edge and along 8th St carry the roof plane
+        { type: 'colonnade', at: [-753.6, -410.5], w: 29, d: 7.0, h: 13.95, spacing: 9.5, colR: 0.17, color: WV_WHITE, beam: 0.05, roof: false },
+        { type: 'colonnade', at: [-768.6, -425.7], w: 30, d: 4.6, h: 13.95, spacing: 9.5, colR: 0.17, color: WV_WHITE, beam: 0.05, roof: false },
+      ],
+    },
+    // the thin white roof plane oversailing the hall (top 14.5 m), its underside a grey-blue metal deck
+    {
+      ring: [-792.9, -431.0, -745.9, -431.0, -745.9, -395.0, -753.0, -395.0, -753.0, -377.0, -792.9, -377.0],
+      minHeight: 13.95, height: 14.5, ...WV_PLAIN, mat: 'plain', wall: WV_WHITE, trim: WV_WHITE,
+      roof: { type: 'flat', mat: 'membrane', color: '#dcdbd7' },
+      features: [
+        { type: 'box', on: 'ground', at: [-772.95, -404.0], w: 39.9, d: 53.9, h: 0.02, y: -0.03, yaw: 0, color: WV_DECK, mat: 'ribbed' },
+        { type: 'box', on: 'ground', at: [-749.45, -413.0], w: 7.0, d: 35.9, h: 0.02, y: -0.03, yaw: 0, color: WV_DECK, mat: 'ribbed' },
+      ],
+    },
+    // the terrace and its steps
+    wvTerrace(0, 0), wvTerrace(0.6, 0.27), wvTerrace(1.2, 0.54), wvTerrace(1.8, 0.81),
+  ],
+  note: 'Survey (phone LiDAR + photos, Dec 2026), heights above the terrace: storefront glass 4.9, slab underside 5.0, '
+    + 'second floor 5.4, upper glazing 13.9 (transoms 9.9 / 11.9), roof plane ~14.5 (low conf.); 1.0 m mullions; door '
+    + 'pair 1.8 x 2.45 m; posts / slab #e4e1dd, deck #b0b6c2, frames #353d32, concrete #c9c6bc. Service side: corrugated '
+    + '#b0b2b1 box ~21 m x 10.4 m over the 2.1 m higher back grade, strip windows 7.2-8.0 m, tan brick #c7a990 piers and '
+    + 'a 2.7 m service block. Entrance moved from the 8th St (N) side to the east storefront: the survey magnetometer said '
+    + 'east (low-med) and its walk matches the OSM footways along the east wall and the lawn exactly; the N side keeps '
+    + 'glass and posts (street view) but no door. Terrace depth 7 m and post spacing 9.5 m are visual guesses.',
+};
+
+// ---------------------------------------------------------------------------------------------
 // Campus Recreation Center: the 1996 Olympic natatorium (red brick with white bands, grey metal
 // upper walls, a shallow barrel roof with its ridge E-W, a steel lattice mast on the W front),
 // plus the 2004 expansion to the east (white metal panels, glass, curved roofs: main entrance
@@ -557,23 +660,6 @@ export default {
       + 'windows, raised basement and a long stair up to an arched entrance on the E; the N recital hall has tall '
       + 'round-arched windows (patch on the N wall)',
   },
-  'West Village Dining Commons': {
-    style: 'curtain', height: 13.5, mat: 'panel', wall: '#c9cbc8', trim: '#f1f1ee', trimMat: 'panel', accent: '#8f5a3c',
-    frame: '#3a3f44', glass: '#41555f', reflect: 0.45, bay: 3.2, floorH: 4.4, groundH: 4.6, ground: 'storefront',
-    winW: 2.6, winH: 3.0, sill: 0.5, mullX: 2, mullY: 2, pierEvery: 4, pierW: 1.2, cornice: 0.2, parapet: 0.3,
-    roof: { type: 'flat', mat: 'membrane', color: '#e4e4e0' },
-    features: [
-      // the thin white roof plane that oversails the whole building, and the wrap-round floor slabs
-      { type: 'ledge', y: 13.6, top: 13.7, d: 3.6, th: 0.45, color: '#f2f2ef', mat: 'concrete' },
-      { type: 'ledge', y: 4.6, top: 9.2, every: 4.5, d: 2.4, th: 0.3, color: '#ecece8', mat: 'concrete' },
-      { type: 'colonnade', side: 'N', w: 26, d: 3.3, h: 13.5, spacing: 6.5, color: '#f2f2ef' },
-      { type: 'colonnade', side: 'E', w: 30, d: 3.3, h: 13.5, spacing: 6.5, color: '#f2f2ef' },
-      { type: 'entrance', side: 'N', t: 0.5, w: 5, h: 3.4 },
-    ],
-    note: 'street views N/E/W (2025): 3-storey glass and grey-panel hall, wrap-round floor slabs and a thin white roof '
-      + 'plane on slender white posts; satellite: two white flat-roofed blocks. Both footprints share this look; the '
-      + 'brick service side (W) is not modelled separately',
-  },
   'Structural Engineering and Materials Research Lab': {
     style: 'warehouse', height: 13, mat: 'ribbed', wall: '#d8cfaa', accent: '#ecebe4', trim: '#d0c79f', trimMat: 'ribbed',
     frame: '#4a4a48', glass: '#3a4248', bay: 6, floorH: 13, groundH: 0, ground: 'blank', winW: 0.01, winH: 0.01,
@@ -739,6 +825,8 @@ export default {
       + 'plaza on the W, brick stair towers; tower positions approximate',
   },
   '#-4': PETERSON,
+  '#2066864456': WEST_VILLAGE,
+  '#2066864460': { hidden: true, note: 'West Village dining hall: rebuilt as a part of the service block (#2066864456) so both stand on the terrace level' },
   '#-8': { hidden: true, note: 'second placeholder footprint of Peterson; the whole building hangs off #-4' },
 };
 
