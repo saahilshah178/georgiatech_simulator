@@ -310,6 +310,8 @@ class Game {
       this._advanceOnboarding();
       return;
     }
+    // rides cannot be taken indoors: the ride hint waits until the player is outside
+    if (step === 1 && w.interiors?.current) return;
     this._onboardT -= dt;
     if (this._onboardT <= 0 && !this.missions.active) {
       this._onboardT = 14;

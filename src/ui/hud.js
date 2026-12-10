@@ -345,13 +345,25 @@ export class Hud {
   }
 
   toast({ text, icon: ic = '', time = 3.2, big = false, bad = false, kind = '' }) {
+    // the same toast again while it is still up (a key pressed several times) keeps the one there
+    const key = `${ic}|${big}|${bad}|${kind}|${text}`;
+    const live = this._toastLive?.get(key);
+    if (live && live.isConnected && !live.classList.contains('out')) {
+      clearTimeout(live._out);
+      live._out = setTimeout(() => this._toastOut(live, key), time * 1000);
+      return;
+    }
     const t = h('div', `toast panel${big ? ' big' : ''}${bad ? ' bad' : ''}${kind ? ` ${kind}` : ''}`, `${ic ? `<span class="ti">${iconFor(ic)}</span>` : ''}<span class="tx">${safeHtml(text)}</span>`);
     this.toasts.appendChild(t);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
-    setTimeout(() => {
-      t.classList.add('out');
-      setTimeout(() => t.remove(), 360);
-    }, time * 1000);
+    (this._toastLive ||= new Map()).set(key, t);
+    t._out = setTimeout(() => this._toastOut(t, key), time * 1000);
+  }
+
+  _toastOut(t, key) {
+    t.classList.add('out');
+    if (this._toastLive.get(key) === t) this._toastLive.delete(key);
+    setTimeout(() => t.remove(), 360);
   }
 
   showHint(text, time = 3) {

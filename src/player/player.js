@@ -120,7 +120,7 @@ export class Player {
 
   /** Why the player cannot switch to mode m right now ('' when they can). */
   blockedReason(m) {
-    if (!m.indoor && this.world.interiors?.current) return 'Not indoors · step outside first';
+    if (!m.indoor && this.world.interiors?.current) return 'No rides indoors · step outside first';
     return m.blocked();
   }
 
