@@ -11,8 +11,9 @@
 //  wanted                              { stars 0..5, state 'clear'|'wanted'|'searching'|'busted' }
 //                                      (rules in police.js), updated in place
 //  heat / chasing                      back-compat: stars, stars > 0
-//  enterable(x, z, r)                  nearest takeable car within r (parked, or traffic / cruiser that
-//                                      is nearly stopped; never a Stinger in service — see buses.js):
+//  enterable(x, z, r, copR)            nearest takeable car within r (parked, or traffic that is nearly
+//                                      stopped), or a GTPD cruiser within copR rolling slower than 9 m/s;
+//                                      never a Stinger in service — see buses.js:
 //                                      { kind:'traffic'|'parked', type, x, y, z, yaw, colour, ref } | null
 //  takeVehicle(candidate)              removes it from traffic / the lot (reports the carjack to GTPD
 //                                      through police.onCarjack(kind, isPolice), the crime hook for
@@ -70,8 +71,8 @@ export function createTraffic(world) {
     pedSignal: (x, z) => signals.pedSignal(x, z),
     signalAhead: (x, z, dirX, dirZ) => signals.signalAhead(x, z, dirX, dirZ),
 
-    enterable(x, z, r = 3) {
-      const c = sim.nearestTakeable(x, z, r);
+    enterable(x, z, r = 3, copR = r) {
+      const c = sim.nearestTakeable(x, z, r, copR);
       if (!c) return null;
       if (c.kind === 'parked') {
         const rec = c.rec;

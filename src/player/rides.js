@@ -10,6 +10,8 @@ import { bus } from '../core/events.js';
 const RIDES = ['scooter', 'bike', 'wreck'];
 const SLOW = 3; // m/s: slow enough to step off / on
 const CAR_QUERY = 0.25; // s between traffic.enterable() look-ups
+const CAR_REACH = 6; // m from a car's side within which E takes it
+const COP_REACH = 11; // m for a GTPD cruiser, so one closing in can be taken before it runs you down
 const BOARDABLE_FROM = new Set(['walk', 'scooter', 'bike', 'wreck']);
 
 export class Rides {
@@ -108,11 +110,13 @@ export class Rides {
     if (this.carT <= 0) {
       this.carT = CAR_QUERY;
       const traffic = this.world.traffic;
-      this.carCand = this._free() && p.modeName !== 'wreck' ? traffic?.enterable?.(p.pos.x, p.pos.z, 4.5) || null : null;
+      this.carCand = this._free() && p.modeName !== 'wreck' ? traffic?.enterable?.(p.pos.x, p.pos.z, CAR_REACH, COP_REACH) || null : null;
       if (this.carCand) {
         const c = this.carCand;
         this.carSpot.x = c.x;
         this.carSpot.z = c.z;
+        // the prompt sits on the car's centre: reach that far, plus a little for a cruiser still rolling
+        this.carSpot.r = Math.hypot(c.x - p.pos.x, c.z - p.pos.z) + (c.name === 'police' ? 3 : 1);
         const what = c.name === 'police' ? 'GTPD cruiser' : c.name === 'bus' ? 'abandoned Stinger bus' : c.name || 'car';
         this.carSpot.label = c.kind === 'parked' ? `Take the ${what}` : `Take the ${what} (carjack)`;
       }
@@ -157,6 +161,9 @@ export class Rides {
     const traffic = this.world.traffic;
     this.carCand = null;
     if (!cand || !traffic?.takeVehicle) return;
+    // a cruiser taken on the move has rolled on since the last look-up: sit where it is now
+    const v = cand.kind === 'traffic' ? cand.ref : null;
+    if (v) Object.assign(cand, { x: v.x, y: v.y, z: v.z, yaw: v.yaw });
     const car = traffic.takeVehicle(cand);
     if (car) this.player.setMode('car', { car, from: cand });
   }

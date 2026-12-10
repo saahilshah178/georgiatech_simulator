@@ -7,6 +7,14 @@ Live: https://georgiatech-simulator.vercel.app
 
 ## What the last round changed
 
+**Easier carjacking**
+
+- `E` takes a car from 6 m off its side instead of about 3, and a GTPD cruiser from 11 m, even
+  while it is still rolling at up to 9 m/s (about 20 mph), so one closing in on a wanted player
+  on foot can be stolen before it runs them down (`src/player/rides.js`, `nearestTakeable` in
+  `src/traffic/vehicles.js`). Play-tested: a cruiser at 9 m doing 9 m/s offers "Take the GTPD
+  cruiser (carjack)" and `E` puts you in it; at 14 m nothing is offered.
+
 **Walking into two buildings**
 
 - The Peterson Hall lobby and the West Village dining hall can be walked into on foot

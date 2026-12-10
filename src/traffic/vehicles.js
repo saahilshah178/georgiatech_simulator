@@ -26,6 +26,7 @@ const PARKED_CAP = [140, 140, 140, 140, 4, 8]; // instances reserved for parked 
 const LOOSE_FRICTION = 6.5; // m/s² of sliding friction for a knocked car
 const WRECK_T = 18; // s a burnt-out wreck stays at least; after that it goes once nobody is looking
 const WRECK_MAX = 50; // s: or anyway by then
+const COP_TAKE_V = 9; // m/s: a GTPD cruiser still rolling slower than this can be taken
 export const BUS_V = 11; // m/s: a Stinger's cruising cap
 export const BUS_RIDE_V = 21; // m/s: the bus the player rides runs a good deal brisker
 const A_RIDE = 4.0; // m/s²: and pulls away harder
@@ -332,19 +333,26 @@ export class VehicleSim {
 
   /**
    * Closest takeable vehicle within r of (x,z): a parked car, or a nearly stopped traffic car / cruiser
-   * (never a bus). Returns a shared { kind: 'parked' | 'traffic', v, rec, d } or null.
+   * (never a bus). A GTPD cruiser can be taken from further off (copR) and while still rolling
+   * (under COP_TAKE_V), since one chasing the player on foot seldom stops before it runs them down.
+   * Returns a shared { kind: 'parked' | 'traffic', v, rec, d } or null.
    */
-  nearestTakeable(x, z, r) {
+  nearestTakeable(x, z, r, copR = r) {
     const out = this._take;
     out.kind = null;
     let best = r;
+    let bestK = 1; // distance as a share of the reach that applies to it
     const vs = this.vehicles;
     for (let i = 0; i < vs.length; i++) {
       const v = vs[i];
-      if (v.route || v.type === T_BUS || v.wreck || v.v > 1.5 || (v.loose && Math.hypot(v.lvx, v.lvz) > 1.5)) continue;
+      const cop = v.type === T_POLICE;
+      const vMax = cop ? COP_TAKE_V : 1.5;
+      if (v.route || v.type === T_BUS || v.wreck || v.v > vMax || (v.loose && Math.hypot(v.lvx, v.lvz) > vMax)) continue;
+      const reach = cop ? copR : r;
       const d = boxDist(x, z, v.x, v.z, v.yaw, v.hw, v.hz);
-      if (d < best) {
+      if (d < reach && d / reach < bestK) {
         best = d;
+        bestK = d / reach;
         out.kind = 'traffic';
         out.v = v;
         out.rec = null;
@@ -358,8 +366,9 @@ export class VehicleSim {
         const rec = P.recs[i];
         if (Math.abs(rec.x - x) > r + 3 || Math.abs(rec.z - z) > r + 3) continue;
         const d = boxDist(x, z, rec.x, rec.z, rec.yaw, T.hw, T.hz);
-        if (d < best) {
+        if (d < r && d / r < bestK) {
           best = d;
+          bestK = d / r;
           out.kind = 'parked';
           out.rec = rec;
           out.v = null;
