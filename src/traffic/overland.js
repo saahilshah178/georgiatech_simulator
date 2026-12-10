@@ -58,7 +58,12 @@ export class Overland {
     const x = this.x0 + (c % N) + 0.5, z = this.z0 + ((c / N) | 0) + 0.5;
     let y = this.world.terrain.heightAt(x, z);
     const walkIn = this.walkIn;
-    if (walkIn && col.interiors.length) y = col.groundAt(x, z, y);
+    // in a walkable interior the cell is on the room's floor; everywhere else the terrain, as before
+    const I = walkIn ? col.buildingAt(x, z)?.interior : null;
+    if (I) {
+      const f = I.floorAt(x, z, y, I.floorY + 0.05);
+      if (f === f) y = f;
+    }
     const fit = this.fit, h = this.height, up = this.stepUp;
     let open = !col.blockedAt(x, z, y, h, up, walkIn);
     for (let k = 0; k < 8 && open; k++) {
