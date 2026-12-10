@@ -29,6 +29,11 @@ Square, or fly a drone over all of it.
   night, and a paved walk out to the path. Main entrances of named buildings get planters, a bench
   and a bin, and on campus a pair of lamp posts with navy and gold banners; mapped bollards and
   picnic tables stand where they really are.
+- **Two buildings you can walk into.** The double-height glass lobby of Peterson Hall (front desk,
+  mailroom wall, lounge, hanging tube lights under a slatted wood ceiling) with a residence corridor
+  off it, and the West Village dining hall (servery counters, tables, booths along the glass). Walk
+  through the open doors on foot; rides stay outside, and GTPD officers on foot follow you in. From
+  outside you see into both through their glass. See [docs/INTERIORS.md](docs/INTERIORS.md).
 - **Ground you can read.** Streets have lane lines, bike lanes, stop bars, zebra crossings, curbs
   and gutters; walks are poured concrete, Georgia Tech red brick, gravel or dirt according to the
   map; lawns are mown in stripes with mulch beds under the trees; the oaks, pines, magnolias and
@@ -165,6 +170,9 @@ building at a time, and `tools/portrait.cjs` renders contact sheets with it:
 node tools/portrait.cjs --out /tmp/p "Van Leer Building"
 ```
 
+The two walkable interiors (Peterson's lobby, the West Village dining hall) are authored in
+`src/data/interiors`; how they work and how to add one is in [docs/INTERIORS.md](docs/INTERIORS.md).
+
 ### Map data
 
 `public/data/campus.json`, `terrain.bin`, `surfaces.json` and `doors.json` are generated from the
@@ -201,8 +209,8 @@ a link with a bad spawn point just starts at Tech Green. `STATUS.md` lists what 
 ```
 src/core      input, event bus, math, adaptive quality
 src/world     terrain, ground and road surfaces, collision, buildings (mesher + facade shader),
-              vegetation, sky, signs
-src/data      authored building looks per zone, researched info cards
+              walkable interiors, vegetation, sky, signs
+src/data      authored building looks and interiors per zone, researched info cards
 src/player    player, camera, character rig, transport modes
 src/traffic   signals, cars, buses, GTPD
 src/npc       the campus crowd and the people playing on the courts and fields

@@ -1,7 +1,8 @@
 # Working on Georgia Tech Simulator
 
 Notes for anyone (person or coding agent) changing this repo. `README.md` says what the game is,
-`STATUS.md` what state it is in, `docs/BUILDINGS.md` how buildings get their looks.
+`STATUS.md` what state it is in, `docs/BUILDINGS.md` how buildings get their looks, `docs/INTERIORS.md`
+the walkable interiors.
 
 ## Ground rules
 
@@ -74,10 +75,14 @@ src/systems.js         everything created after the world exists (landmarks, sig
 src/core               input, event bus, math, adaptive quality
 src/world              terrain, ground, roads, surfaces (districts, path materials), collision,
                        vegetation, sky, night lights, street signs, building name signs
-src/world/buildings.js the building mesher: walls, parapets, cornices, roofs, chunks
+src/world/buildings.js the building mesher: walls, parapets, cornices, roofs, chunks (and the
+                       doorways and glass cut into them for interiors)
+src/world/interiors    walkable interiors: room outlines, opt-in walk-in collision, streamed
+                       geometry and the indoor light; see docs/INTERIORS.md
 src/world/facade       facade shader, material atlas, roof shapes, features, spec resolution
 src/data/buildings     authored looks per zone (central, north, hill, east, west, northeast,
                        techsquare, midtown, outer); see docs/BUILDINGS.md
+src/data/interiors     authored interiors (the Peterson lobby, the West Village dining hall)
 src/world/landmarks    hand-built one-offs (Campanile, stadium bowl, skyline, street furniture)
 src/player             player, camera rig, character, modes (walk, scooter, bike, wreck, car,
                        swing, drone, bus ride, a stolen GTPD helicopter: modes/heli.js),
