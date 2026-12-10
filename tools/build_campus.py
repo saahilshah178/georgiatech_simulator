@@ -406,12 +406,66 @@ def unproj(x, z):
     return {"lat": LAT0 - z / MZ, "lon": LON0 + x / MX}
 
 
+# Walks and paving laid with those buildings, tagged as OSM would tag them. A point is (x, z) or
+# (x, z, node id): a real OSM node where a walk meets the mapped network, or a new id (>= NEW_NODE)
+# shared by the walks that meet there. NODE_SPLICES puts new nodes into mapped ways first.
+NEW_NODE = 9 * 10 ** 14
+NODE_SPLICES = [
+    # (way, the node the new one follows, new node, x, z): Curran St sidewalk, opposite Peterson's brick walk
+    (44116854, 560604345, NEW_NODE + 1, -884.75, -478.8),
+]
+AUTHORED_WAYS = [
+    # Peterson: brick walk from Curran St through the east courtyard to the lobby link's east doors
+    ({"highway": "footway", "surface": "paving_stones", "width": "4.2"},
+     [(-884.75, -478.8, NEW_NODE + 1), (-936.0, -478.8, NEW_NODE + 2), (-945.6, -478.8)]),
+    # ...and from the west doors across the west courtyard to the Northside Dr sidewalk
+    ({"highway": "footway", "width": "3"}, [(-954.06, -478.8), (-997.8, -477.9, 6000960582)]),
+    # the front porch under the lifted S-East bar: concrete paving, a walk through it from 8th St
+    ({"highway": "pedestrian", "area": "yes", "surface": "concrete"},
+     [(-943.6, -472.2), (-927.4, -472.2), (-927.4, -458.9), (-943.6, -458.9)]),
+    ({"highway": "footway", "surface": "concrete", "width": "3"},
+     [(-936.0, -478.8, NEW_NODE + 2), (-935.8, -466.0), (-935.5, -446.0, NEW_NODE + 3), (-935.3, -434.9)]),
+    # red-brick paver plaza in front of the south lobby, under its louvre canopy
+    ({"highway": "footway", "surface": "paving_stones", "width": "5"},
+     [(-952.5, -446.0), (-949.2, -446.0, NEW_NODE + 4), (-935.5, -446.0, NEW_NODE + 3)]),
+    ({"highway": "footway", "surface": "paving_stones", "width": "6"},
+     [(-949.2, -448.3), (-949.2, -446.0, NEW_NODE + 4), (-949.2, -434.9)]),
+]
+
+
 def authored_elements():
     out = []
     for i, (tags, ring) in enumerate(AUTHORED):
         geom = [unproj(x, z) for x, z in ring + ring[:1]]
         out.append({"type": "way", "id": -(i + 1), "tags": tags, "geometry": geom, "nodes": list(range(len(geom)))})
+    fresh = [NEW_NODE + 1000]
+    for i, (tags, pts) in enumerate(AUTHORED_WAYS):
+        closed = tags.get("area") == "yes"
+        nodes = []
+        for p in pts:
+            if len(p) > 2:
+                nodes.append(p[2])
+            else:
+                fresh[0] += 1
+                nodes.append(fresh[0])
+        geom = [unproj(p[0], p[1]) for p in pts]
+        if closed:
+            geom, nodes = geom + geom[:1], nodes + nodes[:1]
+        out.append({"type": "way", "id": -(1000 + i), "tags": tags, "geometry": geom, "nodes": nodes})
     return out
+
+
+def splice_nodes(els):
+    """Insert NODE_SPLICES into their mapped ways (in place), so authored walks can join them."""
+    ways = {e["id"]: e for e in els if e["type"] == "way"}
+    for wid, after, node, x, z in NODE_SPLICES:
+        w = ways.get(wid)
+        if not w or after not in w["nodes"] or node in w["nodes"]:
+            continue
+        k = w["nodes"].index(after) + 1
+        w["nodes"].insert(k, node)
+        if "geometry" in w:
+            w["geometry"].insert(k, unproj(x, z))
 
 
 LEVEL_H = {"university": 4.2, "office": 3.9, "commercial": 3.9, "retail": 4.2, "hospital": 4.0,
@@ -1255,6 +1309,7 @@ def main():
     with gzip.open(os.path.join(RAW, "campus_osm.json.gz"), "rt", encoding="utf-8") as f:
         els = json.load(f)["elements"]
     els = [e for e in els if not (e["type"] == "way" and e["id"] in COMPLETED_SITES)] + authored_elements()
+    splice_nodes(els)
     name_from_areas(els)
     print("elements", len(els))
     aerial_path = os.path.join(RAW, "aerial_colours.json")

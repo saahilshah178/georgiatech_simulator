@@ -19,7 +19,7 @@ import sys
 
 sys.dont_write_bytecode = True  # importing build_campus must not leave a __pycache__ behind
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_campus import RAW, OUT, proj, q, in_bounds  # noqa: E402
+from build_campus import RAW, OUT, proj, q, in_bounds, authored_elements  # noqa: E402
 
 # surfaces worth sending: anything that is not the default for that kind of way
 DEFAULT_SURFACE = {"asphalt", "paved", None}
@@ -52,6 +52,7 @@ def bike_flags(t):
 def main():
     with gzip.open(os.path.join(RAW, "campus_osm.json.gz"), "rt", encoding="utf-8") as f:
         els = json.load(f)["elements"]
+    els += authored_elements()  # walks laid with buildings newer than the extract
     ways = []
     for e in els:
         t = e.get("tags", {})
